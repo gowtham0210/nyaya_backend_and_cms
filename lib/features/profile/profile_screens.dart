@@ -1,3 +1,4 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/effects.dart';
 import '../../core/widgets/media.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/progress.dart';
@@ -99,22 +101,40 @@ class ProfileScreen extends ConsumerWidget {
               crossAxisSpacing: 10,
               childAspectRatio: 2.1,
               children: [
-                _StatCard(icon: Image.asset(Img.streakFlame, width: 28, height: 28), value: '${u.streak}', label: 'Day streak · best ${u.bestStreak}'),
+                _StatCard(icon: const FlameIcon(size: 28), value: '${u.streak}', label: 'Day streak · best ${u.bestStreak}'),
                 _StatCard(icon: const Sym('bolt', size: 28, color: AppColors.yellow, fill: true), value: _fmt(u.lifetimeXp), label: 'Total XP'),
                 _StatCard(icon: LeagueBadge(tier, size: 28), value: tier.title.split(' ').first, label: 'Current league'),
                 _StatCard(icon: const Sym('target', size: 28, color: AppColors.mint), value: '${(u.accuracy * 100).round()}%', label: 'Accuracy'),
               ],
             ),
             const SizedBox(height: 18),
-            SectionHeader('Achievements', trailingText: '$earned of ${c.achievements.length}', action: 'See all', onAction: () => context.push(R.collection)),
-            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: Text('Achievements', style: AppText.h2(color: p.ink))),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: AppColors.amberWash, borderRadius: BorderRadius.circular(999)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Sym('star', size: 14, color: AppColors.coinGold, fill: true),
+                  const SizedBox(width: 4),
+                  Text('$earned/${c.achievements.length}', style: AppText.caption(color: AppColors.ink)),
+                ]),
+              ),
+              const SizedBox(width: 6),
+              Pressable(
+                onTap: () => context.push(R.collection),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44, minWidth: 52),
+                  child: Center(child: Text('See all', style: AppText.heading(13, w: FontWeight.w700, color: p.primary))),
+                ),
+              ),
+            ]),
             SizedBox(
-              height: 112,
+              height: 150,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: c.achievements.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) => _AchievementTile(c.achievements[i]),
+                itemBuilder: (_, i) => _AchievementTile(c.achievements[i]).animate(delay: (60 * i).ms).fadeIn(duration: 300.ms).slideX(begin: 0.15, curve: Curves.easeOutCubic),
               ),
             ),
             const SizedBox(height: 18),
@@ -168,13 +188,56 @@ class _AchievementTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     return Container(
-      width: 96,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.border)),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Container(width: 44, height: 44, decoration: BoxDecoration(color: a.earned ? AppColors.yellow : p.border, shape: BoxShape.circle), child: Sym(a.icon, size: 24, color: a.earned ? AppColors.ink : p.iconMuted, fill: a.earned)),
-        const SizedBox(height: 6),
-        Text(a.title, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: AppText.caption(color: a.earned ? p.ink : p.muted).copyWith(height: 1.15)),
+      width: 108,
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+      decoration: BoxDecoration(
+        color: a.earned ? AppColors.amberWash.withValues(alpha: p.dark ? 0.15 : 1) : p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: a.earned ? AppColors.yellow : p.border, width: a.earned ? 1.5 : 1),
+      ),
+      child: Column(children: [
+        AchievementBadge(a, size: 64),
+        const SizedBox(height: 8),
+        Expanded(child: Center(child: Text(a.title, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: AppText.caption(color: a.earned ? p.ink : p.muted).copyWith(height: 1.15)))),
+        Text(a.earned ? 'Earned' : '${a.progress}/${a.target}', style: AppText.caption(color: a.earned ? AppColors.mintText : p.muted, w: FontWeight.w600).copyWith(fontSize: 11)),
+      ]),
+    );
+  }
+}
+
+/// Medal-style badge: gold ring + artwork when earned, progress ring + faded artwork when locked.
+class AchievementBadge extends StatelessWidget {
+  const AchievementBadge(this.a, {super.key, this.size = 64});
+  final Achievement a;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final art = (a.asset?.contains('streak-flame') ?? false) ? FlameIcon(size: size * 0.5, lit: a.earned, animate: a.earned) : a.asset != null ? Image.asset(a.asset!, width: size * 0.6, height: size * 0.6, fit: BoxFit.contain) : Sym(a.icon, size: size * 0.5, color: p.iconMuted);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(alignment: Alignment.center, children: [
+        Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: a.earned ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE27A), Color(0xFFF2B300)]) : null,
+            color: a.earned ? null : p.border.withValues(alpha: 0.6),
+            boxShadow: a.earned ? [BoxShadow(color: AppColors.yellow.withValues(alpha: 0.5), blurRadius: 12, offset: const Offset(0, 4))] : null,
+          ),
+        ),
+        if (!a.earned) SizedBox(width: size - 4, height: size - 4, child: CircularProgressIndicator(value: (a.progress / a.target).clamp(0.0, 1.0), strokeWidth: 4, strokeCap: StrokeCap.round, color: AppColors.primary, backgroundColor: Colors.transparent)),
+        Container(
+          width: size - 12,
+          height: size - 12,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: a.earned ? Colors.white.withValues(alpha: 0.85) : p.surface),
+          child: Opacity(opacity: a.earned ? 1 : 0.45, child: art),
+        ),
+        if (a.earned) Positioned(right: 0, bottom: 0, child: Container(width: size * 0.3, height: size * 0.3, decoration: BoxDecoration(color: AppColors.mint, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)), child: Sym('check', size: size * 0.18, color: Colors.white))),
       ]),
     );
   }
@@ -234,7 +297,7 @@ class _CollectionState extends ConsumerState<CollectionScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: AppCard(
                 child: Row(children: [
-                  Container(width: 52, height: 52, decoration: BoxDecoration(color: a.earned ? AppColors.yellow : p.border, shape: BoxShape.circle), child: Sym(a.icon, size: 28, color: a.earned ? AppColors.ink : p.iconMuted, fill: a.earned)),
+                  AchievementBadge(a, size: 60),
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(a.title, style: AppText.heading(16, color: p.ink)),

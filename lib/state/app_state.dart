@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/models/user.dart';
 import '../data/repositories/content_source.dart';
+import 'coin_reward_state.dart';
 
 /// Overridden in main.dart once content and preferences are loaded.
 final contentProvider = Provider<AppContent>((ref) => throw UnimplementedError('contentProvider must be overridden'));
@@ -226,6 +227,10 @@ class UserNotifier extends Notifier<UserProfile> {
       bestStreak: streak != null && streak > state.bestStreak ? streak : null,
       coins: coins == null ? null : state.coins + coins,
     );
+    // Announce the credit only after the new balance is stored.
+    if (coins != null && coins > 0) {
+      ref.read(coinRewardProvider.notifier).publish(amount: coins, balanceAfter: state.coins);
+    }
   }
 }
 

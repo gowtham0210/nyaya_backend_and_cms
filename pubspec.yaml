@@ -9,6 +9,7 @@ environment:
 # Same stack as the existing Nyaya app (nyaya_v2): Riverpod 3, go_router,
 # material_ui, flutter_animate, confetti, intl, shared_preferences.
 dependencies:
+  audioplayers: ^6.8.1
   confetti: ^0.8.0
   flutter:
     sdk: flutter
@@ -29,6 +30,8 @@ flutter:
   assets:
     # Supplied by the design team (kept in place, never copied or modified).
     - assets/app/
+    # Short sound effects synthesised by tool/gen_sfx.py.
+    - assets/sfx/
   fonts:
     - family: PlusJakartaSans
       fonts:

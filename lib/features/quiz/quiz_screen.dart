@@ -10,6 +10,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/domain_widgets.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/effects.dart';
 import '../../core/widgets/media.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/progress.dart';
@@ -144,7 +145,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     Expanded(child: BarProgress(value: (s.index + (s.checked ? 1 : 0)) / s.total, height: 12, color: s.checked && ok ? AppColors.mint : AppColors.primary)),
                     const SizedBox(width: 10),
                     if (s.combo >= 2)
-                      Row(children: [const Pic(Img.streakFlame, size: 20), const SizedBox(width: 2), Text('${s.combo}', style: AppText.heading(15, color: p.ink))])
+                      Row(children: [const FlameIcon(size: 20), const SizedBox(width: 2), Text('${s.combo}', style: AppText.heading(15, color: p.ink))])
                     else
                       Text('${s.index + 1}/${s.total}', style: AppText.body(14, w: FontWeight.w600, color: p.muted)),
                     RoundIconButton('flag', size: 22, label: 'Report a problem with this question', onTap: _report),

@@ -11,6 +11,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/domain_widgets.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/effects.dart';
 import '../../core/widgets/media.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/surfaces.dart';
@@ -152,7 +153,7 @@ class HomeScreen extends ConsumerWidget {
               QuickTile(asset: Img.reviewMistakes, title: 'Review mistakes', subtitle: '${prog.toReview} waiting', onTap: () => context.push(R.review)),
               QuickTile(asset: Img.oldNewLaw, title: 'Old → New law', subtitle: 'IPC to BNS drill', onTap: () => context.push(R.oldNew)),
               QuickTile(asset: Img.mockTest, title: 'Mock test', subtitle: '${goal.code == 'ME' ? 'CLAT' : goal.code} full length', onTap: () => context.push(R.mock)),
-              QuickTile(asset: Img.battle, title: '1v1 battle', subtitle: 'Find an opponent', onTap: () => context.push(R.battle)),
+              QuickTile(vs: true, title: '1v1 battle', subtitle: 'Find an opponent', onTap: () => context.push(R.battle)),
             ],
           ),
         ),
@@ -161,11 +162,9 @@ class HomeScreen extends ConsumerWidget {
         const SizedBox(height: 8),
         _pad(_LibraryRow()),
         const SizedBox(height: 22),
-        _pad(SectionHeader('Latest High Court updates', action: context.t('See all'), onAction: () => context.push(R.highCourt))),
+        _pad(LiveSectionHeader('Latest High Court updates', action: context.t('See all'), onAction: () => context.push(R.highCourt))),
         const SizedBox(height: 8),
-        _pad(Column(children: [
-          for (final f in c.feed.where((f) => f.court.isNotEmpty).take(3)) Padding(padding: const EdgeInsets.only(bottom: 8), child: FeedCard(item: f, compact: true)),
-        ])),
+        _pad(CourtUpdatesCarousel(items: c.feed.where((f) => f.court.isNotEmpty).take(4).toList())),
       ]);
     } else {
       children.addAll([
@@ -219,7 +218,7 @@ class HomeScreen extends ConsumerWidget {
                 Text('+25 coins', style: AppText.heading(20, color: AppColors.coinGold)),
               ]),
               const SizedBox(height: 18),
-              AppButton('Nice', onPressed: () => Navigator.pop(ctx)),
+              AppButton('Collect', onPressed: () => Navigator.pop(ctx)),
             ],
           ),
         ),
@@ -247,7 +246,7 @@ class _StreakRiskCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Pic(Img.streakFlame, size: 56),
+              const FlameIcon(size: 56),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -9,6 +9,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/domain_widgets.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/effects.dart';
 import '../../core/widgets/media.dart';
 import '../../core/widgets/progress.dart';
 import '../../core/widgets/scaffolds.dart';
@@ -200,7 +201,7 @@ class _BattlesTab extends ConsumerWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(22)),
         child: Row(children: [
-          const Pic(Img.battle, size: 84),
+          const GloveBadge(size: 84),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -329,7 +330,7 @@ class _LobbyState extends ConsumerState<BattleLobbyScreen> {
         context.push(R.battleMatch);
       }),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Center(child: Pic(Img.battle, size: 150)),
+        const Center(child: GloveBadge(size: 150)),
         Center(child: Text('Pick your battlefield', style: AppText.h1(color: p.ink))),
         const SizedBox(height: 4),
         Center(child: Text('5 questions, 15 seconds each. Speed counts.', style: AppText.bodyText(color: p.muted))),

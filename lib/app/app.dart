@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/l10n/strings.dart';
 import '../core/theme/app_colors.dart' show PaletteX;
 import '../core/theme/app_theme.dart';
+import '../core/widgets/coin_reward_host.dart';
 import '../state/app_state.dart';
 import 'router.dart';
 
@@ -41,7 +42,7 @@ class _AppState extends ConsumerState<NyayaKuralApp> {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
-                child: ClipRect(child: child ?? const SizedBox.shrink()),
+                child: ClipRect(child: CoinRewardHost(child: child ?? const SizedBox.shrink())),
               ),
             ),
           ),

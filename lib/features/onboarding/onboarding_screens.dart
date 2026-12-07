@@ -11,6 +11,7 @@ import '../../core/l10n/strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/effects.dart';
 import '../../core/widgets/media.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/progress.dart';
@@ -459,7 +460,7 @@ class _OnbFirstWinState extends ConsumerState<OnbFirstWinScreen> {
             children: [
               Expanded(child: StatTile(value: '+$xp', label: 'XP earned')),
               const SizedBox(width: 10),
-              const Expanded(child: StatTile(value: '1', label: 'Day streak', icon: Pic(Img.streakFlame, size: 24))),
+              const Expanded(child: StatTile(value: '1', label: 'Day streak', icon: FlameIcon(size: 24))),
             ],
           ),
           const SizedBox(height: 16),

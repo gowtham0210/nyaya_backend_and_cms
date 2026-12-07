@@ -6,10 +6,11 @@ import '../../app/routes.dart';
 import '../../data/models/learning.dart';
 import '../../state/app_state.dart';
 import '../../state/progress_state.dart';
-import '../constants/assets.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'buttons.dart';
+import 'coin_counter.dart';
+import 'effects.dart';
 import 'feedback.dart';
 import 'media.dart';
 import 'pressable.dart';
@@ -55,9 +56,9 @@ class HeaderStats extends ConsumerWidget {
             ),
           ),
           const Spacer(),
-          _Stat(asset: streakAtRisk ? Img.streakFlameGrey : Img.streakFlame, value: '${streakOverride ?? user.streak}', color: streakAtRisk ? p.muted : AppColors.coral),
+          _Stat(leading: FlameIcon(size: 24, lit: !streakAtRisk), value: '${streakOverride ?? user.streak}', color: streakAtRisk ? p.muted : AppColors.coral),
           const SizedBox(width: 10),
-          _Stat(asset: Img.coin, value: '${coinsOverride ?? user.coins}', color: p.ink),
+          CoinCounter(value: coinsOverride ?? user.coins, color: p.ink, animateRewards: coinsOverride == null),
           Stack(
             children: [
               RoundIconButton('notifications', label: 'Notifications', color: p.ink, onTap: () => context.push(R.notifications)),
@@ -76,8 +77,8 @@ class HeaderStats extends ConsumerWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.asset, required this.value, required this.color});
-  final String asset;
+  const _Stat({required this.leading, required this.value, required this.color});
+  final Widget leading;
   final String value;
   final Color color;
 
@@ -86,7 +87,7 @@ class _Stat extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Pic(asset, size: 22),
+        leading,
         const SizedBox(width: 3),
         Text(value, style: AppText.heading(15, w: FontWeight.w800, color: color)),
       ],

@@ -11,6 +11,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/feedback.dart';
+import '../../core/widgets/effects.dart';
 import '../../core/widgets/media.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/surfaces.dart';
@@ -102,7 +103,7 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
                             const SizedBox(width: 8),
                             Expanded(child: StatTile(value: '+${s.totalXp}', label: 'XP earned', color: AppColors.yellow, fg: AppColors.ink)),
                             const SizedBox(width: 8),
-                            Expanded(child: StatTile(value: '${user.streak}', label: good ? 'Day streak' : 'Streak safe', color: AppColors.primary, fg: Colors.white, icon: const Pic(Img.streakFlame, size: 22))),
+                            Expanded(child: StatTile(value: '${user.streak}', label: good ? 'Day streak' : 'Streak safe', color: AppColors.primary, fg: Colors.white, icon: const FlameIcon(size: 22))),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -215,7 +216,7 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
                           children: [
                             Expanded(child: AppButton('Share result', kind: BtnKind.outline, height: 48, icon: 'ios_share', onPressed: () => showShareSheet(context, score: '${s.correct}/${s.total}', line: s.config.chip, streak: user.streak, rank: rank))),
                             const SizedBox(width: 10),
-                            Expanded(child: AppButton('Challenge a friend', kind: BtnKind.outline, height: 48, icon: 'swords', onPressed: () => context.push(R.battle))),
+                            Expanded(child: AppButton('Challenge', kind: BtnKind.outline, height: 48, iconWidget: const Sym('sports_mma', size: 20),  onPressed: () => context.push(R.battle))),
                           ],
                         ),
                       ],
@@ -282,7 +283,7 @@ void showShareSheet(BuildContext context, {required String score, required Strin
                       const SizedBox(height: 12),
                       _SharePill('High Court League · #$rank', const LeagueBadge(LeagueTier.high, size: 22)),
                       const SizedBox(height: 6),
-                      _SharePill('$streak-day streak', const Pic(Img.streakFlame, size: 20)),
+                      _SharePill('$streak-day streak', const FlameIcon(size: 20)),
                     ],
                   ),
                 ),
@@ -297,7 +298,7 @@ void showShareSheet(BuildContext context, {required String score, required Strin
                         Text('Play free on Nyaya Kural', style: AppText.caption(color: const Color(0xFF625E80), w: FontWeight.w500)),
                       ]),
                     ),
-                    const Pic(Img.battle, size: 36),
+                    const GloveBadge(size: 36),
                   ]),
                 ),
               ],

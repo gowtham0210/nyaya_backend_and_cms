@@ -15,6 +15,7 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.kind = BtnKind.primary,
     this.icon,
+    this.iconWidget,
     this.trailing,
     this.height = 56,
     this.expand = true,
@@ -25,6 +26,7 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final BtnKind kind;
   final String? icon;
+  final Widget? iconWidget;
   final String? trailing;
   final double height;
   final bool expand;
@@ -65,7 +67,7 @@ class AppButton extends StatelessWidget {
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (icon != null) ...[Sym(icon!, size: 20, color: fg), const SizedBox(width: 8)],
+        if (iconWidget != null) ...[iconWidget!, const SizedBox(width: 10)] else if (icon != null) ...[Sym(icon!, size: 20, color: fg), const SizedBox(width: 8)],
         Flexible(
           child: Text(
             label,

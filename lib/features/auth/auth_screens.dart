@@ -10,6 +10,7 @@ import '../../core/constants/assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/effects.dart';
 import '../../core/widgets/feedback.dart';
 import '../../core/widgets/media.dart';
 import '../../core/widgets/pressable.dart';
@@ -136,7 +137,7 @@ class _SignInState extends ConsumerState<SignInScreen> {
         const SizedBox(height: 6),
         AppButton(busy ? 'Signing in…' : 'Sign in', onPressed: busy ? null : _submit),
         _orDivider(context),
-        AppButton('Continue with Google', kind: BtnKind.outline, height: 52, icon: 'mail', onPressed: () => _completeSignIn(context, ref)),
+        AppButton('Continue with Google', kind: BtnKind.outline, height: 52, iconWidget: const GoogleG(size: 22), onPressed: () => _completeSignIn(context, ref)),
         const SizedBox(height: 8),
         AppButton('Sign in with OTP', kind: BtnKind.outline, height: 52, icon: 'sms', onPressed: () => context.push(R.otp, extra: '+91 98765 43210')),
         const SizedBox(height: 12),

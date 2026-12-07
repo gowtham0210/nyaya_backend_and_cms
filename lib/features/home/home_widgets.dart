@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,12 +10,14 @@ import '../../core/constants/assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/effects.dart';
 import '../../core/widgets/media.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/progress.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../core/widgets/sym.dart';
 import '../../data/models/arena.dart';
+import '../../data/models/discover.dart';
 import '../../data/models/learning.dart';
 import '../../state/league_state.dart';
 import '../../state/progress_state.dart';
@@ -296,8 +301,9 @@ class QuestsCard extends ConsumerWidget {
 
 /// Icon tile in the Quick practice grid.
 class QuickTile extends StatelessWidget {
-  const QuickTile({super.key, required this.asset, required this.title, required this.subtitle, required this.onTap});
-  final String asset;
+  const QuickTile({super.key, this.asset, this.vs = false, required this.title, required this.subtitle, required this.onTap});
+  final String? asset;
+  final bool vs;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -311,7 +317,7 @@ class QuickTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Pic(asset, size: 48),
+          if (asset != null) Pic(asset!, size: 48) else const GloveBadge(size: 48),
           const SizedBox(height: 10),
           Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.heading(15, w: FontWeight.w700, color: p.ink)),
           Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.small(color: p.muted, w: FontWeight.w400)),
@@ -353,5 +359,155 @@ class AskSeniorFab extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Swipeable, auto-advancing carousel of the latest High Court updates.
+class CourtUpdatesCarousel extends ConsumerStatefulWidget {
+  const CourtUpdatesCarousel({super.key, required this.items});
+  final List<FeedItem> items;
+
+  @override
+  ConsumerState<CourtUpdatesCarousel> createState() => _CourtUpdatesState();
+}
+
+class _CourtUpdatesState extends ConsumerState<CourtUpdatesCarousel> {
+  final PageController _pc = PageController(viewportFraction: 0.88);
+  Timer? _timer;
+  int _page = 0;
+
+  static const _grads = [
+    [Color(0xFF5B3FD9), Color(0xFF3A2A9E)],
+    [Color(0xFF0E8F6B), Color(0xFF0A5E56)],
+    [Color(0xFFE5622E), Color(0xFFB02E3F)],
+    [Color(0xFF1E5BD9), Color(0xFF16377F)],
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_pc.hasClients || widget.items.length < 2) return;
+      _pc.animateToPage((_page + 1) % widget.items.length, duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Column(children: [
+      SizedBox(
+        height: 196,
+        child: PageView.builder(
+          controller: _pc,
+          padEnds: false,
+          clipBehavior: Clip.none,
+          itemCount: widget.items.length,
+          onPageChanged: (i) => setState(() => _page = i),
+          itemBuilder: (_, i) {
+            final f = widget.items[i];
+            final g = _grads[i % _grads.length];
+            final read = ref.watch(libraryProvider).isRead('feed:${f.id}');
+            return AnimatedScale(
+              scale: i == _page ? 1 : 0.95,
+              duration: const Duration(milliseconds: 250),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Pressable(
+                  onTap: () => context.push(R.article(f.id)),
+                  child: Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: g),
+                      boxShadow: [BoxShadow(color: g.last.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 8))],
+                    ),
+                    child: Stack(children: [
+                      Positioned(right: -18, top: -14, child: Transform.rotate(angle: -0.2, child: Sym('account_balance', size: 120, color: Colors.white.withValues(alpha: 0.12), fill: true))),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(999)),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                const Sym('gavel', size: 14, color: Colors.white),
+                                const SizedBox(width: 5),
+                                Text(f.court.toUpperCase(), style: AppText.caption(color: Colors.white).copyWith(letterSpacing: 0.6, fontSize: 11)),
+                              ]),
+                            ),
+                            const Spacer(),
+                            if (!read && i == 0)
+                              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: AppColors.yellow, borderRadius: BorderRadius.circular(999)), child: Text('NEW', style: AppText.caption(color: AppColors.ink).copyWith(fontSize: 10, letterSpacing: 0.8))),
+                          ]),
+                          const SizedBox(height: 12),
+                          Expanded(child: Text(f.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.heading(18, color: Colors.white, height: 1.25))),
+                          Row(children: [
+                            const Sym('calendar_today', size: 13, color: Colors.white70),
+                            const SizedBox(width: 5),
+                            Expanded(child: Text('${f.date} · ${f.readMin} min', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption(color: Colors.white.withValues(alpha: 0.85), w: FontWeight.w500))),
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                Text('Read', style: AppText.heading(13, color: g.last)),
+                                const SizedBox(width: 2),
+                                Sym('arrow_forward', size: 16, color: g.last),
+                              ]),
+                            ).animate(onPlay: (c) => c.repeat(reverse: true)).moveX(begin: 0, end: 3, duration: 900.ms, curve: Curves.easeInOut),
+                          ]),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+      const SizedBox(height: 10),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        for (var i = 0; i < widget.items.length; i++)
+          AnimatedContainer(duration: const Duration(milliseconds: 250), margin: const EdgeInsets.symmetric(horizontal: 3), width: i == _page ? 20 : 6, height: 6, decoration: BoxDecoration(color: i == _page ? p.primary : p.border, borderRadius: BorderRadius.circular(999))),
+      ]),
+    ]);
+  }
+}
+
+/// Section title with a pulsing "live" dot.
+class LiveSectionHeader extends StatelessWidget {
+  const LiveSectionHeader(this.title, {super.key, required this.action, required this.onAction});
+  final String title;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Row(children: [
+      SizedBox(
+        width: 14,
+        height: 14,
+        child: Stack(alignment: Alignment.center, children: [
+          Container(width: 14, height: 14, decoration: BoxDecoration(color: AppColors.wrong.withValues(alpha: 0.25), shape: BoxShape.circle)).animate(onPlay: (c) => c.repeat()).scale(begin: const Offset(0.5, 0.5), end: const Offset(1.3, 1.3), duration: 1200.ms).fadeOut(duration: 1200.ms),
+          Container(width: 7, height: 7, decoration: const BoxDecoration(color: AppColors.wrong, shape: BoxShape.circle)),
+        ]),
+      ),
+      const SizedBox(width: 8),
+      Expanded(child: Semantics(header: true, child: Text(title, style: AppText.h2(color: p.ink)))),
+      Pressable(
+        onTap: onAction,
+        child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 44), child: Center(child: Text(action, style: AppText.heading(13, w: FontWeight.w700, color: p.primary)))),
+      ),
+    ]);
   }
 }
