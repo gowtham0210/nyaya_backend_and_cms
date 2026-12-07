@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile – achievements and case cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4329B8}a:hover{color:#2E1A8F}
+button{font-family:inherit;cursor:pointer}
+.h{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+.i{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 500,'opsz' 24;display:inline-block;user-select:none}
+.f{font-variation-settings:'FILL' 1,'wght' 500,'opsz' 24}
+</style>
+</helmet>
+<div style="width: 390px; height: 1000px; box-sizing: border-box; background: #F6F5FF; font-family: Inter, sans-serif; color: #1E1B3A; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 16px">
+
+<header style="display: flex; align-items: center; gap: 4px; margin-left: -8px">
+<a href="ProfileMain.dc.html" aria-label="Back to profile" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="i" style="font-size: 26px; color: #1E1B3A" aria-hidden="true">arrow_back</span></a>
+<h1 class="h" style="margin: 0; font-size: 22px; font-weight: 800">Your collection</h1>
+</header>
+
+<section aria-labelledby="ach" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="ach" class="h" style="margin: 0; font-size: 17px; font-weight: 700">Achievements</h2><span style="font-size: 13px; color: #625E80">6 of 24 earned</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{achievements}}" as="a" hint-placeholder-count="9">
+<div style="background: {{a.bg}}; border: 1px solid #E2DFF2; border-radius: 16px; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<img src="assets/{{a.img}}" alt="" style="width: 48px; height: 48px; display: block; filter: {{a.filter}}; opacity: {{a.op}}">
+<span style="font-size: 12px; font-weight: 700; line-height: 1.25">{{a.name}}</span>
+<span style="font-size: 11px; color: #625E80; line-height: 1.3">{{a.desc}}</span>
+<sc-if value="{{a.inProgress}}" hint-placeholder-val="{{false}}">
+<span style="width: 100%; height: 6px; background: #EEECF8; border-radius: 3px; display: block"><span style="display: block; width: {{a.pct}}%; height: 6px; background: #5B3FD9; border-radius: 3px"></span></span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section aria-labelledby="cards" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="cards" class="h" style="margin: 0; font-size: 17px; font-weight: 700">Landmark case cards</h2><span style="font-size: 13px; color: #625E80">3 of 40 collected</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{cases}}" as="c" hint-placeholder-count="6">
+<sc-if value="{{c.owned}}" hint-placeholder-val="{{true}}">
+<div style="aspect-ratio: 3 / 4; background: {{c.bg}}; color: #FFFFFF; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box">
+<span style="font-size: 10px; font-weight: 700; color: {{c.accent}}; letter-spacing: 0.5px">{{c.tag}}</span>
+<span class="h" style="font-size: 13px; font-weight: 800; line-height: 1.25">{{c.name}}</span>
+<span style="font-size: 10px; color: #E9E4FF; line-height: 1.3">{{c.held}}</span>
+</div>
+</sc-if>
+<sc-if value="{{c.locked}}" hint-placeholder-val="{{false}}">
+<div style="aspect-ratio: 3 / 4; background: #FFFFFF; border: 1.5px dashed #C9C4E6; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; text-align: center">
+<span class="i" style="font-size: 24px; color: #8C88A8" aria-hidden="true">lock</span>
+<span style="font-size: 11px; font-weight: 700; color: #1E1B3A; line-height: 1.25">{{c.name}}</span>
+<span style="font-size: 10px; color: #625E80; line-height: 1.3">{{c.hint}}</span>
+</div>
+</sc-if>
+</sc-for>
+</div>
+<p style="margin: 4px 0 0; font-size: 12px; color: #625E80; line-height: 1.45">Tap a card to read the case brief: facts, issue, held and why it matters.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = [
+['streak-flame-256.png','Week warrior','7-day streak',100],
+['battle-256.png','First victory','Win a battle',100],
+['review-mistakes-256.png','Mistake fixer','Fix 10 mistakes',100],
+['judgment-256.png','Judgment reader','Read 5 judgments',100],
+['old-new-law-256.png','New law ready','50 IPC to BNS drills',100],
+['reward-chest-256.png','Treasure hunter','Open 10 chests',100],
+['mock-test-256.png','Mock master','2 of 5 full mocks',40],
+['coin-256.png','Coin collector','340 of 1,000 coins',34],
+['streak-flame-256.png','Month of law','12 of 30 days',40]
+];
+const achievements = A.map(([img, name, desc, pct]) => {
+  const done = pct >= 100;
+  return { img, name, desc, pct, inProgress: !done, bg: done ? '#FFFFFF' : '#FAFAFE', filter: done ? 'none' : 'grayscale(1)', op: done ? 1 : 0.55 };
+});
+const cases = [
+{ owned: true, locked: false, name: 'Kesavananda Bharati', tag: '1973 · RARE', held: 'Basic structure doctrine', bg: '#5B3FD9', accent: '#FFC83D' },
+{ owned: true, locked: false, name: 'Maneka Gandhi', tag: '1978', held: 'Article 21: fair, just and reasonable', bg: '#1E1B3A', accent: '#2BC48A' },
+{ owned: true, locked: false, name: 'K.S. Puttaswamy', tag: '2017', held: 'Privacy is a fundamental right', bg: '#1E1B3A', accent: '#2BC48A' },
+{ owned: false, locked: true, name: 'Vishaka', hint: 'Finish Labour law unit 2' },
+{ owned: false, locked: true, name: 'Navtej Singh Johar', hint: 'Read 10 judgments' },
+{ owned: false, locked: true, name: 'Shayara Bano', hint: 'Finish Family law unit 3' }
+];
+return { achievements, cases };
+}
+}
+</script>
+</body>
+</html>

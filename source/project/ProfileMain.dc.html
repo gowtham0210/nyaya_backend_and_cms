@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile – main</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4329B8}a:hover{color:#2E1A8F}
+button{font-family:inherit;cursor:pointer}
+.h{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+.i{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 500,'opsz' 24;display:inline-block;user-select:none}
+.f{font-variation-settings:'FILL' 1,'wght' 500,'opsz' 24}
+</style>
+</helmet>
+<div style="width: 390px; height: 1540px; box-sizing: border-box; background: #F6F5FF; font-family: Inter, sans-serif; color: #1E1B3A; display: flex; flex-direction: column">
+<div style="flex: 1; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 16px">
+
+<header style="display: flex; align-items: center; justify-content: space-between">
+<h1 class="h" style="margin: 0; font-size: 24px; font-weight: 800">Profile</h1>
+<div style="display: flex">
+<button aria-label="Share profile" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 50%; display: flex; align-items: center; justify-content: center"><span class="i" style="font-size: 24px; color: #1E1B3A" aria-hidden="true">ios_share</span></button>
+<a href="ProfileSettings.dc.html" aria-label="Settings" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="i" style="font-size: 24px; color: #1E1B3A" aria-hidden="true">settings</span></a>
+</div>
+</header>
+
+<section style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 14px; align-items: center">
+<div style="position: relative; flex-shrink: 0">
+<span class="h" style="width: 76px; height: 76px; border-radius: 50%; background: #5B3FD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800">A</span>
+<img src="assets/high-court-badge-256.png" alt="High Court League" style="position: absolute; right: -6px; bottom: -6px; width: 34px; height: 34px; display: block">
+</div>
+<div style="min-width: 0">
+<div class="h" style="font-size: 20px; font-weight: 800">Aarav Sharma</div>
+<div style="font-size: 13px; color: #625E80; margin-top: 2px">@aarav.law · Joined Sep 2026</div>
+<div style="font-size: 13px; color: #625E80; margin-top: 2px">CLAT aspirant · Delhi</div>
+</div>
+</div>
+<div style="display: flex; gap: 10px; font-size: 14px">
+<span><strong>18</strong> <span style="color: #625E80">following</span></span><span style="color: #C9C4E6">·</span><span><strong>24</strong> <span style="color: #625E80">followers</span></span>
+</div>
+<div style="display: flex; gap: 10px">
+<button style="flex: 1; height: 44px; border-radius: 12px; border: none; background: #E9E4FF; color: #4329B8; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px"><span class="i" style="font-size: 20px" aria-hidden="true">person_add</span>Add friends</button>
+<button style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #E2DFF2; background: #FFFFFF; color: #1E1B3A; font-size: 14px; font-weight: 600">Edit profile</button>
+</div>
+</section>
+
+<section aria-label="Career rank" style="background: #1E1B3A; color: #FFFFFF; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<div><div style="font-size: 12px; font-weight: 600; color: #C9C4E6; letter-spacing: 0.6px; text-transform: uppercase">Career rank</div><div class="h" style="font-size: 20px; font-weight: 800; margin-top: 2px">Junior Advocate</div></div>
+<span style="font-size: 13px; color: #C9C4E6">Next: Advocate</span>
+</div>
+<div style="height: 10px; background: #3A3566; border-radius: 5px"><div style="width: 72%; height: 10px; background: #FFC83D; border-radius: 5px"></div></div>
+<div style="font-size: 13px; color: #C9C4E6">14,320 of 20,000 lifetime XP</div>
+</section>
+
+<section aria-label="Stats" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 16px; padding: 14px; display: flex; gap: 10px; align-items: center"><img src="assets/streak-flame-256.png" alt="" style="width: 34px; height: 34px; display: block"><div><div class="h" style="font-size: 20px; font-weight: 800">12</div><div style="font-size: 12px; color: #625E80">Day streak · best 21</div></div></div>
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 16px; padding: 14px; display: flex; gap: 10px; align-items: center"><img src="assets/high-court-badge-256.png" alt="" style="width: 34px; height: 34px; display: block"><div><div class="h" style="font-size: 20px; font-weight: 800">High Court</div><div style="font-size: 12px; color: #625E80">Current league</div></div></div>
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 16px; padding: 14px; display: flex; gap: 10px; align-items: center"><span class="i f" style="font-size: 32px; color: #2BC48A" aria-hidden="true">task_alt</span><div><div class="h" style="font-size: 20px; font-weight: 800">78%</div><div style="font-size: 12px; color: #625E80">Accuracy · 1,240 Qs</div></div></div>
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 16px; padding: 14px; display: flex; gap: 10px; align-items: center"><img src="assets/battle-256.png" alt="" style="width: 34px; height: 34px; display: block"><div><div class="h" style="font-size: 20px; font-weight: 800">19–11</div><div style="font-size: 12px; color: #625E80">Battles won–lost</div></div></div>
+</section>
+
+<section aria-labelledby="mastery" style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="mastery" class="h" style="margin: 0; font-size: 17px; font-weight: 700">Subject mastery</h2><a href="#" style="font-size: 13px; font-weight: 600; text-decoration: none">All subjects</a></div>
+<sc-for list="{{subjects}}" as="s" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 600">{{s.name}}</span><span style="font-weight: 700; color: {{s.text}}">{{s.pct}}%</span></div>
+<div style="height: 8px; background: #EEECF8; border-radius: 4px"><div style="width: {{s.pct}}%; height: 8px; background: {{s.bar}}; border-radius: 4px"></div></div>
+</div>
+</sc-for>
+<a href="#" style="display: flex; align-items: center; gap: 10px; background: #FFF1EF; border-radius: 12px; padding: 10px 12px; text-decoration: none; color: #5C1A12">
+<span class="i" style="font-size: 22px; color: #D62E4E" aria-hidden="true">target</span>
+<span style="flex: 1; font-size: 13px; line-height: 1.4"><strong>Weak spot:</strong> BNSS bail provisions. Practise 10 questions?</span>
+<span class="i" style="font-size: 20px; color: #8E2418" aria-hidden="true">chevron_right</span></a>
+</section>
+
+<section aria-labelledby="ach" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="ach" class="h" style="margin: 0; font-size: 17px; font-weight: 700">Achievements</h2><a href="ProfileBadges.dc.html" style="font-size: 13px; font-weight: 600; text-decoration: none">See all 24</a></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 14px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><img src="assets/streak-flame-256.png" alt="" style="width: 40px; height: 40px; display: block"><span style="font-size: 11px; font-weight: 600; line-height: 1.25">Week warrior</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 14px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><img src="assets/battle-256.png" alt="" style="width: 40px; height: 40px; display: block"><span style="font-size: 11px; font-weight: 600; line-height: 1.25">First victory</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 14px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><img src="assets/review-mistakes-256.png" alt="" style="width: 40px; height: 40px; display: block"><span style="font-size: 11px; font-weight: 600; line-height: 1.25">Mistake fixer</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 14px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center"><img src="assets/judgment-256.png" alt="" style="width: 40px; height: 40px; display: block"><span style="font-size: 11px; font-weight: 600; line-height: 1.25">Judgment reader</span></div>
+</div>
+</section>
+
+<section aria-labelledby="cards" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="cards" class="h" style="margin: 0; font-size: 17px; font-weight: 700">Landmark case cards</h2><span style="font-size: 13px; color: #625E80">3 of 40</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="aspect-ratio: 3 / 4; background: #5B3FD9; color: #FFFFFF; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box"><span style="font-size: 10px; font-weight: 700; color: #FFC83D; letter-spacing: 0.5px">1973 · RARE</span><span class="h" style="font-size: 13px; font-weight: 800; line-height: 1.25">Kesavananda Bharati</span><span style="font-size: 10px; color: #E9E4FF">Basic structure</span></div>
+<div style="aspect-ratio: 3 / 4; background: #1E1B3A; color: #FFFFFF; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box"><span style="font-size: 10px; font-weight: 700; color: #2BC48A; letter-spacing: 0.5px">1978</span><span class="h" style="font-size: 13px; font-weight: 800; line-height: 1.25">Maneka Gandhi</span><span style="font-size: 10px; color: #C9C4E6">Article 21</span></div>
+<div style="aspect-ratio: 3 / 4; background: #FFFFFF; border: 1.5px dashed #C9C4E6; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; text-align: center"><span class="i" style="font-size: 26px; color: #8C88A8" aria-hidden="true">lock</span><span style="font-size: 11px; color: #625E80; line-height: 1.3">Finish Constitution unit 4</span></div>
+</div>
+</section>
+
+<section style="background: #FFC83D; border-radius: 20px; padding: 16px; display: flex; align-items: center; gap: 12px">
+<img src="assets/reward-chest-256.png" alt="" style="width: 56px; height: 56px; display: block; flex-shrink: 0">
+<div style="flex: 1"><div class="h" style="font-size: 16px; font-weight: 800; color: #1E1B3A">Go Pro</div><div style="font-size: 13px; color: #3D3300; margin-top: 2px; line-height: 1.4">Unlimited practice, full mock tests and unlimited Senior</div></div>
+<button style="height: 40px; border: none; border-radius: 12px; background: #1E1B3A; color: #FFFFFF; font-size: 13px; font-weight: 700; padding: 0 14px">Try free</button>
+</section>
+</div>
+
+<nav aria-label="Main" style="height: 80px; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E2DFF2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 4px 14px; box-sizing: border-box">
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: #625E80; text-decoration: none"><span style="padding: 4px 18px; display: flex"><span class="i" style="font-size: 24px" aria-hidden="true">home</span></span>Home</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: #625E80; text-decoration: none"><span style="padding: 4px 18px; display: flex"><span class="i" style="font-size: 24px" aria-hidden="true">menu_book</span></span>Practice</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: #625E80; text-decoration: none"><span style="padding: 4px 18px; display: flex"><span class="i" style="font-size: 24px" aria-hidden="true">trophy</span></span>Arena</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: #625E80; text-decoration: none"><span style="padding: 4px 18px; display: flex"><span class="i" style="font-size: 24px" aria-hidden="true">explore</span></span>Discover</a>
+<a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 700; color: #4329B8; text-decoration: none"><span style="background: #E9E4FF; border-radius: 999px; padding: 4px 18px; display: flex"><span class="i f" style="font-size: 24px; color: #5B3FD9" aria-hidden="true">person</span></span>Profile</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1540}}'>
+class Component extends DCLogic {
+renderVals() {
+const S = [['Constitution', 82], ['Contract Act', 71], ['BNS (criminal law)', 64], ['Torts', 58], ['BNSS (procedure)', 41]];
+const subjects = S.map(([name, pct]) => ({
+  name, pct,
+  bar: pct >= 70 ? '#2BC48A' : pct >= 50 ? '#FFC83D' : '#FF6B5B',
+  text: pct >= 70 ? '#14915F' : pct >= 50 ? '#8A6100' : '#D62E4E'
+}));
+return { subjects };
+}
+}
+</script>
+</body>
+</html>

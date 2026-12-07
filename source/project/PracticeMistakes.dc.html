@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice – mistakes notebook</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4329B8}a:hover{color:#2E1A8F}
+button{font-family:inherit;cursor:pointer}
+.h{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+.i{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 500,'opsz' 24;display:inline-block;user-select:none}
+.f{font-variation-settings:'FILL' 1,'wght' 500,'opsz' 24}
+</style>
+</helmet>
+<div style="width: 390px; height: 1560px; box-sizing: border-box; background: #F6F5FF; font-family: Inter, sans-serif; color: #1E1B3A; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 16px">
+
+<header style="display: flex; align-items: center; gap: 4px; margin-left: -8px">
+<a href="PracticeMain.dc.html" aria-label="Back to Practice" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="i" style="font-size: 26px; color: #1E1B3A" aria-hidden="true">arrow_back</span></a>
+<h1 class="h" style="margin: 0; font-size: 22px; font-weight: 800">Mistakes notebook</h1>
+</header>
+
+<section style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 14px">
+<img src="assets/review-mistakes-256.png" alt="" style="width: 56px; height: 56px; display: block; flex-shrink: 0">
+<div style="flex: 1"><div class="h" style="font-size: 20px; font-weight: 800">12 to review</div><div style="font-size: 13px; color: #625E80; margin-top: 2px">5 fixed this week · each fix earns +5 XP</div></div>
+</div>
+<button class="h" style="height: 52px; border: none; border-radius: 14px; background: #5B3FD9; color: #FFFFFF; font-size: 16px; font-weight: 700">Review all 12 · about 8 min</button>
+</section>
+
+<div role="tablist" aria-label="Filter mistakes" style="display: flex; flex-wrap: wrap; gap: 8px">
+<button role="tab" aria-selected="true" style="height: 36px; border-radius: 999px; border: none; background: #1E1B3A; color: #FFFFFF; font-size: 13px; font-weight: 700; padding: 0 14px; flex-shrink: 0">All 12</button>
+<button role="tab" aria-selected="false" style="height: 36px; border-radius: 999px; border: 1px solid #E2DFF2; background: #FFFFFF; color: #1E1B3A; font-size: 13px; font-weight: 600; padding: 0 14px; flex-shrink: 0">Needs work 7</button>
+<button role="tab" aria-selected="false" style="height: 36px; border-radius: 999px; border: 1px solid #E2DFF2; background: #FFFFFF; color: #1E1B3A; font-size: 13px; font-weight: 600; padding: 0 14px; flex-shrink: 0">Checking 5</button>
+<button role="tab" aria-selected="false" style="height: 36px; border-radius: 999px; border: 1px solid #E2DFF2; background: #FFFFFF; color: #1E1B3A; font-size: 13px; font-weight: 600; padding: 0 14px; flex-shrink: 0">Fixed 5</button>
+</div>
+
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><span class="h" style="font-size: 11px; font-weight: 800; color: #FFC83D; background: #1E1B3A; border-radius: 6px; padding: 3px 6px">{{g.code}}</span><h2 style="margin: 0; font-size: 14px; font-weight: 700">{{g.name}}</h2><span style="font-size: 13px; color: #625E80">· {{g.count}}</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 16px; overflow: hidden">
+<sc-for list="{{g.items}}" as="m" hint-placeholder-count="3">
+<a href="#" style="display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-top: {{m.border}}; text-decoration: none; color: #1E1B3A">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: {{m.dot}}; margin-top: 7px; flex-shrink: 0"></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600; line-height: 1.4">{{m.q}}</span><span style="display: block; font-size: 12px; color: #625E80; margin-top: 4px">{{m.ref}}</span></span>
+<span style="font-size: 12px; font-weight: 600; color: {{m.pillFg}}; white-space: nowrap; margin-top: 2px">{{m.status}}</span>
+</a>
+</sc-for>
+</div>
+</section>
+</sc-for>
+
+<button style="height: 48px; border-radius: 14px; border: none; background: transparent; color: #4329B8; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px"><span class="i" style="font-size: 20px" aria-hidden="true">check_circle</span>Show 5 fixed mistakes</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1560}}'>
+class Component extends DCLogic {
+renderVals() {
+const N = 'n', C = 'c';
+const G = [
+['BNS', 'Bharatiya Nyaya Sanhita', [
+['Intended injury likely to cause death: murder or culpable homicide?', 'Sec. 100, 101 · today', N],
+['When does grave and sudden provocation reduce murder?', 'Sec. 101, Exception 1 · today', N],
+['Rash driving that causes death: which offence?', 'Sec. 106 · today', N],
+['When can private defence extend to causing death?', 'Ch. III · 4 days ago', C],
+['Theft vs extortion: what is the key difference?', 'Sec. 303, 308 · 5 days ago', C]
+]],
+['BNSS', 'Bharatiya Nagarik Suraksha Sanhita', [
+['Which courts can grant anticipatory bail?', 'Sec. 482 · yesterday', N],
+['Default bail: when does the right arise?', 'Sec. 187 · yesterday', N],
+['Can any police station register a Zero FIR?', 'Sec. 173 · 2 days ago', N],
+['Maximum period of police custody', 'Sec. 187 · 6 days ago', C]
+]],
+['COI', 'Constitution of India', [
+['Is the right to education a fundamental right?', 'Art. 21A · 3 days ago', N],
+['Can Parliament amend the basic structure?', 'Art. 368 · Kesavananda · 1 week ago', C],
+['Which writ quashes a lower court order?', 'Art. 226 · 1 week ago', C]
+]]
+];
+const groups = G.map(([code, name, items]) => ({
+  code, name, count: items.length,
+  items: items.map(([q, ref, s], i) => ({
+    q, ref,
+    status: s === N ? 'Needs work' : 'Back in 3 days',
+    dot: s === N ? '#5B3FD9' : '#C9C4E6',
+    pillFg: s === N ? '#4329B8' : '#625E80',
+    border: i === 0 ? 'none' : '1px solid #EEECF8'
+  }))
+}));
+return { groups };
+}
+}
+</script>
+</body>
+</html>

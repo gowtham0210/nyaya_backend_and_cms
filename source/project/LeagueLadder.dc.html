@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>League – tier ladder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4329B8}a:hover{color:#2E1A8F}
+button{font-family:inherit;cursor:pointer}
+.h{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+.i{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 500,'opsz' 24;display:inline-block;user-select:none}
+.f{font-variation-settings:'FILL' 1,'wght' 500,'opsz' 24}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F5FF; font-family: Inter, sans-serif; color: #1E1B3A; display: flex; flex-direction: column">
+<div style="flex: 1; min-height: 0; padding: 16px 16px 0; display: flex; flex-direction: column; gap: 14px">
+
+<header style="display: flex; align-items: center; justify-content: space-between">
+<h1 class="h" style="margin: 0; font-size: 24px; font-weight: 800">Arena</h1>
+<button aria-label="How leagues work" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 50%; display: flex; align-items: center; justify-content: center"><span class="i" style="font-size: 24px; color: #625E80" aria-hidden="true">info</span></button>
+</header>
+
+<div role="tablist" aria-label="Arena sections" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #EEECF8; border-radius: 14px; padding: 4px">
+<a role="tab" aria-selected="false" href="LeagueTable.dc.html" style="height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #625E80; text-decoration: none">This week</a>
+<a role="tab" aria-selected="true" href="#" style="height: 40px; border-radius: 10px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #1E1B3A; text-decoration: none">All leagues</a>
+<a role="tab" aria-selected="false" href="#" style="height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #625E80; text-decoration: none">Battles</a>
+</div>
+
+<ol aria-label="League tiers, highest first" style="list-style: none; margin: 0; padding: 0; position: relative; display: flex; flex-direction: column; gap: 6px">
+<li aria-hidden="true" style="position: absolute; left: 39px; top: 36px; bottom: 36px; width: 3px; background: #E2DFF2; border-radius: 2px"></li>
+<li aria-hidden="true" style="position: absolute; left: 39px; top: 206px; bottom: 36px; width: 3px; background: #2BC48A; border-radius: 2px"></li>
+
+<li style="position: relative; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px 8px; min-height: 64px">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #F6F5FF; border: 2px dashed #3EC6E0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><span class="i f" style="font-size: 32px; color: #3EC6E0" aria-hidden="true">shield</span></span>
+<span style="flex: 1"><span class="h" style="display: block; font-size: 16px; font-weight: 700; color: #625E80">Constitution Bench</span><span style="display: block; font-size: 13px; color: #625E80; margin-top: 2px">Top 3 in Supreme Court</span></span>
+<span class="i" style="font-size: 20px; color: #8C88A8" aria-label="Locked">lock</span>
+</li>
+
+<li style="position: relative; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px 8px; min-height: 64px">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #F6F5FF; border: 2px dashed #5B3FD9; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><span class="i f" style="font-size: 32px; color: #5B3FD9" aria-hidden="true">shield</span></span>
+<span style="flex: 1"><span class="h" style="display: block; font-size: 16px; font-weight: 700; color: #625E80">Supreme Court</span><span style="display: block; font-size: 13px; color: #625E80; margin-top: 2px">Top 7 in High Court</span></span>
+<span class="i" style="font-size: 20px; color: #8C88A8" aria-label="Locked">lock</span>
+</li>
+
+<li style="position: relative; display: flex; align-items: center; gap: 14px; padding: 8px 12px 8px 8px; min-height: 64px; background: #FFFFFF; border: 2px solid #5B3FD9; border-radius: 18px; box-shadow: 0 6px 16px rgba(91,63,217,0.15)">
+<img src="assets/high-court-badge-256.png" alt="" style="width: 64px; height: 64px; display: block; flex-shrink: 0">
+<span style="flex: 1"><span class="h" style="display: block; font-size: 17px; font-weight: 800">High Court</span><span style="display: block; font-size: 13px; color: #4329B8; font-weight: 600; margin-top: 2px">You're here · #8 of 30</span></span>
+<a href="LeagueTable.dc.html" style="font-size: 13px; font-weight: 700; text-decoration: none">View</a>
+</li>
+
+<li style="position: relative; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px 8px; min-height: 64px">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #FFF6D9; border: 2px dashed #E0A800; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><span class="i f" style="font-size: 32px; color: #E0A800" aria-hidden="true">shield</span></span>
+<span style="flex: 1"><span class="h" style="display: block; font-size: 16px; font-weight: 700">Sessions Court</span><span style="display: block; font-size: 13px; color: #625E80; margin-top: 2px">Promoted · week 11</span></span>
+<span class="i f" style="font-size: 22px; color: #2BC48A" aria-label="Passed">check_circle</span>
+</li>
+
+<li style="position: relative; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px 8px; min-height: 64px">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #F1F3F6; border: 2px dashed #9AA5B8; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><span class="i f" style="font-size: 32px; color: #8592A6" aria-hidden="true">shield</span></span>
+<span style="flex: 1"><span class="h" style="display: block; font-size: 16px; font-weight: 700">District Court</span><span style="display: block; font-size: 13px; color: #625E80; margin-top: 2px">Promoted · week 6</span></span>
+<span class="i f" style="font-size: 22px; color: #2BC48A" aria-label="Passed">check_circle</span>
+</li>
+
+<li style="position: relative; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px 8px; min-height: 64px">
+<img src="assets/tribunal-badge-256.png" alt="" style="width: 64px; height: 64px; display: block; flex-shrink: 0">
+<span style="flex: 1"><span class="h" style="display: block; font-size: 16px; font-weight: 700">Tribunal</span><span style="display: block; font-size: 13px; color: #625E80; margin-top: 2px">Started here · week 1</span></span>
+<span class="i f" style="font-size: 22px; color: #2BC48A" aria-label="Passed">check_circle</span>
+</li>
+</ol>
+
+<section style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center">
+<img src="assets/owl-avatar-128.png" alt="" style="width: 40px; height: 40px; border-radius: 50%; display: block; flex-shrink: 0">
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #1E1B3A">Leagues reset every Sunday night. Finish in the top 7 to move up. The bottom 5 move down.</p>
+</section>
+</div>
+
+<nav aria-label="Main" style="height: 80px; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E2DFF2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 4px 14px; box-sizing: border-box">
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: #625E80; text-decoration: none"><span style="padding: 4px 18px; display: flex"><span class="i" style="font-size: 24px" aria-hidden="true">home</span></span>Home</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: #625E80; text-decoration: none"><span style="padding: 4px 18px; display: flex"><span class="i" style="font-size: 24px" aria-hidden="true">menu_book</span></span>Practice</a>
+<a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 700; color: #4329B8; text-decoration: none"><span style="background: #E9E4FF; border-radius: 999px; padding: 4px 18px; display: flex"><span class="i f" style="font-size: 24px; color: #5B3FD9" aria-hidden="true">trophy</span></span>Arena</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: #625E80; text-decoration: none"><span style="padding: 4px 18px; display: flex"><span class="i" style="font-size: 24px" aria-hidden="true">explore</span></span>Discover</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 500; color: #625E80; text-decoration: none"><span style="padding: 4px 18px; display: flex"><span class="i" style="font-size: 24px" aria-hidden="true">person</span></span>Profile</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

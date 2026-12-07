@@ -1,0 +1,87 @@
+{
+  "name": "Nyaya Kural",
+  "version": "1.0 (December 2026)",
+  "color": {
+    "light": {
+      "background": "#F6F5FF",
+      "surface": "#FFFFFF",
+      "ink": "#1E1B3A",
+      "textMuted": "#625E80",
+      "iconMuted": "#8C88A8",
+      "border": "#E2DFF2",
+      "divider": "#EEECF8",
+      "outlineInactive": "#C9C4E6",
+      "primary": "#5B3FD9",
+      "primaryDark": "#4329B8",
+      "primaryText": "#2E1A8F",
+      "primaryTint": "#E9E4FF",
+      "primaryTintLight": "#F1EEFF",
+      "accentYellow": "#FFC83D",
+      "coinGold": "#F2B300",
+      "coral": "#FF6B5B",
+      "mint": "#2BC48A",
+      "mintText": "#14915F",
+      "mintTextDark": "#0E6B46",
+      "wrong": "#FF4D6D",
+      "wrongText": "#D62E4E"
+    },
+    "dark": {
+      "background": "#14122B",
+      "surface": "#1E1B3A",
+      "surfaceRaised": "#2A2650",
+      "primary": "#7C63FF",
+      "text": "#F1EFFF",
+      "textMuted": "#A9A4C9",
+      "note": "Accent yellow, coral, mint and wrong colours stay the same in dark mode."
+    },
+    "leagueTiers": {
+      "tribunal": "#C98B5E",
+      "districtCourt": "#9AA5B8",
+      "sessionsCourt": "#FFC83D",
+      "highCourt": "#2BC48A",
+      "supremeCourt": "#5B3FD9",
+      "constitutionBench": "#3EC6E0"
+    },
+    "usageRules": [
+      "Yellow is for the main reward/start action and XP only. Use ink (#1E1B3A) text on yellow, never white.",
+      "Mint means correct/success, coral and #FF4D6D mean streak risk or wrong answers. Do not use them decoratively.",
+      "No tinted pill badges (pale coloured background + coloured text). Use white cards, plain text labels, a small coloured dot, or a solid fill.",
+      "Small text on mint or pink uses the darker text variants (#14915F, #D62E4E), not the fill colour."
+    ]
+  },
+  "typography": {
+    "families": {
+      "heading": "Plus Jakarta Sans (700, 800)",
+      "body": "Inter (400, 500, 600, 700)",
+      "hindi": "Noto Sans Devanagari (600, 700)",
+      "icons": "Material Symbols Rounded (weight 500; FILL 1 only for the active tab and key stats)"
+    },
+    "scale": {
+      "display": { "size": 32, "weight": 800, "use": "Welcome and celebration headlines" },
+      "h1": { "size": 24, "weight": 800, "use": "Screen titles" },
+      "h2": { "size": 18, "weight": 700, "use": "Section headings" },
+      "cardTitle": { "size": 16, "weight": 700 },
+      "body": { "size": 15, "weight": 400, "lineHeight": 1.5 },
+      "small": { "size": 13, "weight": 500 },
+      "caption": { "size": 12, "weight": 600 },
+      "nav": { "size": 11, "weight": 500 }
+    }
+  },
+  "radius": { "chip": 999, "button": 16, "buttonSmall": 12, "card": 18, "heroCard": 20, "sheet": 24, "tile": 14 },
+  "spacing": { "screenPadding": 16, "screenPaddingWide": 20, "sectionGap": 18, "cardPadding": 16, "listGap": 8, "rowGap": 10 },
+  "size": {
+    "minTouchTarget": 44,
+    "primaryButtonHeight": 56,
+    "secondaryButtonHeight": 48,
+    "bottomNavHeight": 80,
+    "avatar": 40,
+    "iconInline": 20,
+    "iconNav": 24,
+    "customIconTile": 44,
+    "phoneFrame": "390 x 844"
+  },
+  "shadow": {
+    "floatingButton": "0 6px 16px rgba(30,27,58,0.25)",
+    "bottomSheet": "0 -8px 24px rgba(30,27,58,0.08)"
+  }
+}

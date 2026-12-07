@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice – subject BNS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4329B8}a:hover{color:#2E1A8F}
+button{font-family:inherit;cursor:pointer}
+.h{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+.i{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 500,'opsz' 24;display:inline-block;user-select:none}
+.f{font-variation-settings:'FILL' 1,'wght' 500,'opsz' 24}
+</style>
+</helmet>
+<div style="width: 390px; height: 1400px; box-sizing: border-box; background: #F6F5FF; font-family: Inter, sans-serif; color: #1E1B3A; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 16px">
+
+<header style="display: flex; align-items: center; gap: 4px; margin-left: -8px">
+<a href="PracticeMain.dc.html" aria-label="Back to Practice" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="i" style="font-size: 26px; color: #1E1B3A" aria-hidden="true">arrow_back</span></a>
+<span style="flex: 1"></span>
+<button aria-label="Bookmark subject" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 50%; display: flex; align-items: center; justify-content: center"><span class="i" style="font-size: 24px; color: #1E1B3A" aria-hidden="true">bookmark</span></button>
+</header>
+
+<section style="display: flex; gap: 14px; align-items: center">
+<span class="h" style="width: 64px; height: 64px; border-radius: 16px; background: #1E1B3A; color: #FFC83D; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; flex-shrink: 0">BNS</span>
+<div style="flex: 1; min-width: 0">
+<h1 class="h" style="margin: 0; font-size: 21px; font-weight: 800; line-height: 1.25">Bharatiya Nyaya Sanhita</h1>
+<p style="margin: 4px 0 0; font-size: 13px; color: #625E80">Replaced the IPC from 1 July 2024</p>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 18px; padding: 14px 16px; display: flex; align-items: center; gap: 16px">
+<div style="position: relative; width: 72px; height: 72px; flex-shrink: 0">
+<svg width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="64 percent mastery"><circle cx="36" cy="36" r="29" fill="none" stroke="#EEECF8" stroke-width="8"/><circle cx="36" cy="36" r="29" fill="none" stroke="#FFC83D" stroke-width="8" stroke-linecap="round" stroke-dasharray="117 183" transform="rotate(-90 36 36)"/></svg>
+<span class="h" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800">64%</span>
+</div>
+<div style="flex: 1; font-size: 14px; line-height: 1.5"><div style="font-weight: 700">5 of 8 units complete</div><div style="color: #625E80">412 questions answered · 69% accuracy</div></div>
+</section>
+
+<section aria-labelledby="pr" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="pr" class="h" style="margin: 0; font-size: 17px; font-weight: 700">Practise BNS</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button style="height: 72px; border-radius: 14px; border: none; background: #5B3FD9; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span class="h" style="font-size: 15px; font-weight: 800">Quick 10</span><span style="font-size: 11px; color: #E9E4FF">Mixed topics</span></button>
+<button style="height: 72px; border-radius: 14px; border: 1px solid #E2DFF2; background: #FFFFFF; color: #1E1B3A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span class="h" style="font-size: 15px; font-weight: 800">Timed 20</span><span style="font-size: 11px; color: #625E80">15 minutes</span></button>
+<button style="height: 72px; border-radius: 14px; border: 1px solid #E2DFF2; background: #FFFFFF; color: #1E1B3A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span class="h" style="font-size: 15px; font-weight: 800">Weak spots</span><span style="font-size: 11px; color: #D62E4E; font-weight: 600">3 topics</span></button>
+</div>
+</section>
+
+<section aria-labelledby="units" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="units" class="h" style="margin: 0; font-size: 17px; font-weight: 700">Units</h2>
+<sc-for list="{{units}}" as="u" hint-placeholder-count="8">
+<div style="background: #FFFFFF; border: {{u.border}}; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span class="h" style="width: 34px; height: 34px; border-radius: 50%; background: {{u.dotBg}}; color: {{u.dotFg}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; flex-shrink: 0">{{u.mark}}</span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600; line-height: 1.3">{{u.title}}</span><span style="display: block; font-size: 12px; color: #625E80; margin-top: 2px">{{u.meta}}</span></span>
+<span class="i" style="font-size: 20px; color: #8C88A8" aria-hidden="true">{{u.chev}}</span>
+</div>
+<sc-if value="{{u.current}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 2px; padding-left: 46px">
+<sc-for list="{{lessons}}" as="l" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; color: {{l.color}}; font-weight: {{l.weight}}"><span class="i" style="font-size: 20px; color: {{l.iconColor}}" aria-hidden="true">{{l.icon}}</span>{{l.title}}</div>
+</sc-for>
+<a href="#" class="h" style="margin-top: 6px; height: 44px; border-radius: 12px; background: #5B3FD9; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; text-decoration: none">Continue lesson 3</a>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+
+<div style="display: flex; gap: 10px">
+<a href="#" style="flex: 1; height: 48px; border-radius: 14px; border: 1px solid #E2DFF2; background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: #1E1B3A; text-decoration: none"><span class="i" style="font-size: 20px; color: #5B3FD9" aria-hidden="true">menu_book</span>Read Bare Act</a>
+<a href="#" style="flex: 1; height: 48px; border-radius: 14px; border: 1px solid #E2DFF2; background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: #1E1B3A; text-decoration: none"><img src="assets/owl-avatar-128.png" alt="" style="width: 24px; height: 24px; border-radius: 50%; display: block">Ask Senior</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+const U = [
+['Preliminary', 'Ch. I', 'done', '4 lessons'], ['Of punishments', 'Ch. II', 'done', '4 lessons'],
+['General exceptions', 'Ch. III', 'done', '6 lessons'], ['Abetment, conspiracy and attempt', 'Ch. IV', 'done', '5 lessons'],
+['Offences against woman and child', 'Ch. V', 'done', '6 lessons'], ['Offences affecting the human body', 'Ch. VI', 'current', 'Lesson 3 of 5'],
+['Offences against the State', 'Ch. VII', 'todo', '4 lessons'], ['Offences against property', 'Ch. XVII', 'todo', '6 lessons']
+];
+const units = U.map(([title, ch, st, info], i) => ({
+  title, current: st === 'current',
+  meta: ch + ' · ' + (st === 'done' ? 'Complete' : info),
+  mark: st === 'done' ? '✓' : String(i + 1),
+  dotBg: st === 'done' ? '#2BC48A' : st === 'current' ? '#5B3FD9' : '#EEECF8',
+  dotFg: st === 'todo' ? '#625E80' : '#FFFFFF',
+  border: st === 'current' ? '2px solid #5B3FD9' : '1px solid #E2DFF2',
+  chev: st === 'current' ? 'expand_less' : 'chevron_right'
+}));
+const L = [['Culpable homicide basics', 'done'], ['Murder and its exceptions', 'done'], ['Murder vs culpable homicide', 'current'], ['Hurt and grievous hurt', 'todo'], ['Checkpoint test', 'todo']];
+const lessons = L.map(([title, st]) => ({
+  title,
+  icon: st === 'done' ? 'check_circle' : st === 'current' ? 'play_circle' : 'radio_button_unchecked',
+  iconColor: st === 'done' ? '#2BC48A' : st === 'current' ? '#5B3FD9' : '#C9C4E6',
+  color: st === 'todo' ? '#625E80' : '#1E1B3A',
+  weight: st === 'current' ? 700 : 500
+}));
+return { units, lessons };
+}
+}
+</script>
+</body>
+</html>

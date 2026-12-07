@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Discover – judgment detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&amp;display=block" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4329B8}a:hover{color:#2E1A8F}
+button{font-family:inherit;cursor:pointer}
+.h{font-family:'Plus Jakarta Sans',Inter,sans-serif}
+.i{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 500,'opsz' 24;display:inline-block;user-select:none}
+.f{font-variation-settings:'FILL' 1,'wght' 500,'opsz' 24}
+</style>
+</helmet>
+<div style="width: 390px; height: 1300px; box-sizing: border-box; background: #F6F5FF; font-family: Inter, sans-serif; color: #1E1B3A; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 14px">
+
+<header style="display: flex; align-items: center; margin-left: -8px; margin-right: -8px">
+<a href="DiscoverFeed.dc.html" aria-label="Back to Discover" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="i" style="font-size: 26px; color: #1E1B3A" aria-hidden="true">arrow_back</span></a>
+<div style="flex: 1; height: 6px; background: #E2DFF2; border-radius: 3px; margin: 0 8px" role="progressbar" aria-label="Reading progress" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100"><div style="width: 40%; height: 6px; background: #5B3FD9; border-radius: 3px"></div></div>
+<button aria-label="Bookmark" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 50%; display: flex; align-items: center; justify-content: center"><span class="i" style="font-size: 24px; color: #1E1B3A" aria-hidden="true">bookmark</span></button>
+<button aria-label="Share" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 50%; display: flex; align-items: center; justify-content: center"><span class="i" style="font-size: 24px; color: #1E1B3A" aria-hidden="true">ios_share</span></button>
+</header>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 700; color: #4329B8; letter-spacing: 0.6px; text-transform: uppercase">Supreme Court of India · 24 Aug 2017</span>
+<h1 class="h" style="margin: 0; font-size: 24px; font-weight: 800; line-height: 1.25">K.S. Puttaswamy (Retd.) v. Union of India</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 999px; padding: 4px 10px">9-judge bench</span>
+<span style="font-size: 12px; font-weight: 600; background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 999px; padding: 4px 10px">Unanimous</span>
+<span style="font-size: 12px; font-weight: 600; background: #FFFFFF; border: 1px solid #E2DFF2; border-radius: 999px; padding: 4px 10px">(2017) 10 SCC 1</span>
+</div>
+</div>
+
+<sc-for list="{{parts}}" as="p" hint-placeholder-count="4">
+<section style="background: {{p.bg}}; border: 1px solid {{p.line}}; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: {{p.tagColor}}; letter-spacing: 0.6px; text-transform: uppercase"><span class="i" style="font-size: 18px" aria-hidden="true">{{p.icon}}</span>{{p.label}}</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #1E1B3A">{{p.text}}</p>
+</section>
+</sc-for>
+
+<section style="background: #1E1B3A; color: #FFFFFF; border-radius: 18px; padding: 14px; display: flex; align-items: center; gap: 14px">
+<div style="width: 66px; height: 88px; border-radius: 10px; background: #1E1B3A; border: 1.5px solid #4A4570; padding: 7px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0"><span style="font-size: 8px; font-weight: 700; color: #2BC48A">2017</span><span class="h" style="font-size: 10px; font-weight: 800; line-height: 1.2">K.S. Puttaswamy</span></div>
+<div style="flex: 1"><div class="h" style="font-size: 15px; font-weight: 800">Case card unlocked</div><div style="font-size: 13px; color: #C9C4E6; margin-top: 2px; line-height: 1.4">Added to your collection · 3 of 40</div></div>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<button class="h" style="height: 54px; border: none; border-radius: 16px; background: #5B3FD9; color: #FFFFFF; font-size: 16px; font-weight: 700">Quiz me · 2 questions · +10 XP</button>
+<a href="#" style="height: 48px; border-radius: 14px; border: 1px solid #E2DFF2; background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; color: #1E1B3A; text-decoration: none"><img src="assets/owl-avatar-128.png" alt="" style="width: 26px; height: 26px; border-radius: 50%; display: block">Ask Senior about this case</a>
+</div>
+<p style="margin: 0; font-size: 12px; color: #625E80; text-align: center; line-height: 1.45">Summary for learning. Read the full judgment for exact wording.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const parts = [
+{ label: 'Facts', icon: 'description', bg: '#FFFFFF', line: '#E2DFF2', tagColor: '#625E80',
+  text: 'Aadhaar was challenged as a breach of privacy. The government pointed to two older, larger benches (M.P. Sharma, 1954 and Kharak Singh, 1962) that had not recognised a right to privacy, so the question went to nine judges.' },
+{ label: 'Issue', icon: 'help', bg: '#FFFFFF', line: '#E2DFF2', tagColor: '#625E80',
+  text: 'Is the right to privacy a fundamental right under the Constitution?' },
+{ label: 'Held', icon: 'gavel', bg: '#DDF6EC', line: '#A8E6CD', tagColor: '#0E6B46',
+  text: 'Yes, unanimously. Privacy is part of the right to life and personal liberty under Article 21 and the freedoms in Part III. M.P. Sharma and Kharak Singh were overruled on this point. Privacy can be limited, but only by a law that is fair, just and reasonable and is necessary and proportionate.' },
+{ label: 'Why it matters', icon: 'lightbulb', bg: '#FFF6D9', line: '#F5DE9A', tagColor: '#6B4A00',
+  text: 'It became the base for later rulings on personal choice, including Navtej Singh Johar (2018), and for data-protection law. The validity of Aadhaar itself was decided separately in 2018.' }
+];
+return { parts };
+}
+}
+</script>
+</body>
+</html>

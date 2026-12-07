@@ -1,0 +1,430 @@
+import '../models/discover.dart';
+import '../models/user.dart';
+
+const List<Judgment> mockJudgments = [
+  Judgment(
+    id: 'puttaswamy',
+    title: 'K.S. Puttaswamy (Retd.) v. Union of India',
+    court: 'Supreme Court of India',
+    date: '24 Aug 2017',
+    bench: '9-judge bench',
+    citation: '(2017) 10 SCC 1',
+    outcome: 'Unanimous',
+    summary: 'A nine-judge Bench held that privacy is a fundamental right protected by the Constitution.',
+    facts:
+        'Aadhaar was challenged as a breach of privacy. The government pointed to two older, larger benches, M.P. Sharma (1954) and Kharak Singh (1962), that had not recognised a right to privacy, so the question went to nine judges.',
+    issue: 'Is the right to privacy a fundamental right under the Constitution?',
+    held:
+        'Yes, unanimously. Privacy is part of the right to life and personal liberty under Article 21 and the freedoms in Part III. M.P. Sharma and Kharak Singh were overruled on this point. Privacy can be limited, but only by a law that is fair, just and reasonable and is necessary and proportionate.',
+    whyItMatters:
+        'It became the base for later rulings, including Navtej Singh Johar (2018) on Section 377, and for debates on data protection and surveillance.',
+  ),
+  Judgment(
+    id: 'kesavananda',
+    title: 'Kesavananda Bharati v. State of Kerala',
+    court: 'Supreme Court of India',
+    date: '24 Apr 1973',
+    bench: '13-judge bench',
+    citation: '(1973) 4 SCC 225',
+    outcome: '7 : 6',
+    summary: 'Parliament can amend the Constitution, but not its basic structure.',
+    facts:
+        'The head of a Kerala mutt challenged State land-reform laws and the constitutional amendments that protected them. The case grew into the biggest bench the Court has ever sat in.',
+    issue: 'How far can Parliament amend the Constitution under Article 368?',
+    held:
+        'By a narrow 7:6 margin the Court held that Parliament has wide power to amend, including Fundamental Rights, but cannot destroy or alter the basic structure of the Constitution.',
+    whyItMatters:
+        'It is the foundation of judicial review of amendments. Later cases used it to strike down amendments and to protect federalism, secularism and the rule of law.',
+    readSeconds: 75,
+  ),
+  Judgment(
+    id: 'maneka',
+    title: 'Maneka Gandhi v. Union of India',
+    court: 'Supreme Court of India',
+    date: '25 Jan 1978',
+    bench: '7-judge bench',
+    citation: '(1978) 1 SCC 248',
+    outcome: 'Unanimous result',
+    summary: 'Any procedure that affects life or liberty must be fair, just and reasonable.',
+    facts: 'The Government impounded Maneka Gandhi\'s passport "in the public interest" without giving reasons or a hearing.',
+    issue: 'Does "procedure established by law" in Article 21 allow any procedure the legislature prescribes?',
+    held:
+        'No. The procedure must be fair, just and reasonable, and Articles 14, 19 and 21 must be read together. Natural justice applies.',
+    whyItMatters: 'It widened Article 21 from a narrow guarantee into the source of many new rights, such as speedy trial and legal aid.',
+    quizQs: 2,
+  ),
+  Judgment(
+    id: 'vishaka',
+    title: 'Vishaka v. State of Rajasthan',
+    court: 'Supreme Court of India',
+    date: '13 Aug 1997',
+    bench: '3-judge bench',
+    citation: '(1997) 6 SCC 241',
+    outcome: 'Guidelines issued',
+    summary: 'The Court laid down binding guidelines against sexual harassment at the workplace.',
+    facts: 'A social worker, Bhanwari Devi, was gang-raped after trying to stop a child marriage. Women\'s groups filed a petition for a law to protect working women.',
+    issue: 'In the absence of a law, how can women\'s rights under Articles 14, 15, 19 and 21 be protected at work?',
+    held: 'The Court laid down guidelines, to operate as law until Parliament legislated, defining sexual harassment and requiring a complaints committee.',
+    whyItMatters: 'It led to the Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013.',
+  ),
+  Judgment(
+    id: 'navtej',
+    title: 'Navtej Singh Johar v. Union of India',
+    court: 'Supreme Court of India',
+    date: '6 Sep 2018',
+    bench: '5-judge bench',
+    citation: '(2018) 10 SCC 1',
+    outcome: 'Unanimous',
+    summary: 'Section 377 IPC was read down so that consensual same-sex conduct between adults is not a crime.',
+    facts: 'Petitioners challenged Section 377 of the IPC, which criminalised "carnal intercourse against the order of nature".',
+    issue: 'Is Section 377, as applied to consenting adults, constitutional?',
+    held: 'No. The provision violated Articles 14, 15, 19 and 21 to the extent it criminalised consensual conduct between adults. Suresh Kumar Koushal (2013) was overruled.',
+    whyItMatters: 'It applied the privacy and dignity reasoning of Puttaswamy and is cited on constitutional morality.',
+    readSeconds: 70,
+  ),
+  Judgment(
+    id: 'dkbasu',
+    title: 'D.K. Basu v. State of West Bengal',
+    court: 'Supreme Court of India',
+    date: '18 Dec 1996',
+    bench: '2-judge bench',
+    citation: '(1997) 1 SCC 416',
+    outcome: 'Guidelines issued',
+    summary: 'The Court issued mandatory safeguards to be followed at every arrest.',
+    facts: 'A letter to the Chief Justice about custodial deaths was treated as a writ petition.',
+    issue: 'What safeguards are needed to prevent custodial torture and deaths?',
+    held: 'Police must wear clear name tags, prepare an arrest memo attested by a witness, inform a relative, allow the arrestee to meet a lawyer during interrogation, and get a medical check-up every 48 hours.',
+    whyItMatters: 'The D.K. Basu guidelines are still cited in bail and custody hearings, and many were reflected in later statutory provisions.',
+    quizQs: 2,
+  ),
+];
+
+const List<FeedItem> mockFeed = [
+  FeedItem(
+    id: 'hc-1',
+    kind: FeedKind.highCourt,
+    court: 'Delhi High Court',
+    title: 'Bail order must record reasons, even when it is a short one, says the Court',
+    summary: 'Sample update: the Court sets aside a cryptic bail order and reminds trial courts to record brief reasons.',
+    body: [
+      'This is sample data for the design build. A real feed would be loaded from the CMS.',
+      'The Bench observed that an order granting or refusing bail need not be long, but it must show that the judge applied their mind to the nature of the allegation, the role of the accused and the risk of tampering.',
+      'The matter was sent back to the trial court for a fresh decision within two weeks.',
+    ],
+    date: '2 Dec 2026',
+    readMin: 3,
+    source: 'Sample data',
+    tags: ['Bail', 'BNSS'],
+    takeaway: 'A bail order without reasons can be set aside.',
+  ),
+  FeedItem(
+    id: 'hc-2',
+    kind: FeedKind.highCourt,
+    court: 'Bombay High Court',
+    title: 'Landlord cannot cut off water and power to force an eviction, Court holds',
+    summary: 'Sample update: essential services cannot be used as a weapon in a tenancy dispute.',
+    body: [
+      'This is sample data for the design build.',
+      'A tenant approached the High Court after electricity and water supply to his shop was disconnected. The Court held that a landlord must use the process of law to recover possession and cannot resort to self-help.',
+    ],
+    date: '1 Dec 2026',
+    readMin: 2,
+    source: 'Sample data',
+    tags: ['Property', 'Tenancy'],
+    takeaway: 'Even a valid eviction claim must go through the courts.',
+  ),
+  FeedItem(
+    id: 'hc-3',
+    kind: FeedKind.highCourt,
+    court: 'Madras High Court',
+    title: 'Online FIR cannot be refused only because the crime happened in another district',
+    summary: 'Sample update: the Court reminds police that jurisdiction is not a ground to refuse registration.',
+    body: [
+      'This is sample data for the design build.',
+      'The Court noted that a Zero FIR can be registered at any police station and then transferred. Officers who turn complainants away risk departmental action.',
+    ],
+    date: '30 Nov 2026',
+    readMin: 2,
+    source: 'Sample data',
+    tags: ['FIR', 'BNSS Sec. 173'],
+    takeaway: 'Police must register the FIR first and transfer it later.',
+  ),
+  FeedItem(
+    id: 'hc-4',
+    kind: FeedKind.highCourt,
+    court: 'Karnataka High Court',
+    title: 'Employer must pay full wages when a suspension is held illegal',
+    summary: 'Sample update: back wages follow an unlawful suspension unless the employer shows good cause.',
+    body: [
+      'This is sample data for the design build.',
+      'The Court quashed a suspension order passed without a show-cause notice and directed payment of back wages with interest.',
+    ],
+    date: '28 Nov 2026',
+    readMin: 3,
+    source: 'Sample data',
+    tags: ['Labour', 'Service law'],
+    takeaway: 'Natural justice applies to suspensions too.',
+  ),
+  FeedItem(
+    id: 'hc-5',
+    kind: FeedKind.highCourt,
+    court: 'Allahabad High Court',
+    title: 'Court asks State to frame guidelines on use of body-worn cameras at arrests',
+    summary: 'Sample update: a direction to document arrests, inspired by earlier custody safeguards.',
+    body: [
+      'This is sample data for the design build.',
+      'Referring to D.K. Basu, the Bench asked the State to place on record how it will document arrests and keep recordings for a fixed period.',
+    ],
+    date: '26 Nov 2026',
+    readMin: 2,
+    source: 'Sample data',
+    tags: ['Arrest', 'Custody'],
+    takeaway: 'Arrest documentation is moving beyond paper memos.',
+  ),
+  FeedItem(
+    id: 'sc-1',
+    kind: FeedKind.supremeCourt,
+    court: 'Supreme Court of India',
+    title: 'Headline of a key Supreme Court ruling goes here',
+    summary: 'Sample update: placeholder for the weekly Supreme Court headline from the CMS.',
+    body: ['This is a placeholder story for the design build. The real headline is written by the editorial team each week.'],
+    date: '3 Dec 2026',
+    readMin: 3,
+    source: 'Sample data',
+    tags: ['Constitution'],
+  ),
+  FeedItem(
+    id: 'news-1',
+    kind: FeedKind.news,
+    title: 'Why the new criminal laws are changing how FIRs are filed',
+    summary: 'A simple guide to e-FIR, Zero FIR and the time limits that now apply.',
+    body: [
+      'Under the BNSS, a person can report a cognizable offence orally or electronically. If it is reported electronically, the informant must sign within three days for it to be registered.',
+      'Zero FIR lets a complainant register at any police station, which then sends it to the station that has jurisdiction.',
+      'For offences punishable with three to seven years, the police may hold a preliminary enquiry within 14 days before registering the FIR in certain cases.',
+    ],
+    date: '3 Dec 2026',
+    readMin: 4,
+    source: 'Sample data',
+    tags: ['BNSS', 'FIR'],
+    takeaway: 'You can report a crime online, but remember to sign within three days.',
+  ),
+  FeedItem(
+    id: 'news-2',
+    kind: FeedKind.news,
+    title: 'Law schools add courses on cyber law and the new criminal codes',
+    summary: 'Universities are updating syllabi to cover BNS, BNSS and BSA.',
+    body: ['Sample story for the design build. Many law schools have begun teaching the new criminal laws alongside the older codes so students can read old judgments in the new context.'],
+    date: '1 Dec 2026',
+    readMin: 2,
+    source: 'Sample data',
+    tags: ['Education'],
+  ),
+  FeedItem(
+    id: 'bill-1',
+    kind: FeedKind.bill,
+    title: 'What a data protection law means for everyday users',
+    summary: 'Consent, notice and the right to correct your data, explained.',
+    body: [
+      'A data protection law gives you the right to know why your data is collected, to withdraw consent, and to ask for corrections.',
+      'It also places duties on companies, called data fiduciaries, to keep personal data safe.',
+    ],
+    date: '29 Nov 2026',
+    readMin: 4,
+    source: 'Sample data',
+    tags: ['Privacy', 'Policy'],
+  ),
+  FeedItem(
+    id: 'art-1',
+    kind: FeedKind.article,
+    title: 'Murder or culpable homicide? A three-step test for exams',
+    summary: 'A repeatable way to answer the most common criminal-law question.',
+    body: [
+      'Step 1: Was there an intention to cause death, or knowledge that death was likely? If not, look at negligence, not homicide.',
+      'Step 2: Does one of the four limbs of the definition of murder apply? In particular, was the injury sufficient in the ordinary course of nature to cause death?',
+      'Step 3: Check the exceptions: grave and sudden provocation, private defence, public servant, sudden fight, and consent.',
+      'If an exception applies, the offence falls from murder to culpable homicide not amounting to murder.',
+    ],
+    date: '27 Nov 2026',
+    readMin: 5,
+    source: 'Nyaya Kural editorial',
+    tags: ['BNS', 'Exam tips'],
+    takeaway: 'Check intention first, then the four limbs, then the exceptions.',
+  ),
+  FeedItem(
+    id: 'art-2',
+    kind: FeedKind.article,
+    title: 'How to read a Supreme Court judgment in 10 minutes',
+    summary: 'Start with the issue and the final order, then go back for the reasoning.',
+    body: [
+      'Read the headnote or the synopsis first. Then find the issue, the holding and the operative order.',
+      'Note whether a passage is the ratio (the binding reasoning) or obiter (a side remark).',
+      'Finish by checking which earlier cases were followed, distinguished or overruled.',
+    ],
+    date: '24 Nov 2026',
+    readMin: 4,
+    source: 'Nyaya Kural editorial',
+    tags: ['Study skills'],
+    takeaway: 'Issue, holding, order. Then ratio vs obiter.',
+  ),
+  FeedItem(
+    id: 'art-3',
+    kind: FeedKind.article,
+    title: 'Contract law traps: counter-offers, invitations and silence',
+    summary: 'Three small facts that change the answer in a CLAT legal reasoning question.',
+    body: [
+      'A counter-offer kills the original offer. A priced display is only an invitation to treat. Silence is not acceptance unless the parties agreed it would be.',
+    ],
+    date: '20 Nov 2026',
+    readMin: 3,
+    source: 'Nyaya Kural editorial',
+    tags: ['Contract', 'CLAT'],
+  ),
+];
+
+const List<RightsPack> mockRightsPacks = [
+  RightsPack(
+    id: 'police',
+    title: LocalText('Police and arrest', 'पुलिस और गिरफ्तारी'),
+    subtitle: '8 questions · 4 min · for everyone',
+    items: [
+      RightsItem(
+        q: LocalText('Do police have to tell me why I am being arrested?', 'क्या पुलिस को मुझे बताना ज़रूरी है कि मुझे क्यों गिरफ्तार किया जा रहा है?'),
+        a: LocalText(
+          'Yes. You must be told the grounds for your arrest, and you have the right to consult a lawyer of your choice.',
+          'हाँ। आपको गिरफ्तारी के कारण बताए जाने चाहिए, और आपको अपनी पसंद के वकील से सलाह लेने का अधिकार है।',
+        ),
+        refs: ['Constitution Art. 22(1)', 'BNSS Sec. 47'],
+      ),
+      RightsItem(
+        q: LocalText('How soon must I be taken before a magistrate?', 'मुझे कितनी जल्दी मजिस्ट्रेट के सामने पेश किया जाना चाहिए?'),
+        a: LocalText(
+          'Within 24 hours, not counting travel time to the court. Police cannot keep you longer without a magistrate\'s order.',
+          '24 घंटे के भीतर, अदालत तक की यात्रा का समय छोड़कर। मजिस्ट्रेट के आदेश के बिना पुलिस आपको इससे अधिक समय तक नहीं रख सकती।',
+        ),
+        refs: ['Constitution Art. 22(2)', 'BNSS Sec. 58'],
+      ),
+      RightsItem(
+        q: LocalText('Can a woman be arrested at night?', 'क्या किसी महिला को रात में गिरफ्तार किया जा सकता है?'),
+        a: LocalText(
+          'Generally no. A woman should not be arrested between sunset and sunrise, except in exceptional cases, by a woman police officer with the prior permission of the magistrate.',
+          'आमतौर पर नहीं। सूर्यास्त और सूर्योदय के बीच किसी महिला को गिरफ्तार नहीं किया जाना चाहिए, केवल असाधारण परिस्थितियों में, महिला पुलिस अधिकारी द्वारा और मजिस्ट्रेट की पूर्व अनुमति से।',
+        ),
+        refs: ['BNSS Sec. 43(5)'],
+      ),
+      RightsItem(
+        q: LocalText('Can police arrest me without a warrant?', 'क्या पुलिस बिना वारंट के मुझे गिरफ्तार कर सकती है?'),
+        a: LocalText(
+          'In serious (cognizable) offences, yes, but the police must follow safeguards and record reasons. For lesser offences they usually issue a notice to appear first.',
+          'गंभीर (संज्ञेय) अपराधों में हाँ, लेकिन पुलिस को सुरक्षा उपायों का पालन करना और कारण दर्ज करना होगा। कम गंभीर अपराधों में वे आमतौर पर पहले उपस्थित होने का नोटिस देते हैं।',
+        ),
+        refs: ['BNSS Sec. 35'],
+      ),
+      RightsItem(
+        q: LocalText('Must my family be told about my arrest?', 'क्या मेरे परिवार को मेरी गिरफ्तारी के बारे में बताया जाना चाहिए?'),
+        a: LocalText(
+          'Yes. The police must inform a relative, friend or person you name, and record it.',
+          'हाँ। पुलिस को आपके किसी रिश्तेदार, मित्र या आपके बताए व्यक्ति को सूचित करना होगा और इसे दर्ज करना होगा।',
+        ),
+        refs: ['BNSS Sec. 48', 'D.K. Basu (1997)'],
+      ),
+      RightsItem(
+        q: LocalText('Can I get free legal help?', 'क्या मुझे मुफ़्त कानूनी सहायता मिल सकती है?'),
+        a: LocalText(
+          'Yes, if you cannot afford a lawyer. Ask the magistrate or the District Legal Services Authority for a legal aid lawyer.',
+          'हाँ, यदि आप वकील का खर्च नहीं उठा सकते। मजिस्ट्रेट या जिला विधिक सेवा प्राधिकरण से कानूनी सहायता वकील माँगें।',
+        ),
+        refs: ['Constitution Art. 39A', 'LSA Act Sec. 12'],
+      ),
+      RightsItem(
+        q: LocalText('Can police search my phone?', 'क्या पुलिस मेरा फ़ोन खंगाल सकती है?'),
+        a: LocalText(
+          'Police can seize a device in an investigation, but searches must follow the law. You have the right against self-incrimination under Article 20(3).',
+          'पुलिस जाँच में उपकरण जब्त कर सकती है, लेकिन तलाशी कानून के अनुसार होनी चाहिए। अनुच्छेद 20(3) के तहत आपको स्वयं के विरुद्ध गवाही न देने का अधिकार है।',
+        ),
+        refs: ['Constitution Art. 20(3)', 'BNSS Sec. 185'],
+      ),
+      RightsItem(
+        q: LocalText('What should I do if police refuse to register my FIR?', 'यदि पुलिस मेरी FIR दर्ज करने से मना करे तो मैं क्या करूँ?'),
+        a: LocalText(
+          'Send the information in writing to the Superintendent of Police. You can also approach the magistrate to direct registration.',
+          'सूचना लिखित रूप में पुलिस अधीक्षक को भेजें। आप FIR दर्ज करने का निर्देश देने के लिए मजिस्ट्रेट के पास भी जा सकते हैं।',
+        ),
+        refs: ['BNSS Sec. 173(4)'],
+      ),
+    ],
+  ),
+  RightsPack(
+    id: 'tenant',
+    title: LocalText('Tenants and landlords', 'किरायेदार और मकान मालिक'),
+    subtitle: '5 questions · 3 min · for everyone',
+    icon: 'home_work',
+    items: [
+      RightsItem(
+        q: LocalText('Can my landlord evict me without notice?', 'क्या मकान मालिक बिना नोटिस के मुझे निकाल सकता है?'),
+        a: LocalText('No. Eviction requires notice and a court order under the rent law of your State.', 'नहीं। बेदखली के लिए आपके राज्य के किराया कानून के तहत नोटिस और अदालत का आदेश ज़रूरी है।'),
+      ),
+      RightsItem(
+        q: LocalText('Can the landlord cut off water or electricity?', 'क्या मकान मालिक पानी या बिजली काट सकता है?'),
+        a: LocalText('No. Cutting essential services to force a tenant out is unlawful.', 'नहीं। किरायेदार को निकालने के लिए ज़रूरी सेवाएँ काटना गैरकानूनी है।'),
+      ),
+      RightsItem(
+        q: LocalText('How much deposit can be taken?', 'कितनी सिक्योरिटी जमा ली जा सकती है?'),
+        a: LocalText('It depends on the State law and the agreement; the Model Tenancy Act suggests up to two months\' rent for residences.', 'यह राज्य के कानून और समझौते पर निर्भर है; मॉडल टेनेंसी एक्ट आवास के लिए अधिकतम दो माह के किराये का सुझाव देता है।'),
+      ),
+    ],
+  ),
+  RightsPack(
+    id: 'consumer',
+    title: LocalText('Consumer rights', 'उपभोक्ता अधिकार'),
+    subtitle: '6 questions · 3 min · for everyone',
+    icon: 'shopping_bag',
+    items: [
+      RightsItem(
+        q: LocalText('Where can I file a complaint against a seller?', 'मैं विक्रेता के विरुद्ध शिकायत कहाँ दर्ज कर सकता हूँ?'),
+        a: LocalText('With the District Consumer Commission, including online through e-Daakhil.', 'जिला उपभोक्ता आयोग में, ई-दाखिल के माध्यम से ऑनलाइन भी।'),
+        refs: ['CPA 2019 Sec. 35'],
+      ),
+      RightsItem(
+        q: LocalText('Do I need a lawyer for a consumer case?', 'क्या उपभोक्ता मामले के लिए वकील ज़रूरी है?'),
+        a: LocalText('No. You may represent yourself.', 'नहीं। आप स्वयं अपना पक्ष रख सकते हैं।'),
+      ),
+    ],
+  ),
+];
+
+const List<CaseStory> mockStories = [
+  CaseStory(id: 'cs-1', year: 1973, cards: 6, title: 'The case that saved the Constitution\'s core', author: 'Kesavananda Bharati', colorIndex: 0, judgmentId: 'kesavananda'),
+  CaseStory(id: 'cs-2', year: 1997, cards: 5, title: 'How workplaces got harassment rules', author: 'Vishaka', colorIndex: 1, judgmentId: 'vishaka'),
+  CaseStory(id: 'cs-3', year: 2018, cards: 5, title: 'The Section 377 judgment, explained', author: 'Navtej Johar', colorIndex: 2, judgmentId: 'navtej'),
+  CaseStory(id: 'cs-4', year: 1978, cards: 4, title: 'When a passport changed Article 21', author: 'Maneka Gandhi', colorIndex: 0, judgmentId: 'maneka'),
+  CaseStory(id: 'cs-5', year: 1997, cards: 4, title: 'The arrest rules police must follow', author: 'D.K. Basu', colorIndex: 1, judgmentId: 'dkbasu'),
+];
+
+const List<Maxim> mockMaxims = [
+  Maxim('Audi alteram partem', '"Hear the other side." No one should be judged without a fair chance to answer.', 'A core rule of natural justice.'),
+  Maxim('Nemo judex in causa sua', '"No one should be a judge in their own cause."', 'Rule against bias.'),
+  Maxim('Actus non facit reum nisi mens sit rea', '"An act is not guilty unless the mind is guilty."', 'Criminal liability needs a guilty mind.'),
+  Maxim('Ubi jus ibi remedium', '"Where there is a right, there is a remedy."', 'The base of tort law.'),
+];
+
+const List<Achievement> mockAchievements = [
+  Achievement(id: 'a1', title: 'Week warrior', hint: '7-day streak', icon: 'local_fire_department', progress: 7, target: 7, asset: 'assets/app/streak-flame-256.png'),
+  Achievement(id: 'a2', title: 'First victory', hint: 'Win a battle', icon: 'gavel', progress: 1, target: 1, asset: 'assets/app/battle-256.png'),
+  Achievement(id: 'a3', title: 'Mistake fixer', hint: 'Fix 10 mistakes', icon: 'build', progress: 10, target: 10, asset: 'assets/app/review-mistakes-256.png'),
+  Achievement(id: 'a4', title: 'Judgment reader', hint: 'Read 5 judgments', icon: 'article', progress: 5, target: 5, asset: 'assets/app/judgment-256.png'),
+  Achievement(id: 'a5', title: 'New law ready', hint: '50 IPC to BNS drills', icon: 'swap_horiz', progress: 50, target: 50, asset: 'assets/app/old-new-law-256.png'),
+  Achievement(id: 'a6', title: 'Treasure hunter', hint: 'Open 10 chests', icon: 'redeem', progress: 10, target: 10, asset: 'assets/app/reward-chest-256.png'),
+  Achievement(id: 'a7', title: 'Mock master', hint: '2 of 5 full mocks', icon: 'assignment', progress: 2, target: 5, asset: 'assets/app/mock-test-256.png'),
+  Achievement(id: 'a8', title: 'Coin collector', hint: '340 of 1,000 coins', icon: 'toll', progress: 340, target: 1000, asset: 'assets/app/coin-256.png'),
+  Achievement(id: 'a9', title: 'Month of law', hint: '12 of 30 days', icon: 'calendar_month', progress: 12, target: 30, asset: 'assets/app/streak-flame-grey-256.png'),
+];
+
+const List<CaseCard> mockCaseCards = [
+  CaseCard(id: 'cc1', year: 1973, title: 'Kesavananda Bharati', line: 'Basic structure doctrine', collected: true, rare: true),
+  CaseCard(id: 'cc2', year: 1978, title: 'Maneka Gandhi', line: 'Article 21: fair, just, reasonable', collected: true),
+  CaseCard(id: 'cc3', year: 2017, title: 'K.S. Puttaswamy', line: 'Privacy is a fundamental right', collected: true),
+  CaseCard(id: 'cc4', year: 1997, title: 'Vishaka', line: 'Finish Labour law unit 2', collected: false, unlockHint: 'Finish Labour law unit 2'),
+  CaseCard(id: 'cc5', year: 2018, title: 'Navtej Singh Johar', line: 'Read 10 judgments', collected: false, unlockHint: 'Read 10 judgments'),
+  CaseCard(id: 'cc6', year: 2017, title: 'Shayara Bano', line: 'Finish Family law unit 3', collected: false, unlockHint: 'Finish Family law unit 3'),
+];
