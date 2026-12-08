@@ -24,7 +24,14 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return Scaffold(
+    // Back on Practice / Arena / Discover / Profile returns to Home; only Back
+    // on Home leaves the app. (Pages pushed above a tab handle Back themselves.)
+    return PopScope(
+      canPop: shell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) shell.goBranch(0);
+      },
+      child: Scaffold(
       backgroundColor: p.bg,
       body: shell,
       bottomNavigationBar: Container(
@@ -51,6 +58,7 @@ class AppShell extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

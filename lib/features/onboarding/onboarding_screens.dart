@@ -164,7 +164,7 @@ class WelcomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              AppButton(context.t('Get started'), kind: BtnKind.yellow, onPressed: () => context.go(R.language)),
+              AppButton(context.t('Get started'), kind: BtnKind.yellow, onPressed: () => context.push(R.language)),
               const SizedBox(height: 4),
               TextLink(context.t('I already have an account'), color: Colors.white, onTap: () => context.push(R.signIn)),
             ],

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/nav.dart';
 import '../../app/routes.dart';
 import '../../core/constants/assets.dart';
 import '../../core/motion/motion.dart';
@@ -282,7 +283,7 @@ class _AttemptState extends ConsumerState<MockAttemptScreen> {
     final ok = await confirmDialog(context, title: 'Leave the exam?', message: 'Your answers will be lost and this attempt will not be saved.', confirm: 'Leave', danger: true);
     if (ok && mounted) {
       ref.read(examProvider.notifier).clear();
-      context.go(R.mock);
+      context.popOrGo(R.mock);
     }
   }
 
@@ -305,7 +306,7 @@ class _AttemptState extends ConsumerState<MockAttemptScreen> {
     ref.listen(examProvider, (prev, next) {
       if (next != null && next.submitted && !(prev?.submitted ?? false)) {
         if (next.timedOut) showToast(context, 'Time is up. Your exam was submitted.', icon: 'timer_off');
-        context.go(R.mockResult(next.attemptId!));
+        context.pushReplacement(R.mockResult(next.attemptId!));
       }
     });
     if (s == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -514,7 +515,7 @@ class _ResultState extends ConsumerState<MockResultScreen> {
     final p = context.p;
     ref.watch(attemptsProvider);
     final a = ref.read(attemptsProvider.notifier).byId(widget.id);
-    if (a == null) return Scaffold(body: EmptyState(title: 'Result not found', action: 'Mock exams', onAction: () => context.go(R.mock)));
+    if (a == null) return Scaffold(body: EmptyState(title: 'Result not found', action: 'Mock exams', onAction: () => context.popOrGo(R.mock)));
     final ratio = a.maxScore == 0 ? 0.0 : (a.score / a.maxScore).clamp(0.0, 1.0);
     final good = a.percentile >= 70;
     return Stack(alignment: Alignment.topCenter, children: [
@@ -523,14 +524,14 @@ class _ResultState extends ConsumerState<MockResultScreen> {
         showBack: false,
         actions: [RoundIconButton('close', label: 'Close', color: p.ink, onTap: () {
           ref.read(examProvider.notifier).clear();
-          context.go(R.mock);
+          context.popOrGo(R.mock);
         })],
         bottom: Row(children: [
           Expanded(child: AppButton('Review answers', kind: BtnKind.outline, onPressed: () => context.push(R.mockReview(a.id)))),
           const SizedBox(width: 10),
           Expanded(child: AppButton('More exams', onPressed: () {
             ref.read(examProvider.notifier).clear();
-            context.go(R.mock);
+            context.popOrGo(R.mock);
           })),
         ]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -692,7 +693,7 @@ class _HistoryState extends ConsumerState<MockHistoryScreen> {
         const SizedBox(height: 6),
         Text(byScore ? 'Best percentile first' : 'Most recent first', style: AppText.caption(color: p.muted, w: FontWeight.w500)),
         const SizedBox(height: 10),
-        if (list.isEmpty) EmptyState(title: 'No attempts yet', message: 'Take a mock exam and it will show up here.', asset: Img.mockTest, action: 'Browse exams', onAction: () => context.go(R.mock)),
+        if (list.isEmpty) EmptyState(title: 'No attempts yet', message: 'Take a mock exam and it will show up here.', asset: Img.mockTest, action: 'Browse exams', onAction: () => context.popOrGo(R.mock)),
         for (final a in list) Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: AppCard(

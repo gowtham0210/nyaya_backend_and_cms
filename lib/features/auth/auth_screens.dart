@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/nav.dart';
 import '../../app/routes.dart';
 import '../../core/constants/assets.dart';
 import '../../core/theme/app_colors.dart';
@@ -248,7 +249,7 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
         const SizedBox(height: 18),
         AppButton('Create account', onPressed: _submit),
         const SizedBox(height: 6),
-        Center(child: TextLink('I already have an account', onTap: () => context.go(R.signIn))),
+        Center(child: TextLink('I already have an account', onTap: () => context.pushReplacement(R.signIn))),
       ],
     );
   }
@@ -401,7 +402,7 @@ class _ForgotState extends State<ForgotPasswordScreen> {
         children: [
           AppButton('Set a new password', onPressed: () => context.push(R.resetDone)),
           const SizedBox(height: 8),
-          Center(child: TextLink('Back to sign in', onTap: () => context.go(R.signIn))),
+          Center(child: TextLink('Back to sign in', onTap: () => context.popOrGo(R.signIn))),
           Center(child: TextLink('Use a different email', color: p.muted, onTap: () => setState(() => sent = false))),
         ],
       );

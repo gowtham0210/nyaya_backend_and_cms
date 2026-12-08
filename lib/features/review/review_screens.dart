@@ -312,7 +312,7 @@ class ReviewSummaryScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
               child: Column(children: [
                 AppButton('Done', onPressed: () => context.go(R.home)),
-                TextLink('Open Mistakes notebook', onTap: () => context.go(R.mistakes)),
+                TextLink('Open Mistakes notebook', onTap: () => context.pushReplacement(R.mistakes)),
               ]),
             ),
           ],
