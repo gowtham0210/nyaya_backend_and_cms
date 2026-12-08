@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../core/constants/assets.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
@@ -359,14 +363,40 @@ class BattleMatchScreen extends ConsumerStatefulWidget {
   ConsumerState<BattleMatchScreen> createState() => _MatchState();
 }
 
-class _MatchState extends ConsumerState<BattleMatchScreen> {
+class _MatchState extends ConsumerState<BattleMatchScreen> with SingleTickerProviderStateMixin {
+  /// Entrance: fighters slide in, then the VS mark lands with a flash and a ring.
+  late final AnimationController _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
+  bool _hit = false;
+
   @override
   void initState() {
     super.initState();
+    _enter.addListener(() {
+      if (!_hit && _enter.value >= 0.4) {
+        _hit = true;
+        playFx(ref, Fx.impact);
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (reducedMotion(context)) {
+        _enter.value = 1;
+      } else {
+        _enter.forward();
+      }
+    });
     Future.delayed(const Duration(milliseconds: 1400), () {
       if (mounted && ref.read(battleProvider)?.phase == BattlePhase.found) ref.read(battleProvider.notifier).startCountdown();
     });
   }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    super.dispose();
+  }
+
+  double _seg(double a, double b, [Curve curve = Curves.easeOutCubic]) => curve.transform(((_enter.value - a) / (b - a)).clamp(0.0, 1.0));
 
   @override
   Widget build(BuildContext context) {
@@ -381,6 +411,9 @@ class _MatchState extends ConsumerState<BattleMatchScreen> {
       return const Scaffold();
     }
     final counting = b.phase == BattlePhase.countdown;
+    ref.listen(battleProvider.select((x) => x?.countdown), (prev, now) {
+      if (now != null && now != prev && ref.read(battleProvider)?.phase == BattlePhase.countdown) playFx(ref, Fx.tick);
+    });
     return Scaffold(
       backgroundColor: AppColors.ink,
       body: SafeArea(
@@ -392,24 +425,76 @@ class _MatchState extends ConsumerState<BattleMatchScreen> {
           const Spacer(),
           Text(counting ? 'Get ready' : 'Opponent found', style: AppText.heading(16, color: AppColors.yellow)),
           const SizedBox(height: 24),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            _Fighter(name: 'You', sub: '${user.weeklyXp} XP', color: p.primary),
-            Text('VS', style: AppText.heading(28, color: Colors.white)),
-            _Fighter(name: b.opponent.name, sub: '${b.opponent.city} · ${b.opponent.xp} XP', color: AppColors.coral),
-          ]),
+          AnimatedBuilder(
+            animation: _enter,
+            builder: (context, _) {
+              final slide = _seg(0, 0.4);
+              final vs = _seg(0.34, 0.5, Curves.easeOutBack);
+              final flash = math.sin(_seg(0.4, 0.58, Curves.linear) * math.pi);
+              final ring = _seg(0.4, 0.8);
+              return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                Opacity(opacity: slide, child: Transform.translate(offset: Offset(-70 * (1 - slide), 0), child: _Fighter(name: 'You', sub: '${user.weeklyXp} XP', color: p.primary))),
+                SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                    if (ring > 0 && ring < 1) Container(width: 60 + 80 * ring, height: 60 + 80 * ring, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.yellow.withValues(alpha: 0.7 * (1 - ring)), width: 2.5))),
+                    if (flash > 0.02) Container(width: 54, height: 54, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.28 * flash))),
+                    Opacity(opacity: vs.clamp(0.0, 1.0), child: Transform.scale(scale: 0.6 + 0.4 * vs, child: Text('VS', style: AppText.heading(28, color: Colors.white)))),
+                  ]),
+                ),
+                Opacity(opacity: slide, child: Transform.translate(offset: Offset(70 * (1 - slide), 0), child: _Fighter(name: b.opponent.name, sub: '${b.opponent.city} · ${b.opponent.xp} XP', color: AppColors.coral))),
+              ]);
+            },
+          ),
           const SizedBox(height: 30),
           Text(b.topic, style: AppText.heading(15, color: Colors.white.withValues(alpha: 0.8))),
           const SizedBox(height: 18),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
-            child: counting ? Text('${b.countdown}', key: ValueKey(b.countdown), style: AppText.heading(96, color: AppColors.yellow)) : const SizedBox(key: ValueKey('x'), height: 96, child: Center(child: CircularProgressIndicator(color: AppColors.yellow))),
+            child: counting ? _CountdownNumber(key: ValueKey(b.countdown), value: b.countdown) : const SizedBox(key: ValueKey('x'), height: 96, child: Center(child: CircularProgressIndicator(color: AppColors.yellow))),
           ),
           const Spacer(flex: 2),
         ]),
       ),
     );
   }
+}
+
+/// Big countdown digit with a ring that empties over the second.
+class _CountdownNumber extends StatelessWidget {
+  const _CountdownNumber({super.key, required this.value});
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 120,
+      height: 120,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 1, end: reducedMotion(context) ? 1 : 0),
+        duration: const Duration(seconds: 1),
+        builder: (_, v, child) => CustomPaint(painter: _CountRingPainter(v), child: child),
+        child: Center(child: Text('$value', style: AppText.heading(72, color: AppColors.yellow))),
+      ),
+    );
+  }
+}
+
+class _CountRingPainter extends CustomPainter {
+  _CountRingPainter(this.v);
+  final double v;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = Rect.fromCircle(center: s.center(Offset.zero), radius: s.width / 2 - 4);
+    canvas.drawCircle(r.center, r.width / 2, Paint()..style = PaintingStyle.stroke..strokeWidth = 5..color = Colors.white.withValues(alpha: 0.12));
+    canvas.drawArc(r, -math.pi / 2, 2 * math.pi * v, false, Paint()..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round..color = AppColors.yellow);
+  }
+
+  @override
+  bool shouldRepaint(_CountRingPainter o) => o.v != v;
 }
 
 class _Fighter extends StatelessWidget {
@@ -545,6 +630,11 @@ class _VerdictState extends ConsumerState<BattleVerdictScreen> {
     super.initState();
     final s = b;
     if (s != null) {
+      if (s.won && s.myScore != s.oppScore) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) playFx(ref, Fx.gavel);
+        });
+      }
       Future.microtask(() {
         if (s.won) ref.read(progressProvider.notifier).battleWon();
         ref.read(userProvider.notifier).applyProgress(xp: s.won ? 30 : 10, weeklyXp: s.won ? 30 : 10, coins: s.won ? 15 : 3);
@@ -577,23 +667,43 @@ class _VerdictState extends ConsumerState<BattleVerdictScreen> {
       ]),
       child: Column(children: [
         Pic(won ? Img.owlCelebrate : Img.owlThink, size: 140),
-        Text(tie ? 'A draw' : (won ? 'You win!' : 'Defeat'), style: AppText.display(color: p.ink)),
+        _title(context, Text(tie ? 'A draw' : (won ? 'You win!' : 'Defeat'), style: AppText.display(color: p.ink)), won),
         const SizedBox(height: 4),
-        Text('${s.myScore}  :  ${s.oppScore}', style: AppText.heading(30, color: won ? AppColors.mintTextDark : p.muted)),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          CountUp(to: s.myScore, delay: const Duration(milliseconds: 350), duration: const Duration(milliseconds: 800), builder: (_, v) => Text('$v', style: AppText.heading(30, color: won ? AppColors.mintTextDark : p.muted))),
+          Text('  :  ', style: AppText.heading(30, color: won ? AppColors.mintTextDark : p.muted)),
+          CountUp(to: s.oppScore, delay: const Duration(milliseconds: 350), duration: const Duration(milliseconds: 800), builder: (_, v) => Text('$v', style: AppText.heading(30, color: won ? AppColors.mintTextDark : p.muted))),
+        ]),
         const SizedBox(height: 4),
-        Text(won ? '+30 XP · +15 coins' : '+10 XP · +3 coins', style: AppText.heading(14, color: p.primary)),
+        _later(context, 1250, Text(won ? '+30 XP · +15 coins' : '+10 XP · +3 coins', style: AppText.heading(14, color: p.primary))),
         const SizedBox(height: 20),
         GroupCard(children: [
           for (final (i, r) in s.results.indexed)
-            ListRow(
+            _later(
+              context,
+              1350 + i * 110,
+              ListRow(
               leading: Container(width: 30, height: 30, alignment: Alignment.center, decoration: BoxDecoration(color: r.meCorrect == true ? AppColors.mint : AppColors.wrong, shape: BoxShape.circle), child: Sym(r.meCorrect == true ? 'check' : 'close', size: 18, color: Colors.white)),
               title: 'Round ${i + 1}',
               subtitle: c.question(r.questionId)?.topic,
               trailingText: '${r.me} : ${r.opp}',
               chevron: false,
             ),
+            ),
         ]),
       ]),
     );
+  }
+
+  /// Title lands like a gavel strike on a win; fades in otherwise.
+  Widget _title(BuildContext context, Widget w, bool won) {
+    if (reducedMotion(context)) return w;
+    if (!won) return w.animate().fadeIn(duration: 350.ms);
+    return w.animate().fadeIn(duration: 160.ms).scale(begin: const Offset(1.35, 1.35), end: const Offset(1, 1), duration: 340.ms, curve: Curves.easeOutCubic);
+  }
+
+  Widget _later(BuildContext context, int ms, Widget w) {
+    if (reducedMotion(context)) return w;
+    return w.animate(delay: Duration(milliseconds: ms)).fadeIn(duration: 280.ms).slideY(begin: 0.2, end: 0, curve: Curves.easeOutCubic);
   }
 }

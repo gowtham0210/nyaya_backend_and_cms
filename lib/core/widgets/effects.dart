@@ -5,10 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// Vector streak flame (replaces the cartoon PNG). Gently flickers when [animate].
 class FlameIcon extends StatefulWidget {
-  const FlameIcon({super.key, this.size = 24, this.lit = true, this.animate = true});
+  const FlameIcon({super.key, this.size = 24, this.lit = true, this.animate = true, this.igniteAfter});
   final double size;
   final bool lit;
   final bool animate;
+
+  /// When set, the flame lights from an ember after this delay (streak increment).
+  final Duration? igniteAfter;
 
   @override
   State<FlameIcon> createState() => _FlameIconState();
@@ -16,28 +19,58 @@ class FlameIcon extends StatefulWidget {
 
 class _FlameIconState extends State<FlameIcon> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+  AnimationController? _ig;
 
   @override
   void initState() {
     super.initState();
     if (widget.animate && widget.lit) _c.repeat(reverse: true);
+    if (widget.igniteAfter != null) {
+      _ig = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
+      Future.delayed(widget.igniteAfter!, () {
+        if (mounted) _ig?.forward();
+      });
+    }
   }
 
   @override
   void dispose() {
     _c.dispose();
+    _ig?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    final flame = SizedBox(
       width: widget.size,
       height: widget.size,
       child: AnimatedBuilder(
         animation: _c,
         builder: (_, _) => CustomPaint(painter: _FlamePainter(widget.lit, Curves.easeInOut.transform(_c.value))),
       ),
+    );
+    final ig = _ig;
+    if (ig == null) return flame;
+    // Ember to full flame: scale up with a small settle, fade in, one soft glow.
+    return AnimatedBuilder(
+      animation: ig,
+      child: flame,
+      builder: (_, child) {
+        final k = Curves.easeOutBack.transform(ig.value.clamp(0.0, 1.0));
+        final glow = math.sin(ig.value * math.pi);
+        return Opacity(
+          opacity: (0.25 + 0.75 * ig.value).clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: 0.55 + 0.45 * k,
+            alignment: Alignment.bottomCenter,
+            child: DecoratedBox(
+              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: glow <= 0.02 ? null : [BoxShadow(color: const Color(0xFFFF8A2E).withValues(alpha: 0.55 * glow), blurRadius: widget.size * 0.7 * glow, spreadRadius: widget.size * 0.08 * glow)]),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }

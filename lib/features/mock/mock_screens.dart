@@ -1,3 +1,4 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../core/constants/assets.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
@@ -501,6 +503,12 @@ class _ResultState extends ConsumerState<MockResultScreen> {
     super.dispose();
   }
 
+  /// Fades and lifts [w] in at [ms] after the result opens (skipped under reduced motion).
+  Widget _reveal(BuildContext context, int ms, Widget w) {
+    if (reducedMotion(context)) return w;
+    return w.animate(delay: Duration(milliseconds: ms)).fadeIn(duration: 320.ms).slideY(begin: 0.2, end: 0, curve: Curves.easeOutCubic);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -528,16 +536,16 @@ class _ResultState extends ConsumerState<MockResultScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Center(child: Text(a.title, textAlign: TextAlign.center, style: AppText.heading(16, w: FontWeight.w700, color: p.muted))),
           const SizedBox(height: 14),
-          Center(child: Ring(value: ratio, size: 168, stroke: 14, color: good ? AppColors.mint : AppColors.primary, track: p.border, child: Column(mainAxisSize: MainAxisSize.min, children: [Text(fmtMarks(double.parse(a.score.toStringAsFixed(2))), style: AppText.heading(44, color: p.ink)), Text('out of ${fmtMarks(a.maxScore)}', style: AppText.small(color: p.muted))]))),
+          Center(child: Ring(value: ratio, size: 168, stroke: 14, duration: const Duration(milliseconds: 1300), color: good ? AppColors.mint : AppColors.primary, track: p.border, child: Column(mainAxisSize: MainAxisSize.min, children: [CountUp(to: double.parse(a.score.toStringAsFixed(2)), duration: const Duration(milliseconds: 1300), builder: (_, v) => Text(fmtMarks(double.parse((v as double).toStringAsFixed(2))), style: AppText.heading(44, color: p.ink))), Text('out of ${fmtMarks(a.maxScore)}', style: AppText.small(color: p.muted))]))),
           const SizedBox(height: 14),
-          Center(child: Text(good ? 'Strong performance' : (a.percentile >= 40 ? 'Decent start, keep going' : 'Room to grow'), style: AppText.h2(color: p.ink))),
+          Center(child: _reveal(context, 1900, Text(good ? 'Strong performance' : (a.percentile >= 40 ? 'Decent start, keep going' : 'Room to grow'), style: AppText.h2(color: p.ink)))),
           const SizedBox(height: 16),
           Row(children: [
-            Expanded(child: StatTile(value: '${a.percentile.round()}', label: 'Percentile')),
+            Expanded(child: _reveal(context, 1400, StatTile(value: '${a.percentile.round()}', label: 'Percentile', countTo: a.percentile.round(), countDelay: const Duration(milliseconds: 1400)))),
             const SizedBox(width: 10),
-            Expanded(child: StatTile(value: '#${a.rank}', label: 'Rank')),
+            Expanded(child: _reveal(context, 1500, StatTile(value: '#${a.rank}', label: 'Rank', countTo: a.rank, prefix: '#', countDelay: const Duration(milliseconds: 1500)))),
             const SizedBox(width: 10),
-            Expanded(child: StatTile(value: '${(a.accuracy * 100).round()}%', label: 'Accuracy')),
+            Expanded(child: _reveal(context, 1600, StatTile(value: '${(a.accuracy * 100).round()}%', label: 'Accuracy', countTo: (a.accuracy * 100).round(), suffix: '%', countDelay: const Duration(milliseconds: 1600)))),
           ]),
           const SizedBox(height: 10),
           Row(children: [

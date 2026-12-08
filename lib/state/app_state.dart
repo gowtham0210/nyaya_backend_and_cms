@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/models/user.dart';
 import '../data/repositories/content_source.dart';
+import 'achievement_state.dart';
 import 'coin_reward_state.dart';
 
 /// Overridden in main.dart once content and preferences are loaded.
@@ -220,6 +221,7 @@ class UserNotifier extends Notifier<UserProfile> {
   void setPro(bool v) => state = state.copyWith(isPro: v);
   void addFollowing(int n) => state = state.copyWith(following: state.following + n);
   void applyProgress({int? xp, int? weeklyXp, int? streak, int? coins}) {
+    final before = state;
     state = state.copyWith(
       lifetimeXp: xp == null ? null : state.lifetimeXp + xp,
       weeklyXp: weeklyXp == null ? null : state.weeklyXp + weeklyXp,
@@ -231,6 +233,10 @@ class UserNotifier extends Notifier<UserProfile> {
     if (coins != null && coins > 0) {
       ref.read(coinRewardProvider.notifier).publish(amount: coins, balanceAfter: state.coins);
     }
+    // Achievements tied to real progress: unlock when a threshold is crossed.
+    final ach = ref.read(achievementUnlockProvider.notifier);
+    if (before.streak < 7 && state.streak >= 7) ach.unlock('a1'); // Week warrior
+    if (before.coins < 1000 && state.coins >= 1000) ach.unlock('a8'); // Coin collector
   }
 }
 

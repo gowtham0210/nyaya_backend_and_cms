@@ -80,8 +80,10 @@ class Ring extends StatelessWidget {
     this.color = AppColors.yellow,
     this.track,
     this.child,
+    this.duration = const Duration(milliseconds: 700),
   });
 
+  final Duration duration;
   final double value;
   final double size;
   final double stroke;
@@ -93,7 +95,7 @@ class Ring extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.clamp(0, 1)),
-      duration: const Duration(milliseconds: 700),
+      duration: duration,
       curve: Curves.easeOutCubic,
       builder: (_, v, _) => CustomPaint(
         painter: _RingPainter(v, stroke, color, track ?? Colors.white.withValues(alpha: 0.25)),

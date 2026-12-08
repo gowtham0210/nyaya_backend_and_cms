@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'buttons.dart';
 import 'coin_counter.dart';
+import '../motion/motion.dart';
 import 'effects.dart';
 import 'feedback.dart';
 import 'media.dart';
@@ -98,7 +99,7 @@ class _Stat extends StatelessWidget {
 enum OptionState { idle, selected, correct, wrong, dim }
 
 /// Quiz answer option: default, selected, correct and wrong states.
-class OptionTile extends StatelessWidget {
+class OptionTile extends StatefulWidget {
   const OptionTile({
     super.key,
     required this.letter,
@@ -117,8 +118,47 @@ class OptionTile extends StatelessWidget {
   final String? badge;
 
   @override
+  State<OptionTile> createState() => _OptionTileState();
+}
+
+class _OptionTileState extends State<OptionTile> with SingleTickerProviderStateMixin {
+  late final AnimationController _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  late OptionState _shown = widget.state;
+  int _shake = 0;
+
+  @override
+  void didUpdateWidget(OptionTile old) {
+    super.didUpdateWidget(old);
+    final now = widget.state;
+    if (now == old.state) return;
+    if (now == OptionState.wrong) {
+      _shake++;
+      _shown = now;
+    } else if (now == OptionState.correct && old.state != OptionState.selected && !reducedMotion(context)) {
+      // The right answer being revealed after a wrong pick: show it a beat later.
+      Future.delayed(const Duration(milliseconds: 380), () {
+        if (mounted && widget.state == OptionState.correct) {
+          setState(() => _shown = OptionState.correct);
+          _glow.forward(from: 0);
+        }
+      });
+    } else {
+      _shown = now;
+      if (now == OptionState.correct && !reducedMotion(context)) _glow.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _glow.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final state = _shown;
+    final letter = widget.letter, text = widget.text, trailing = widget.trailing, badge = widget.badge;
     late Color bg, border, fg, boxBg, boxFg, boxBorder;
     double bw = 1.5;
     FontWeight w = FontWeight.w400;
@@ -165,9 +205,17 @@ class OptionTile extends StatelessWidget {
       selected: state == OptionState.selected,
       label: 'Option $letter: $text',
       child: Pressable(
-        onTap: onTap,
+        onTap: widget.onTap,
         scale: 0.985,
-        child: AnimatedContainer(
+        child: Shake(
+          trigger: _shake,
+          child: AnimatedBuilder(
+          animation: _glow,
+          builder: (context, child) => DecoratedBox(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: _glow.isAnimating ? [BoxShadow(color: AppColors.mint.withValues(alpha: 0.45 * (1 - _glow.value)), blurRadius: 14, spreadRadius: 6 * _glow.value)] : null),
+            child: child,
+          ),
+          child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           constraints: const BoxConstraints(minHeight: 58),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -179,14 +227,16 @@ class OptionTile extends StatelessWidget {
                 height: 30,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: boxBg, borderRadius: BorderRadius.circular(8), border: Border.all(color: boxBorder, width: 1.5)),
-                child: icon != null ? Sym(icon, size: 18, color: boxFg) : Text(letter, style: AppText.heading(13, w: FontWeight.w700, color: boxFg)),
+                child: state == OptionState.correct ? AnimatedCheck(size: 18, color: boxFg) : icon != null ? Sym(icon, size: 18, color: boxFg) : Text(letter, style: AppText.heading(13, w: FontWeight.w700, color: boxFg)),
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(text, style: AppText.body(15, w: w, color: fg, height: 1.35))),
-              if (trailing != null) ...[const SizedBox(width: 8), Text(trailing!, style: AppText.caption(color: fg, w: FontWeight.w600))],
-              if (badge != null) ...[const SizedBox(width: 8), Text(badge!, style: AppText.caption(color: fg, w: FontWeight.w600))],
+              if (trailing != null) ...[const SizedBox(width: 8), Text(trailing, style: AppText.caption(color: fg, w: FontWeight.w600))],
+              if (badge != null) ...[const SizedBox(width: 8), Text(badge, style: AppText.caption(color: fg, w: FontWeight.w600))],
             ],
           ),
+        ),
+        ),
         ),
       ),
     );

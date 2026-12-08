@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../core/constants/assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/motion/motion.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/domain_widgets.dart';
 import '../../core/widgets/feedback.dart';
@@ -107,6 +108,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(quizProvider.select((q) => q?.checked ?? false), (prev, now) {
+      final st = ref.read(quizProvider);
+      if (now && prev != true && st != null && st.records.isNotEmpty) playFx(ref, st.records.last.correct ? Fx.success : Fx.error);
+    });
     final s = ref.watch(quizProvider);
     final p = context.p;
     if (s == null || s.finished) {

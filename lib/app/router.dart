@@ -42,8 +42,9 @@ GoRouter createRouter({String initialLocation = R.splash}) {
       _r(R.forgot, (_, _) => const ForgotPasswordScreen()),
       _r(R.resetDone, (_, _) => const ResetPasswordScreen()),
 
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (_, _, shell) => AppShell(shell: shell),
+        navigatorContainerBuilder: (_, shell, children) => FadeThroughBranches(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(routes: [_r(R.home, (_, _) => const HomeScreen())]),
           StatefulShellBranch(routes: [_r(R.practice, (_, _) => const PracticeScreen())]),

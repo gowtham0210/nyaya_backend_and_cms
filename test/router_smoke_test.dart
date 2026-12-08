@@ -81,6 +81,8 @@ void main() {
     expect(find.text('Section analysis'), findsOneWidget);
     expect(container.read(attemptsProvider).first.id, attemptId);
     expect(t.takeException(), isNull);
+    // Let the staged score reveal (up to ~2 s of delayed animations) finish.
+    await t.pump(const Duration(seconds: 3));
     await t.pumpWidget(const SizedBox());
   });
 }

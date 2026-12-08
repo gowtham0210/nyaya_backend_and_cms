@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../core/constants/assets.dart';
+import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
@@ -22,6 +23,8 @@ import '../../state/progress_state.dart';
 import '../../state/quiz_state.dart';
 import '../home/home_widgets.dart' show fmtNum;
 
+const _milestones = {7, 14, 30, 50, 100};
+
 class QuizResultScreen extends ConsumerStatefulWidget {
   const QuizResultScreen({super.key});
 
@@ -32,12 +35,14 @@ class QuizResultScreen extends ConsumerStatefulWidget {
 class _QuizResultState extends ConsumerState<QuizResultScreen> {
   late final ConfettiController confetti = ConfettiController(duration: const Duration(seconds: 2));
   int rankBefore = 8;
+  int streakBefore = 0;
   bool committed = false;
 
   @override
   void initState() {
     super.initState();
     rankBefore = ref.read(myRankProvider);
+    streakBefore = ref.read(userProvider).streak;
     Future.microtask(() {
       if (!mounted || committed) return;
       committed = true;
@@ -46,6 +51,14 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
       ref.read(quizProvider.notifier).commit();
       if (q.total > 0 && q.correct / q.total >= 0.6) confetti.play();
       HapticFeedback.mediumImpact();
+      final now = ref.read(userProvider).streak;
+      if (now > streakBefore && _milestones.contains(now)) {
+        Future.delayed(const Duration(milliseconds: 2600), () {
+          if (!mounted) return;
+          playFx(ref, Fx.unlock);
+          showStreakMilestone(context, now);
+        });
+      }
     });
   }
 
@@ -99,11 +112,11 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
                         const SizedBox(height: 18),
                         Row(
                           children: [
-                            Expanded(child: good ? StatTile(value: '${s.correct}/${s.total}', label: 'Correct', color: AppColors.mint, fg: AppColors.ink) : StatTile(value: '${s.correct}/${s.total}', label: 'Correct')),
+                            Expanded(child: good ? StatTile(value: '${s.correct}/${s.total}', label: 'Correct', color: AppColors.mint, fg: AppColors.ink, countTo: s.correct, suffix: '/${s.total}', countDelay: const Duration(milliseconds: 200)) : StatTile(value: '${s.correct}/${s.total}', label: 'Correct', countTo: s.correct, suffix: '/${s.total}', countDelay: const Duration(milliseconds: 200))),
                             const SizedBox(width: 8),
-                            Expanded(child: StatTile(value: '+${s.totalXp}', label: 'XP earned', color: AppColors.yellow, fg: AppColors.ink)),
+                            Expanded(child: StatTile(value: '+${s.totalXp}', label: 'XP earned', color: AppColors.yellow, fg: AppColors.ink, countTo: s.totalXp, prefix: '+', countDelay: const Duration(milliseconds: 320))),
                             const SizedBox(width: 8),
-                            Expanded(child: StatTile(value: '${user.streak}', label: good ? 'Day streak' : 'Streak safe', color: AppColors.primary, fg: Colors.white, icon: const FlameIcon(size: 22))),
+                            Expanded(child: StatTile(value: '${user.streak}', label: good ? 'Day streak' : 'Streak safe', color: AppColors.primary, fg: Colors.white, icon: FlameIcon(size: 22, igniteAfter: user.streak > streakBefore ? const Duration(milliseconds: 450) : null), countTo: user.streak, countFrom: streakBefore, roll: true, countDelay: const Duration(milliseconds: 900))),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -111,11 +124,11 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
                           AppCard(
                             child: Column(
                               children: [
-                                _Row('${s.correct} correct × ${s.config.xpPerCorrect}', '${s.baseXp} XP', p),
-                                if (s.comboXp > 0) _Row('Combo bonus (${s.maxCombo} in a row)', '+${s.comboXp} XP', p),
-                                if (s.dailyBonus > 0) _Row('Daily goal complete', '+${s.dailyBonus} XP', p),
+                                _Row('${s.correct} correct × ${s.config.xpPerCorrect}', '${s.baseXp} XP', p, n: s.baseXp, delay: 1100),
+                                if (s.comboXp > 0) _Row('Combo bonus (${s.maxCombo} in a row)', '+${s.comboXp} XP', p, n: s.comboXp, prefix: '+', delay: 1200),
+                                if (s.dailyBonus > 0) _Row('Daily goal complete', '+${s.dailyBonus} XP', p, n: s.dailyBonus, prefix: '+', delay: 1300),
                                 Divider(color: p.divider),
-                                _Row('Total', '${s.totalXp} XP', p, bold: true),
+                                _Row('Total', '${s.totalXp} XP', p, bold: true, n: s.totalXp, delay: 1450, long: true),
                               ],
                             ),
                           ),
@@ -234,19 +247,73 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.l, this.r, this.p, {this.bold = false});
+  const _Row(this.l, this.r, this.p, {this.bold = false, this.n, this.prefix = '', this.delay = 0, this.long = false});
   final String l;
   final String r;
   final Palette p;
   final bool bold;
+
+  /// When set, the amount counts up to [n] (shown as prefix + n + " XP").
+  final int? n;
+  final String prefix;
+
+  /// Reveal time in ms from the screen opening.
+  final int delay;
+  final bool long;
+
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(children: [
-          Expanded(child: Text(l, style: AppText.body(14, w: bold ? FontWeight.w700 : FontWeight.w500, color: bold ? p.ink : p.muted))),
-          Text(r, style: AppText.heading(14, w: FontWeight.w700, color: bold ? p.primary : p.ink)),
-        ]),
+  Widget build(BuildContext context) {
+    final style = AppText.heading(14, w: FontWeight.w700, color: bold ? p.primary : p.ink);
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        Expanded(child: Text(l, style: AppText.body(14, w: bold ? FontWeight.w700 : FontWeight.w500, color: bold ? p.ink : p.muted))),
+        n == null
+            ? Text(r, style: style)
+            : CountUp(to: n!, delay: Duration(milliseconds: delay), duration: Duration(milliseconds: long ? 600 : 450), builder: (_, v) => Text('$prefix$v XP', style: style)),
+      ]),
+    );
+    if (n == null || reducedMotion(context)) return row;
+    return row.animate(delay: Duration(milliseconds: delay)).fadeIn(duration: 260.ms).slideY(begin: 0.25, end: 0, curve: Curves.easeOutCubic);
+  }
+}
+
+/// Calm milestone moment for 7, 14, 30, 50 and 100 day streaks.
+void showStreakMilestone(BuildContext context, int days) {
+  showDialog<void>(
+    context: context,
+    builder: (ctx) {
+      final p = ctx.p;
+      final dots = days >= 7 ? 7 : days;
+      return Dialog(
+        backgroundColor: p.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const FlameIcon(size: 84, igniteAfter: Duration(milliseconds: 150)),
+            const SizedBox(height: 14),
+            Text('$days-day streak', style: AppText.h1(color: p.ink).copyWith(fontSize: 24)),
+            const SizedBox(height: 4),
+            Text('You have studied $days days in a row. Keep it going.', textAlign: TextAlign.center, style: AppText.small(color: p.muted, w: FontWeight.w400)),
+            const SizedBox(height: 16),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < dots; i++)
+                Container(
+                  width: 28,
+                  height: 28,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: const BoxDecoration(color: AppColors.coral, shape: BoxShape.circle),
+                  child: AnimatedCheck(size: 28, color: Colors.white, stroke: 2.4, delay: Duration(milliseconds: 500 + i * 90)),
+                ),
+            ]),
+            const SizedBox(height: 20),
+            AppButton('Continue', onPressed: () => Navigator.pop(ctx)),
+          ]),
+        ),
       );
+    },
+  );
 }
 
 /// Share card sheet (frontend only: actions show a confirmation).

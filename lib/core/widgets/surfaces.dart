@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../motion/motion.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import 'pressable.dart';
@@ -338,7 +339,7 @@ class ToggleRow extends StatelessWidget {
 
 /// Solid stat tile ("+20 XP earned").
 class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.value, required this.label, this.color, this.fg, this.icon, this.border = true});
+  const StatTile({super.key, required this.value, required this.label, this.color, this.fg, this.icon, this.border = true, this.countTo, this.countFrom = 0, this.prefix = '', this.suffix = '', this.countDelay = Duration.zero, this.roll = false});
 
   final String value;
   final String label;
@@ -346,6 +347,15 @@ class StatTile extends StatelessWidget {
   final Color? fg;
   final Widget? icon;
   final bool border;
+
+  /// When set, the value animates to this number (formatted as prefix + n + suffix).
+  final int? countTo;
+  final int countFrom;
+  final String prefix, suffix;
+  final Duration countDelay;
+
+  /// Roll the digits vertically (used for streaks) instead of counting up.
+  final bool roll;
 
   @override
   Widget build(BuildContext context) {
@@ -365,7 +375,13 @@ class StatTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[icon!, const SizedBox(width: 4)],
-              Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.heading(26, color: f))),
+              Flexible(
+                child: countTo == null
+                    ? Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.heading(26, color: f))
+                    : roll
+                        ? RollingNumber(from: countFrom, to: countTo!, delay: countDelay, style: AppText.heading(26, color: f))
+                        : CountUp(to: countTo!, from: countFrom, delay: countDelay, builder: (_, v) => Text('$prefix$v$suffix', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.heading(26, color: f))),
+              ),
             ],
           ),
           const SizedBox(height: 2),

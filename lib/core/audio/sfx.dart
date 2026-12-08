@@ -2,13 +2,22 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum Sfx { coinCollect, coinLand }
+enum Sfx { coinCollect, coinLand, correct, wrong, unlock, impact, gavel, tick }
 
 /// Plays short sound effects. Callers check the "Sound effects" setting before
 /// calling [play]. Never throws: a missing audio backend (tests, unsupported
 /// platform) just means silence.
 class SfxPlayer {
-  static const _files = {Sfx.coinCollect: 'sfx/coin_collect.wav', Sfx.coinLand: 'sfx/coin_land.wav'};
+  static const _files = {
+    Sfx.coinCollect: 'sfx/coin_collect.wav',
+    Sfx.coinLand: 'sfx/coin_land.wav',
+    Sfx.correct: 'sfx/answer_correct.wav',
+    Sfx.wrong: 'sfx/answer_wrong.wav',
+    Sfx.unlock: 'sfx/unlock.wav',
+    Sfx.impact: 'sfx/impact.wav',
+    Sfx.gavel: 'sfx/gavel.wav',
+    Sfx.tick: 'sfx/tick.wav',
+  };
 
   // A small round-robin pool lets quick coin "tinks" overlap without cutting
   // each other off.

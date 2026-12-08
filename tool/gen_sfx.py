@@ -42,3 +42,55 @@ for k, f in enumerate((1318, 1760, 2349)):
     bell(buf, k * 0.055, f, 0.4, 0.8 - k * 0.12)
 write('coin_collect.wav', buf)
 print('ok')
+
+
+def thud(buf, start, f0, f1, dur, amp, noise=0.0):
+    """Soft low thud: a sine sliding from f0 to f1 with a fast decay."""
+    import random
+    random.seed(7)
+    n = int(dur * SR)
+    ph = 0.0
+    for i in range(n):
+        t = i / SR
+        f = f0 + (f1 - f0) * min(1.0, t / dur)
+        ph += 2 * math.pi * f / SR
+        env = math.exp(-t * 22.0) * min(1.0, t / 0.002)
+        v = math.sin(ph) + noise * (random.random() * 2 - 1) * math.exp(-t * 60)
+        j = int(start * SR) + i
+        if j < len(buf):
+            buf[j] += amp * env * v
+
+
+# Answer correct: soft two-note rising ding.
+buf = [0.0] * int(0.4 * SR)
+bell(buf, 0.0, 1046, 0.3, 0.7)
+bell(buf, 0.09, 1568, 0.3, 0.9)
+write('answer_correct.wav', buf)
+
+# Answer wrong: short, muted low thud (never harsh).
+buf = [0.0] * int(0.22 * SR)
+thud(buf, 0.0, 190, 110, 0.2, 1.0)
+write('answer_wrong.wav', buf)
+
+# Unlock / achievement: warm three-note chime with a longer tail.
+buf = [0.0] * int(0.9 * SR)
+for k, f in enumerate((784, 1046, 1568)):
+    bell(buf, k * 0.11, f, 0.7, 0.8, partials=((1, 1.0), (2.0, 0.25), (3.0, 0.1)))
+write('unlock.wav', buf)
+
+# Impact: VS collision.
+buf = [0.0] * int(0.3 * SR)
+thud(buf, 0.0, 150, 55, 0.28, 1.0, noise=0.35)
+write('impact.wav', buf)
+
+# Gavel strike: woody knock.
+buf = [0.0] * int(0.3 * SR)
+thud(buf, 0.0, 330, 170, 0.12, 1.0, noise=0.6)
+thud(buf, 0.0, 120, 70, 0.28, 0.7)
+write('gavel.wav', buf)
+
+# Countdown tick.
+buf = [0.0] * int(0.08 * SR)
+bell(buf, 0.0, 1320, 0.08, 1.0, partials=((1, 1.0),))
+write('tick.wav', buf)
+print('ok2')
