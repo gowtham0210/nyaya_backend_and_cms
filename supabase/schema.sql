@@ -35,6 +35,16 @@ as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
 
+-- 2b. Table privileges -----------------------------------------------------------
+-- New Supabase projects do not grant API access automatically. These give the
+-- API roles the right to *try*; the RLS policies below decide what is allowed.
+
+grant usage on schema public to anon, authenticated;
+grant select on public.cms_content to anon, authenticated;
+grant insert, update on public.cms_content to authenticated;
+grant select, insert, update, delete on public.learners to authenticated;
+grant select on public.admins to authenticated;
+
 -- 3. Row Level Security ---------------------------------------------------------
 
 alter table public.admins      enable row level security;
