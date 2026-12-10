@@ -28,3 +28,7 @@ ios/**/xcuserdata/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local CMS dev data
+tool/cms_content.json
+tool/cms_users.json

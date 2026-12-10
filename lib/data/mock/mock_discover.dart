@@ -4,6 +4,7 @@ import '../models/user.dart';
 const List<Judgment> mockJudgments = [
   Judgment(
     id: 'puttaswamy',
+    questionIds: ['coi-3', 'coi-11'],
     title: 'K.S. Puttaswamy (Retd.) v. Union of India',
     court: 'Supreme Court of India',
     date: '24 Aug 2017',
@@ -21,6 +22,7 @@ const List<Judgment> mockJudgments = [
   ),
   Judgment(
     id: 'kesavananda',
+    questionIds: ['coi-4', 'coi-1'],
     title: 'Kesavananda Bharati v. State of Kerala',
     court: 'Supreme Court of India',
     date: '24 Apr 1973',
@@ -39,6 +41,7 @@ const List<Judgment> mockJudgments = [
   ),
   Judgment(
     id: 'maneka',
+    questionIds: ['coi-11', 'coi-6'],
     title: 'Maneka Gandhi v. Union of India',
     court: 'Supreme Court of India',
     date: '25 Jan 1978',
@@ -55,6 +58,7 @@ const List<Judgment> mockJudgments = [
   ),
   Judgment(
     id: 'vishaka',
+    questionIds: ['coi-2', 'coi-16'],
     title: 'Vishaka v. State of Rajasthan',
     court: 'Supreme Court of India',
     date: '13 Aug 1997',
@@ -69,6 +73,7 @@ const List<Judgment> mockJudgments = [
   ),
   Judgment(
     id: 'navtej',
+    questionIds: ['coi-3', 'coi-2'],
     title: 'Navtej Singh Johar v. Union of India',
     court: 'Supreme Court of India',
     date: '6 Sep 2018',
@@ -84,6 +89,7 @@ const List<Judgment> mockJudgments = [
   ),
   Judgment(
     id: 'dkbasu',
+    questionIds: ['bnss-2', 'coi-6'],
     title: 'D.K. Basu v. State of West Bengal',
     court: 'Supreme Court of India',
     date: '18 Dec 1996',

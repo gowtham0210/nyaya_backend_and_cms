@@ -16,6 +16,7 @@ class Judgment {
     this.outcome = '',
     this.quizQs = 2,
     this.readSeconds = 60,
+    this.questionIds = const [],
   });
 
   final String id;
@@ -32,6 +33,9 @@ class Judgment {
   final String outcome;
   final int quizQs;
   final int readSeconds;
+
+  /// Questions asked by "Quiz me". Empty falls back to a built-in default.
+  final List<String> questionIds;
 }
 
 enum FeedKind { highCourt, supremeCourt, news, article, bill }

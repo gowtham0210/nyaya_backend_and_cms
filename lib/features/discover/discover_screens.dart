@@ -42,7 +42,7 @@ class _DiscoverState extends ConsumerState<DiscoverScreen> {
     final c = ref.watch(contentProvider);
     final lang = ref.watch(settingsProvider.select((s) => s.lang));
     final p = context.p;
-    final j = c.judgments.first;
+    final j = c.judgmentOfTheDay;
     final maxim = c.maxims[DateTime.now().day % c.maxims.length];
     final feed = [
       for (final f in c.feed)
@@ -70,7 +70,7 @@ class _DiscoverState extends ConsumerState<DiscoverScreen> {
               ]),
             ),
             const SizedBox(height: 14),
-            if (showJudgments) ...[
+            if (showJudgments && j != null) ...[
               JudgmentOfDayCard(dark: true, judgment: j, onRead: () => context.push(R.judgment(j.id)), onQuiz: () => launchQuiz(context, ref, QuizPlans.judgment(j))),
               const SizedBox(height: 14),
               AppCard(
@@ -89,7 +89,7 @@ class _DiscoverState extends ConsumerState<DiscoverScreen> {
                 ]),
               ),
               const SizedBox(height: 14),
-              TipOfDayCard(tip: c.tips[1], onTap: () => context.push(R.tip(c.tips[1].id))),
+              if (c.tips.isNotEmpty) TipOfDayCard(tip: c.tips[c.tips.length > 1 ? 1 : 0], onTap: () => context.push(R.tip(c.tips[c.tips.length > 1 ? 1 : 0].id))),
               const SizedBox(height: 22),
               SectionHeader('Case stories', action: context.t('See all'), onAction: () => context.push(R.judgment('kesavananda'))),
               const SizedBox(height: 8),

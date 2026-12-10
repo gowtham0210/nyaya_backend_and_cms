@@ -271,3 +271,15 @@ const List<Tip> mockTips = [
     example: 'A phone is defective within warranty and the seller refuses to replace it. Send a written complaint, then file with the District Commission.',
   ),
 ];
+
+/// Everyday default for the daily quiz card (the CMS can schedule others).
+const List<DailyQuiz> mockDailyQuizzes = [
+  DailyQuiz(
+    id: 'dq-default',
+    title: '5 questions on BNS and Constitution',
+    chip: 'Daily quiz · BNS and Constitution',
+    questionIds: ['bns-5', 'coi-2', 'bns-1', 'coi-3', 'bns-8'],
+    minutes: 4,
+    xp: 50,
+  ),
+];

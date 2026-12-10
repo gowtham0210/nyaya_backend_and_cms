@@ -16,13 +16,28 @@ import '../../state/quiz_state.dart';
 abstract final class QuizPlans {
   static const _dailyIds = ['bns-5', 'coi-2', 'bns-1', 'coi-3', 'bns-8'];
 
-  static QuizConfig daily() => const QuizConfig(
+  /// Today's quiz as set in the CMS, or the built-in five if none is usable.
+  static QuizConfig daily(AppContent c) {
+    final d = c.todaysDailyQuiz();
+    final ids = [for (final id in d?.questionIds ?? const <String>[]) if (c.question(id) != null) id];
+    if (d == null || ids.isEmpty) {
+      return const QuizConfig(
         kind: QuizKind.daily,
         title: 'Daily quiz',
         chip: 'Daily quiz · BNS and Constitution',
         questionIds: _dailyIds,
         minutes: 4,
       );
+    }
+    return QuizConfig(
+      kind: QuizKind.daily,
+      title: 'Daily quiz',
+      chip: d.chip.isEmpty ? 'Daily quiz' : d.chip,
+      questionIds: ids,
+      minutes: d.minutes,
+      xpPerCorrect: (d.xp / ids.length).round().clamp(1, 1000),
+    );
+  }
 
   static QuizConfig lesson(AppContent c, Lesson l) {
     final ch = c.chapter(l.chapterId)!;
@@ -79,7 +94,7 @@ abstract final class QuizPlans {
         kind: QuizKind.practice,
         title: j.title,
         chip: 'Judgment · ${j.title.split(' v.').first}',
-        questionIds: _judgmentQs[j.id] ?? const ['coi-3', 'coi-11'],
+        questionIds: j.questionIds.isNotEmpty ? j.questionIds : (_judgmentQs[j.id] ?? const ['coi-3', 'coi-11']),
         minutes: 2,
         backRoute: R.judgment(j.id),
       );

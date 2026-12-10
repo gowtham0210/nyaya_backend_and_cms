@@ -1,3 +1,4 @@
+import '../cms_data.dart';
 import '../mock/mock_discover.dart';
 import '../mock/mock_exams.dart';
 import '../mock/mock_laws.dart';
@@ -43,6 +44,8 @@ class AppContent {
     required this.clatSets,
     required this.aibeSets,
     required this.user,
+    this.dailyQuizzes = const [],
+    this.featuredJudgmentId = '',
   })  : _q = {for (final q in questions) q.id: q},
         _p = {for (final p in passages) p.id: p},
         _sub = {for (final s in subjects) s.id: s};
@@ -71,6 +74,10 @@ class AppContent {
   final List<PracticeSet> clatSets;
   final List<PracticeSet> aibeSets;
   final UserProfile user;
+  final List<DailyQuiz> dailyQuizzes;
+
+  /// Id of the "Judgment of the day"; empty means the first judgment.
+  final String featuredJudgmentId;
 
   final Map<String, Question> _q;
   final Map<String, Passage> _p;
@@ -149,6 +156,118 @@ class AppContent {
 
   ExamGoal goal(String id) => goals.firstWhere((g) => g.id == id, orElse: () => goals.first);
 
+  /// The judgment shown in the Discover "Judgment of the day" card.
+  Judgment? get judgmentOfTheDay => judgment(featuredJudgmentId) ?? (judgments.isEmpty ? null : judgments.first);
+
+  /// Today's quiz (see [pickDailyQuiz]).
+  DailyQuiz? todaysDailyQuiz([DateTime? now]) => pickDailyQuiz(dailyQuizzes, now);
+
+  /// This content with the CMS-managed collections swapped in.
+  ///
+  /// Built-in exams, lessons and practice sets point at questions by id, and
+  /// several screens assume those ids exist. A built-in question the CMS no
+  /// longer lists is therefore kept if something still references it.
+  AppContent withCms(CmsData d) {
+    // Exams: CMS list, plus any built-in exam an old attempt still points at.
+    final cmsExamIds = {for (final e in d.exams) e.id};
+    final attemptExamIds = {for (final a in seedAttempts) a.examId};
+    var examList = d.hasExams ? [...d.exams, for (final e in exams) if (!cmsExamIds.contains(e.id) && attemptExamIds.contains(e.id)) e] : exams;
+
+    // Questions: CMS list, plus built-in ones that something built-in (or a
+    // CMS exam) still references, because several screens assume they exist.
+    final cmsIds = {for (final q in d.questions) q.id};
+    final referenced = <String>{
+      for (final e in exams) ...e.questionIds,
+      for (final e in examList) ...e.questionIds,
+      for (final c in chapters) for (final l in c.lessons) ...l.questionIds,
+      for (final a in seedAttempts) ...a.questionIds,
+      for (final s in clatSets) ...s.questionIds,
+      for (final s in aibeSets) ...s.questionIds,
+    };
+    final questionList = [...d.questions, for (final q in questions) if (!cmsIds.contains(q.id) && referenced.contains(q.id)) q];
+    final liveIds = {for (final q in questionList) q.id};
+
+    // Drop question ids that no longer exist from CMS exams; skip empty ones.
+    examList = [
+      for (final e in examList)
+        if (e.questionIds.every(liveIds.contains))
+          e
+        else if (e.questionIds.any(liveIds.contains))
+          MockExam(
+            id: e.id,
+            kind: e.kind,
+            title: e.title,
+            subtitle: e.subtitle,
+            durationMin: e.durationMin,
+            sections: [
+              for (final s in e.sections)
+                if (s.questionIds.any(liveIds.contains)) ExamSection(s.name, [for (final id in s.questionIds) if (liveIds.contains(id)) id])
+            ],
+            instructions: e.instructions,
+            correctMarks: e.correctMarks,
+            negativeMarks: e.negativeMarks,
+            freeToAttempt: e.freeToAttempt,
+            pastPaper: e.pastPaper,
+            participants: e.participants,
+          )
+    ];
+    if (examList.isEmpty) examList = exams; // screens assume at least one exam
+
+    // Case stories (and one hard-coded link) open judgments by id, so keep a
+    // built-in judgment the CMS no longer lists while one of them points at it.
+    final cmsJudgmentIds = {for (final j in d.judgments) j.id};
+    final linked = <String>{'kesavananda', for (final s in stories) s.judgmentId};
+    final mergedJudgments = [
+      for (final j in [...d.judgments, for (final j in judgments) if (!cmsJudgmentIds.contains(j.id) && linked.contains(j.id)) j])
+        Judgment(
+          id: j.id,
+          title: j.title,
+          court: j.court,
+          date: j.date,
+          bench: j.bench,
+          citation: j.citation,
+          summary: j.summary,
+          facts: j.facts,
+          issue: j.issue,
+          held: j.held,
+          whyItMatters: j.whyItMatters,
+          outcome: j.outcome,
+          readSeconds: j.readSeconds,
+          quizQs: j.quizQs,
+          questionIds: [for (final id in j.questionIds) if (liveIds.contains(id)) id],
+        )
+    ];
+
+    return AppContent(
+      goals: goals,
+      subjects: subjects,
+      chapters: chapters,
+      questions: questionList,
+      passages: passages,
+      flashcards: d.flashcards,
+      oldNew: d.oldNew,
+      tips: d.tips,
+      acts: d.acts,
+      judgments: d.hasJudgments ? mergedJudgments : judgments,
+      feed: d.hasFeed ? d.feed : feed,
+      rightsPacks: rightsPacks,
+      stories: stories,
+      maxims: maxims,
+      achievements: achievements,
+      caseCards: caseCards,
+      league: d.hasLeague ? d.league : league,
+      opponents: d.hasOpponents && d.opponents.isNotEmpty ? d.opponents : opponents, // battles pick one at random
+      notifications: notifications,
+      exams: examList,
+      seedAttempts: seedAttempts,
+      clatSets: clatSets,
+      aibeSets: aibeSets,
+      user: d.user ?? user,
+      dailyQuizzes: d.dailyQuizzes.isEmpty ? dailyQuizzes : d.dailyQuizzes,
+      featuredJudgmentId: d.hasJudgments ? d.featuredJudgmentId : featuredJudgmentId,
+    );
+  }
+
   /// A question testing the same rule, different from [q] (mistake review).
   Question similarTo(Question q) {
     final same = [for (final o in questions) if (o.id != q.id && o.subjectId == q.subjectId) o];
@@ -195,5 +314,6 @@ class MockContentSource implements ContentSource {
         clatSets: clatPracticeSets,
         aibeSets: aibePracticeSets,
         user: mockUser,
+        dailyQuizzes: mockDailyQuizzes,
       );
 }

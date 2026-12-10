@@ -4,21 +4,25 @@ publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.13.4
+  sdk: ^3.13.3
 
 # Same stack as the existing Nyaya app (nyaya_v2): Riverpod 3, go_router,
 # material_ui, flutter_animate, confetti, intl, shared_preferences.
 dependencies:
   audioplayers: ^6.8.1
   confetti: ^0.8.0
+  excel: ^4.0.6
+  file_picker: ^13.6.0
   flutter:
     sdk: flutter
   flutter_animate: ^4.5.2
   flutter_riverpod: ^3.4.3
   go_router: ^18.1.1
+  http: ^1.6.0
   intl: ^0.20.3
   material_ui: ^1.8.0
   shared_preferences: ^2.5.6
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

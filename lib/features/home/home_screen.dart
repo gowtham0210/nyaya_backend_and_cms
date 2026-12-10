@@ -96,7 +96,13 @@ class HomeScreen extends ConsumerWidget {
     switch (v) {
       case HomeVariant.normal:
         children.addAll([
-          _pad(DailyQuizHero(minutes: prog.minutesToday, goalMin: s.dailyGoalMin, onStart: () => launchQuiz(context, ref, QuizPlans.daily()))),
+          _pad(DailyQuizHero(
+            minutes: prog.minutesToday,
+            goalMin: s.dailyGoalMin,
+            title: c.todaysDailyQuiz()?.title ?? '5 questions on BNS and Constitution',
+            xp: c.todaysDailyQuiz()?.xp ?? 50,
+            onStart: () => launchQuiz(context, ref, QuizPlans.daily(c)),
+          )),
           const SizedBox(height: 22),
           _pad(SectionHeader(context.t('Continue learning'), action: context.t('Full path'), onAction: () => context.push(R.learn))),
           const SizedBox(height: 8),
@@ -110,7 +116,7 @@ class HomeScreen extends ConsumerWidget {
         ]);
       case HomeVariant.streakRisk:
         children.addAll([
-          _pad(_StreakRiskCard(streak: user.streak, stayOrders: prog.stayOrders, onSave: () => launchQuiz(context, ref, QuizPlans.daily()))),
+          _pad(_StreakRiskCard(streak: user.streak, stayOrders: prog.stayOrders, onSave: () => launchQuiz(context, ref, QuizPlans.daily(c)))),
           const SizedBox(height: 14),
           _pad(_LeagueEndsCard()),
           const SizedBox(height: 22),
@@ -165,9 +171,11 @@ class HomeScreen extends ConsumerWidget {
         const SizedBox(height: 8),
         _pad(_LibraryRow()),
         const SizedBox(height: 22),
-        _pad(LiveSectionHeader('Latest High Court updates', action: context.t('See all'), onAction: () => context.push(R.highCourt))),
-        const SizedBox(height: 8),
-        _pad(CourtUpdatesCarousel(items: c.feed.where((f) => f.court.isNotEmpty).take(4).toList())),
+        if (c.feed.any((f) => f.court.isNotEmpty)) ...[
+          _pad(LiveSectionHeader('Latest High Court updates', action: context.t('See all'), onAction: () => context.push(R.highCourt))),
+          const SizedBox(height: 8),
+          _pad(CourtUpdatesCarousel(items: c.feed.where((f) => f.court.isNotEmpty).take(4).toList())),
+        ],
       ]);
     } else {
       children.addAll([

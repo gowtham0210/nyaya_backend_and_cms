@@ -65,7 +65,9 @@ class LessonDots extends StatelessWidget {
 
 /// Purple hero for the daily quiz with the minutes ring.
 class DailyQuizHero extends StatelessWidget {
-  const DailyQuizHero({super.key, required this.minutes, required this.goalMin, required this.onStart});
+  const DailyQuizHero({super.key, required this.minutes, required this.goalMin, required this.onStart, this.title = '5 questions on BNS and Constitution', this.xp = 50});
+  final String title;
+  final int xp;
   final int minutes;
   final int goalMin;
   final VoidCallback onStart;
@@ -86,12 +88,12 @@ class DailyQuizHero extends StatelessWidget {
                   children: [
                     Text("TODAY'S DAILY QUIZ", style: AppText.caption(color: Colors.white.withValues(alpha: 0.8)).copyWith(letterSpacing: 1.1)),
                     const SizedBox(height: 6),
-                    Text('5 questions on BNS and Constitution', style: AppText.heading(20, w: FontWeight.w800, color: Colors.white, height: 1.25)),
+                    Text(title, style: AppText.heading(20, w: FontWeight.w800, color: Colors.white, height: 1.25)),
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(color: AppColors.yellow, borderRadius: BorderRadius.circular(999)),
-                      child: Text('+50 XP', style: AppText.heading(12, w: FontWeight.w800, color: AppColors.ink)),
+                      child: Text('+$xp XP', style: AppText.heading(12, w: FontWeight.w800, color: AppColors.ink)),
                     ),
                   ],
                 ),
