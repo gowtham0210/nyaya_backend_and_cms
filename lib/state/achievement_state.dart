@@ -23,6 +23,16 @@ class AchievementUnlockController extends Notifier<AchievementUnlock?> {
     return null;
   }
 
+  /// Marks achievements the learner already had (first load of an account, another device) so they are not
+  /// announced again. No animation.
+  void markKnown(Iterable<String> ids) {
+    final before = _announced.length;
+    _announced.addAll(ids);
+    if (_announced.length != before) ref.read(prefsProvider).setStringList(_key, _announced.toList());
+  }
+
+  bool isKnown(String id) => _announced.contains(id);
+
   void unlock(String id) {
     if (!_announced.add(id)) return;
     ref.read(prefsProvider).setStringList(_key, _announced.toList());

@@ -108,6 +108,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(quizProvider.select((q) => q?.notice), (prev, now) {
+      if (now != null && now != prev) showToast(context, now, icon: 'warning');
+    });
     ref.listen(quizProvider.select((q) => q?.checked ?? false), (prev, now) {
       final st = ref.read(quizProvider);
       if (now && prev != true && st != null && st.records.isNotEmpty) playFx(ref, st.records.last.correct ? Fx.success : Fx.error);
@@ -128,7 +131,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
     OptionState stateOf(int i) {
       if (!s.checked) return s.selected == i ? OptionState.selected : OptionState.idle;
-      if (i == q.answer) return OptionState.correct;
+      if (i == s.answerOf(q)) return OptionState.correct;
       if (i == s.selected) return OptionState.wrong;
       return OptionState.dim;
     }
@@ -180,7 +183,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                               text: q.options[i],
                               state: stateOf(i),
                               onTap: s.checked ? null : () => ctl.select(i),
-                              trailing: s.checked && i == q.answer ? '${q.chosenPct}% chose' : (s.checked && i == s.selected ? 'Your answer' : (s.pollPct != null && !s.checked ? '${s.pollPct![i]}%' : null)),
+                              trailing: s.checked && i == s.answerOf(q) ? (q.chosenPct > 0 ? '${q.chosenPct}% chose' : null) : (s.checked && i == s.selected ? 'Your answer' : (s.pollPct != null && !s.checked ? '${s.pollPct![i]}%' : null)),
                             ),
                           ),
                         ),
@@ -205,7 +208,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               if (!s.checked)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                  child: AppButton('Check answer', onPressed: s.selected == null ? null : ctl.check),
+                  child: AppButton(s.checking ? 'Checking…' : 'Check answer', onPressed: s.selected == null || s.checking ? null : ctl.check),
                 )
               else
                 _FeedbackPanel(
@@ -283,6 +286,7 @@ class _FeedbackPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.p;
+    final s = ref.watch(quizProvider)!;
     final bg = ok ? (p.dark ? const Color(0xFF14382C) : AppColors.mintWash) : (p.dark ? const Color(0xFF3A1F27) : AppColors.coralWash);
     final edge = ok ? AppColors.mint : AppColors.coral;
     final fg = ok ? (p.dark ? AppColors.mint : AppColors.mintTextDark) : (p.dark ? AppColors.coral : AppColors.wrongText);
@@ -324,9 +328,9 @@ class _FeedbackPanel extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Text(q.explanation, style: AppText.body(14, color: p.ink, height: 1.5)),
-                  if (q.refs.isNotEmpty) ...[const SizedBox(height: 10), RefChips(q.refs, onTap: (r) => openReference(context, ref, r))],
-                  if (!ok && q.memoryTrick != null) ...[
+                  Text(s.explanationOf(q), style: AppText.body(14, color: p.ink, height: 1.5)),
+                  if (s.refsOf(q).isNotEmpty) ...[const SizedBox(height: 10), RefChips(s.refsOf(q), onTap: (r) => openReference(context, ref, r))],
+                  if (!ok && s.memoryTrickOf(q) != null) ...[
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -334,7 +338,7 @@ class _FeedbackPanel extends ConsumerWidget {
                       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         const Sym('lightbulb', size: 18, color: AppColors.coinGold, fill: true),
                         const SizedBox(width: 8),
-                        Expanded(child: Text('Memory trick: ${q.memoryTrick}', style: AppText.small(color: AppColors.ink, w: FontWeight.w500))),
+                        Expanded(child: Text('Memory trick: ${s.memoryTrickOf(q)}', style: AppText.small(color: AppColors.ink, w: FontWeight.w500))),
                       ]),
                     ),
                   ],

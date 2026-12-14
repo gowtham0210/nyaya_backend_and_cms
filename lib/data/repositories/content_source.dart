@@ -175,7 +175,31 @@ class AppContent {
 
     // Questions: CMS list, plus built-in ones that something built-in (or a
     // CMS exam) still references, because several screens assume they exist.
-    final cmsIds = {for (final q in d.questions) q.id};
+    // The public document has no answers. A question this app ships with keeps its built-in answer and explanation;
+    // a question only the CMS knows has no local answer and is scored by the backend (QuizServer).
+    final builtIn = {for (final q in questions) q.id: q};
+    final cmsQuestions = [
+      for (final q in d.questions)
+        if (q.hasAnswer || builtIn[q.id] == null || !builtIn[q.id]!.hasAnswer || builtIn[q.id]!.options.length != q.options.length)
+          q
+        else
+          Question(
+            id: q.id,
+            subjectId: q.subjectId,
+            topic: q.topic,
+            stem: q.stem,
+            options: q.options,
+            answer: builtIn[q.id]!.answer,
+            explanation: builtIn[q.id]!.explanation,
+            refs: builtIn[q.id]!.refs,
+            passageId: q.passageId,
+            section: q.section,
+            difficulty: q.difficulty,
+            chosenPct: builtIn[q.id]!.chosenPct,
+            memoryTrick: builtIn[q.id]!.memoryTrick,
+          )
+    ];
+    final cmsIds = {for (final q in cmsQuestions) q.id};
     final referenced = <String>{
       for (final e in exams) ...e.questionIds,
       for (final e in examList) ...e.questionIds,
@@ -184,15 +208,17 @@ class AppContent {
       for (final s in clatSets) ...s.questionIds,
       for (final s in aibeSets) ...s.questionIds,
     };
-    final questionList = [...d.questions, for (final q in questions) if (!cmsIds.contains(q.id) && referenced.contains(q.id)) q];
+    final questionList = [...cmsQuestions, for (final q in questions) if (!cmsIds.contains(q.id) && referenced.contains(q.id)) q];
     final liveIds = {for (final q in questionList) q.id};
+    // Exams are still scored on this device, so they only use questions whose answer it holds.
+    final examIds = {for (final q in questionList) if (q.hasAnswer) q.id};
 
     // Drop question ids that no longer exist from CMS exams; skip empty ones.
     examList = [
       for (final e in examList)
-        if (e.questionIds.every(liveIds.contains))
+        if (e.questionIds.every(examIds.contains))
           e
-        else if (e.questionIds.any(liveIds.contains))
+        else if (e.questionIds.any(examIds.contains))
           MockExam(
             id: e.id,
             kind: e.kind,
@@ -201,7 +227,7 @@ class AppContent {
             durationMin: e.durationMin,
             sections: [
               for (final s in e.sections)
-                if (s.questionIds.any(liveIds.contains)) ExamSection(s.name, [for (final id in s.questionIds) if (liveIds.contains(id)) id])
+                if (s.questionIds.any(examIds.contains)) ExamSection(s.name, [for (final id in s.questionIds) if (examIds.contains(id)) id])
             ],
             instructions: e.instructions,
             correctMarks: e.correctMarks,

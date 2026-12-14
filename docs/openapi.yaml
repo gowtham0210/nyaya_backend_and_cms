@@ -1,0 +1,1935 @@
+# Contains IMPLEMENTED endpoints only (health + Phase 1 public content). Full per-endpoint detail and examples:
+# NYAYA_KURAL_API_DOCUMENTATION.md. Proposed endpoints live in API_ENDPOINTS.md until approved and built.
+openapi: 3.0.3
+info:
+  title: Nyaya Kural API
+  version: 0.1.0
+  description: REST API backend for Nyaya Kural.
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local development
+paths:
+  /health:
+    get:
+      summary: Service health check
+      description: Liveness check including PostgreSQL connectivity state.
+      operationId: getHealth
+      tags: [System]
+      security: []
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: object
+                    required: [status, service, version, uptime, timestamp, database]
+                    properties:
+                      status: { type: string, example: ok }
+                      service: { type: string, example: nyaya-kural-backend }
+                      version: { type: string, example: 0.1.0 }
+                      uptime: { type: integer, description: Seconds, example: 12 }
+                      timestamp: { type: string, format: date-time }
+                      database:
+                        type: string
+                        enum: [not_configured, up, down]
+        '403':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /goals:
+    get:
+      summary: List exam goals
+      description: "Goal choices shown in onboarding and Settings > Exam goal."
+      operationId: listExamGoals
+      tags: [Learning content]
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '503': { $ref: '#/components/responses/Error' }
+  /subjects:
+    get:
+      summary: List subjects
+      description: "Subjects (Practice tab, subject screens). `totalQuestions` is counted from the question bank. Per-user mastery/accuracy and unit complete/current are NOT included (user progress, pending)."
+      operationId: listSubjects
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: goal, in: query, required: false, schema: { type: string }, description: "Only subjects relevant to this goal id (e.g. `clat`, `aibe`, `jud`)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /subjects/{id}:
+    get:
+      summary: Get subject
+      description: "One subject with its study units."
+      operationId: getSubject
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Subject id, e.g. `coi`, `bns`" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /chapters:
+    get:
+      summary: List chapters
+      description: "Learning-path chapters (lessons are in the detail call)."
+      operationId: listChapters
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: subjectId, in: query, required: false, schema: { type: string }, description: "Only chapters of this subject" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /chapters/{id}:
+    get:
+      summary: Get chapter with lessons
+      description: "A chapter and its lessons. `questionIds` are ids only; question text is delivered by the future quiz API (never with answers)."
+      operationId: getChapterWithLessons
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Chapter id" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /lessons/{id}:
+    get:
+      summary: Get lesson
+      description: "One lesson, with its subject id."
+      operationId: getLesson
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Lesson id" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /flashcards:
+    get:
+      summary: List flashcards
+      description: "Flashcards, filterable by subject or text."
+      operationId: listFlashcards
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: subjectId, in: query, required: false, schema: { type: string }, description: "Subject id" }
+        - { name: q, in: query, required: false, schema: { type: string }, description: "Text search in front, back, ref" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1, min 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, 1-100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /old-new:
+    get:
+      summary: List old-to-new law mappings
+      description: "IPC to BNS, CrPC to BNSS, Evidence to BSA mappings."
+      operationId: listOldtonewLawMappings
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: regime, in: query, required: false, schema: { type: string }, description: "`ipc`, `crpc` or `evidence` (matches the old reference prefix)" }
+        - { name: q, in: query, required: false, schema: { type: string }, description: "Text search" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1, min 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, 1-100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /tips:
+    get:
+      summary: List daily tips
+      description: "Legal tips."
+      operationId: listDailyTips
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: category, in: query, required: false, schema: { type: string }, description: "Exact category, e.g. `Arrest`" }
+        - { name: q, in: query, required: false, schema: { type: string }, description: "Text search in title, body, ref" }
+        - { name: sort, in: query, required: false, schema: { type: string }, description: "`title` (default: CMS order)" }
+        - { name: order, in: query, required: false, schema: { type: string }, description: "`asc` (default) or `desc`; used with sort" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1, min 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, 1-100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /tips/{id}:
+    get:
+      summary: Get tip
+      description: "One tip."
+      operationId: getTip
+      tags: [Learning content]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Tip id" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /laws:
+    get:
+      summary: List acts
+      description: "The Constitution and statutes, with section counts."
+      operationId: listActs
+      tags: [Laws library]
+      security: []
+      parameters:
+        - { name: kind, in: query, required: false, schema: { type: string }, description: "`Act` or `Constitution`" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /laws/{actId}:
+    get:
+      summary: Get act
+      description: "Act details plus its parts/chapters with section counts."
+      operationId: getAct
+      tags: [Laws library]
+      security: []
+      parameters:
+        - { name: actId, in: path, required: true, schema: { type: string }, description: "Act id, e.g. `coi`, `bns`" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /laws/{actId}/sections:
+    get:
+      summary: List sections of an act
+      description: "Sections in document order. Default limit is 50 here."
+      operationId: listSectionsOfAnAct
+      tags: [Laws library]
+      security: []
+      parameters:
+        - { name: actId, in: path, required: true, schema: { type: string }, description: "Act id" }
+        - { name: part, in: query, required: false, schema: { type: string }, description: "Exact part/chapter heading" }
+        - { name: q, in: query, required: false, schema: { type: string }, description: "Text search in number, title, plain text, keywords" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "default 50, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /laws/{actId}/sections/{sectionId}:
+    get:
+      summary: Get section
+      description: "Full section: plain explanation, statutory text, old reference, example, keywords."
+      operationId: getSection
+      tags: [Laws library]
+      security: []
+      parameters:
+        - { name: actId, in: path, required: true, schema: { type: string }, description: "Act id" }
+        - { name: sectionId, in: path, required: true, schema: { type: string }, description: "Section id, e.g. `bns-103`" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /feed:
+    get:
+      summary: List feed
+      description: "High Court and Supreme Court updates, news, articles and bills. List items omit `body` and `takeaway`."
+      operationId: listFeed
+      tags: [Discover]
+      security: []
+      parameters:
+        - { name: kind, in: query, required: false, schema: { type: string }, description: "`highCourt`, `supremeCourt`, `news`, `article` or `bill`" }
+        - { name: court, in: query, required: false, schema: { type: string }, description: "Exact court name" }
+        - { name: tag, in: query, required: false, schema: { type: string }, description: "Exact tag" }
+        - { name: q, in: query, required: false, schema: { type: string }, description: "Text search in title, summary, source" }
+        - { name: sort, in: query, required: false, schema: { type: string }, description: "`date` (default) or `title`" }
+        - { name: order, in: query, required: false, schema: { type: string }, description: "`asc` or `desc` (default `desc`)" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1, min 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, 1-100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /feed/{id}:
+    get:
+      summary: Get feed item
+      description: "Full article/update with `body` paragraphs and `takeaway`."
+      operationId: getFeedItem
+      tags: [Discover]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Feed item id" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /judgments:
+    get:
+      summary: List judgments
+      description: "Judgment summaries."
+      operationId: listJudgments
+      tags: [Discover]
+      security: []
+      parameters:
+        - { name: court, in: query, required: false, schema: { type: string }, description: "Exact court name" }
+        - { name: q, in: query, required: false, schema: { type: string }, description: "Text search in title, summary, citation" }
+        - { name: sort, in: query, required: false, schema: { type: string }, description: "`date` (default) or `title`" }
+        - { name: order, in: query, required: false, schema: { type: string }, description: "`asc` or `desc` (default `desc`)" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1, min 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, 1-100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /judgments/today:
+    get:
+      summary: Judgment of the day
+      description: "The CMS-featured judgment (`featuredJudgmentId`), else the first judgment. Same rule as `AppContent.judgmentOfTheDay`."
+      operationId: judgmentOfTheDay
+      tags: [Discover]
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /judgments/{id}:
+    get:
+      summary: Get judgment
+      description: "Full judgment: facts, issue, held, why it matters, quiz question ids."
+      operationId: getJudgment
+      tags: [Discover]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Judgment id" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /rights-packs:
+    get:
+      summary: List rights packs
+      description: "Know-your-rights packs (bilingual)."
+      operationId: listRightsPacks
+      tags: [Discover]
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '503': { $ref: '#/components/responses/Error' }
+  /rights-packs/{id}:
+    get:
+      summary: Get rights pack
+      description: "A pack with all Q&A items. Text fields are `{en, hi}` like Flutter's `LocalText`; `hi` may be null."
+      operationId: getRightsPack
+      tags: [Discover]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Pack id" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /case-stories:
+    get:
+      summary: List case stories
+      description: "Case story cards."
+      operationId: listCaseStories
+      tags: [Discover]
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '503': { $ref: '#/components/responses/Error' }
+  /maxims:
+    get:
+      summary: List maxims
+      description: "Latin legal maxims."
+      operationId: listMaxims
+      tags: [Discover]
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '503': { $ref: '#/components/responses/Error' }
+  /search:
+    get:
+      summary: Global search
+      description: "Searches laws, judgments, feed and tips. Quiz questions are intentionally not searchable (they would expose answers)."
+      operationId: globalSearch
+      tags: [Search]
+      security: []
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string }, description: "Required, 2-100 chars" }
+        - { name: types, in: query, required: false, schema: { type: string }, description: "Comma list of `laws,judgments,feed,tips` (default all)" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Max hits per type, default 5, max 20" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /me:
+    get:
+      summary: Get my profile
+      description: "The signed-in learner's profile plus server-owned stats (XP, coins, streak, accuracy). The profile row is created on the first call after sign-in."
+      operationId: getMyProfile
+      tags: ["Account and profile"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Update my profile
+      description: "Edit profile. Server-owned fields (`isPro`, `coins`, `lifetimeXp`, `streak`, `status`, `id`) are rejected with 400, never silently ignored."
+      operationId: updateMyProfile
+      tags: ["Account and profile"]
+      security:
+        - supabaseAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, description: "2-60 chars" }
+                handle: { type: string, description: "Letters, digits, `.`, `_`; stored with a leading `@`" }
+                city: { type: string, description: "max 100" }
+                college: { type: string, description: "max 120" }
+                bio: { type: string, description: "max 80 (the Flutter field limit)" }
+                goalId: { type: string, description: "Must be an existing goal id (`GET /goals`)" }
+                email: { type: string, description: "Valid email or `''`. Contact detail only: it does not change the login email" }
+                phone: { type: string, description: "7-20 chars of digits, space, `+`, `(`, `)`, `-`, or `''`. Contact detail only" }
+                avatarUrl: { type: string, description: "https URL reference, or `null` to clear. **Not in the Flutter UI yet** (the app draws initials)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete account
+      description: "Requires `{'confirm':'DELETE'}`. Erases name, handle, city, college, bio, email, phone, avatar, settings, saved and read items, marks the account `deleted` and blocks it permanently. Quiz and reward history stay, unlinked from any identity. **The Supabase auth user itself is not removed** (that needs a service-role key the backend does not have)."
+      operationId: deleteAccount
+      tags: ["Account and profile"]
+      security:
+        - supabaseAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirm: { type: string, description: "Must be exactly `DELETE`" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/account:
+    get:
+      summary: Get account information
+      description: "Account status, roles and whether the Supabase session is anonymous. Also available to deactivated accounts so the app can offer reactivation."
+      operationId: getAccountInformation
+      tags: ["Account and profile"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /me/deactivate:
+    post:
+      summary: Deactivate account
+      description: "Reversible. The account is blocked from every API except `GET /me/account` and `POST /me/reactivate`. Data is kept."
+      operationId: deactivateAccount
+      tags: ["Account and profile"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/reactivate:
+    post:
+      summary: Reactivate account
+      description: "Restores a deactivated account. A deleted account cannot be reactivated (403 `ACCOUNT_DELETED`)."
+      operationId: reactivateAccount
+      tags: ["Account and profile"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/settings:
+    get:
+      summary: Get my settings
+      description: "Server-stored settings. Values default to the Flutter `AppSettings` defaults. `onboarded`, `signedIn` and `homeDemo` are client-only and not stored."
+      operationId: getMySettings
+      tags: ["Settings"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Update my settings
+      description: "Partial update: send only what changed. Unknown fields (e.g. `signedIn`) are rejected."
+      operationId: updateMySettings
+      tags: ["Settings"]
+      security:
+        - supabaseAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                themeMode: { type: integer, description: "0 system, 1 light, 2 dark" }
+                lang: { type: string, description: "`en` or `hi`" }
+                sound: { type: boolean, description: "" }
+                haptics: { type: boolean, description: "" }
+                streakReminder: { type: boolean, description: "" }
+                leagueUpdates: { type: boolean, description: "" }
+                judgmentOfDay: { type: boolean, description: "" }
+                friendChallenges: { type: boolean, description: "" }
+                examAlerts: { type: boolean, description: "" }
+                hindiRights: { type: boolean, description: "" }
+                reminderHour: { type: integer, description: "0-23" }
+                reminderMinute: { type: integer, description: "0-59" }
+                dailyGoalMin: { type: integer, description: "1-240" }
+                examDays: { type: integer, description: "0-365" }
+                explanation: { type: string, description: "`exam` or `simple`" }
+                goalId: { type: string, description: "Existing goal id" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/library:
+    get:
+      summary: Get library state
+      description: "All saved and read keys in one call, in the key format of Flutter `LibraryState` (`q:`, `law:`, `feed:`, `judg:`, `tip:`)."
+      operationId: getLibraryState
+      tags: ["Saved and read content"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/saved:
+    get:
+      summary: List saved items
+      description: "Saved items, newest first, with their titles. Filter by category with `type`."
+      operationId: listSavedItems
+      tags: ["Saved and read content"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: type, in: query, required: false, schema: { type: string }, description: "Category filter: `question`, `law`, `feed`, `judgment`, `tip`" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/saved/{type}/{id}:
+    put:
+      summary: Save an item
+      description: "Bookmark content. Idempotent. The item must exist in the published content. Saved questions return only the question text, never the answer."
+      operationId: saveAnItem
+      tags: ["Saved and read content"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string }, description: "`question`, `law`, `feed`, `judgment` or `tip`" }
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Content id (question id, law section id, feed id, judgment id or tip id)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Remove a saved item
+      description: "Removes a bookmark. Idempotent (`removed:false` if it was not saved)."
+      operationId: removeASavedItem
+      tags: ["Saved and read content"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string }, description: "`question`, `law`, `feed`, `judgment` or `tip`" }
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Content id (question id, law section id, feed id, judgment id or tip id)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/read:
+    get:
+      summary: List read items
+      description: "Items marked read, newest first."
+      operationId: listReadItems
+      tags: ["Saved and read content"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: type, in: query, required: false, schema: { type: string }, description: "Category filter" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/read/{type}/{id}:
+    put:
+      summary: Mark an item read
+      description: "Marks content read. Idempotent. Reading judgments counts toward the 'Judgment reader' achievement; `unlockedAchievements` lists any unlocked by this call."
+      operationId: markAnItemRead
+      tags: ["Saved and read content"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string }, description: "`question`, `law`, `feed`, `judgment` or `tip`" }
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Content id (question id, law section id, feed id, judgment id or tip id)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Mark an item unread
+      description: "Marks content unread. Idempotent."
+      operationId: markAnItemUnread
+      tags: ["Saved and read content"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: type, in: path, required: true, schema: { type: string }, description: "`question`, `law`, `feed`, `judgment` or `tip`" }
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Content id (question id, law section id, feed id, judgment id or tip id)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/read/bulk:
+    post:
+      summary: Mark many items read
+      description: "Marks up to 100 items read in one transaction (Flutter `markAllRead`)."
+      operationId: markManyItemsRead
+      tags: ["Saved and read content"]
+      security:
+        - supabaseAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items: { type: array, items: { type: object }, description: "1-100 objects `{ type, id }`" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /quizzes/daily:
+    get:
+      summary: Get daily quiz
+      description: "Metadata of today's quiz. Same selection rule as the Flutter app: a CMS quiz dated today, else the undated default, else the most recent past one. 'Today' is in `APP_TIMEZONE`. Question ids stay on the server."
+      operationId: getDailyQuiz
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /quiz-sessions:
+    post:
+      summary: Start a quiz session
+      description: "Creates a session and selects its questions on the server (client-chosen question lists are not accepted). Supported kinds: `daily`, `lesson`, `subject`, `judgment`. Not yet supported: `review`, `warmup`, `weak` (need the mistakes notebook) and CLAT/AIBE practice-set or passage kinds (Phase 4). Enforces the free daily limit when one is configured."
+      operationId: startAQuizSession
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, description: "`daily` | `lesson` | `subject` | `judgment`" }
+                lessonId: { type: string, description: "Lesson id" }
+                subjectId: { type: string, description: "Subject id" }
+                count: { type: integer, description: "kind=subject only. 1-20, default 10" }
+                judgmentId: { type: string, description: "Judgment id" }
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /quiz-sessions/{id}:
+    get:
+      summary: Get quiz session
+      description: "Session status and progress. Only the owner can read it (others get 404)."
+      operationId: getQuizSession
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Quiz session id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /quiz-sessions/{id}/questions:
+    get:
+      summary: Fetch session questions
+      description: "The session's questions in order, **without** answers, explanations, references, memory tricks or audience percentages. Passage-based questions include their passage text. Only for an active session."
+      operationId: fetchSessionQuestions
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Quiz session id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /quiz-sessions/{id}/answers:
+    post:
+      summary: Submit an answer
+      description: "Locks in the answer for one question. The server decides correctness and then returns the feedback the Flutter quiz shows after 'Check': correct index, explanation, references, memory trick. One answer per question; a second attempt returns 409. A score, XP or any other client-computed value is rejected (400)."
+      operationId: submitAnAnswer
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Quiz session id (UUID)" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                questionId: { type: string, description: "A question id of this session" }
+                chosenIndex: { type: integer, description: "Zero-based option index" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+  /quiz-sessions/{id}/complete:
+    post:
+      summary: Complete a quiz session
+      description: "Scores the session on the server (score = number correct; unanswered questions are skipped), then applies rewards (when enabled), the day's streak and achievements in ONE database transaction. Idempotent: repeating it returns the stored result with `alreadyCompleted:true` and pays nothing again. The example below was captured with `REWARDS_ENABLED=true`; by default `rewards` is `{enabled:false, xp:0, coins:0}`."
+      operationId: completeAQuizSession
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Quiz session id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /quiz-sessions/{id}/result:
+    get:
+      summary: Get quiz result
+      description: "The stored result with a per-question review (chosen option, correct option, explanation). Only after completion."
+      operationId: getQuizResult
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Quiz session id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /me/quiz-sessions:
+    get:
+      summary: Get quiz history
+      description: "The user's sessions, newest first."
+      operationId: getQuizHistory
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string }, description: "`active`, `completed`, `expired`, `abandoned`" }
+        - { name: kind, in: query, required: false, schema: { type: string }, description: "`daily`, `lesson`, `subject`, `judgment`" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/quiz-stats:
+    get:
+      summary: Get quiz statistics
+      description: "Totals, accuracy, streak and free-usage status."
+      operationId: getQuizStatistics
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/rewards:
+    get:
+      summary: Get reward history
+      description: "The append-only reward ledger, newest first. Empty while rewards are disabled."
+      operationId: getRewardHistory
+      tags: ["Rewards, streaks and achievements"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: kind, in: query, required: false, schema: { type: string }, description: "`xp` or `coins`" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/streak:
+    get:
+      summary: Get streak
+      description: "Current and longest streak, last activity date, recent active days and milestones (the streak achievements: 7 and 30 days)."
+      operationId: getStreak
+      tags: ["Rewards, streaks and achievements"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/achievements:
+    get:
+      summary: Get my achievements
+      description: "The catalogue merged with the user's progress. `tracked:false` ones cannot be measured yet (a `note` says why)."
+      operationId: getMyAchievements
+      tags: ["Rewards, streaks and achievements"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /achievements:
+    get:
+      summary: Get achievement catalogue
+      description: "Public achievement definitions from the Flutter app (`mockAchievements`) without the mock progress."
+      operationId: getAchievementCatalogue
+      tags: ["Rewards, streaks and achievements"]
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+
+  /exams:
+    get:
+      summary: List exams
+      description: "The exam catalogue (CLAT, AIBE, judiciary) from the CMS document. Rules (duration, marks, negative marking) come from each exam record; an exam without them is listed with `available:false` and `unavailableReason`. Never contains question ids or answers."
+      operationId: listExams
+      tags: ["Mock exams: catalogue"]
+      security: []
+      parameters:
+        - { name: kind, in: query, required: false, schema: { type: string }, description: "`clat`, `aibe` or `judiciary`" }
+        - { name: category, in: query, required: false, schema: { type: string }, description: "`full-mock`, `sectional`, `past-paper` (derived, see business rules)" }
+        - { name: difficulty, in: query, required: false, schema: { type: integer }, description: "Rounded average question difficulty (the Flutter `Question.difficulty` scale, 1-3 in the data)" }
+        - { name: availability, in: query, required: false, schema: { type: string }, description: "`free` or `pro` (from `freeToAttempt`)" }
+        - { name: available, in: query, required: false, schema: { type: boolean }, description: "`true` = can be started now" }
+        - { name: q, in: query, required: false, schema: { type: string }, description: "Search in title and subtitle" }
+        - { name: sort, in: query, required: false, schema: { type: string }, description: "`title`, `durationMin`, `questionCount`, `participants`, `difficulty`, `kind` (default)" }
+        - { name: order, in: query, required: false, schema: { type: string }, description: "`asc` (default) or `desc`" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+  /exams/kinds:
+    get:
+      summary: List exam kinds
+      description: "The supported exam types with how many exams and which categories each has."
+      operationId: listExamKinds
+      tags: ["Mock exams: catalogue"]
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+  /exams/{id}:
+    get:
+      summary: Get exam details
+      description: "One exam with its sections (names and question counts), rules and instructions. These are the 'papers and sets' of an exam type: full mocks, sectional tests and past papers are separate exam records, filtered with `category`."
+      operationId: getExamDetails
+      tags: ["Mock exams: catalogue"]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Exam id, e.g. `clat-4`, `clat-legal`, `aibe-1`" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /exams/{id}/attempts:
+    post:
+      summary: Start a mock exam
+      description: "Creates a unique exam attempt and starts the server-side clock (`expiresAt` = now + `durationMin`). The exam's rules and section structure are snapshotted into the attempt. If the user already has a running attempt for the exam it is resumed (`200`, `meta.resumed:true`) instead of creating a second one."
+      operationId: startAMockExam
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string }, description: "Exam id" }
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /exam-attempts/{id}:
+    get:
+      summary: Get exam attempt (time remaining)
+      description: "Attempt status, server time, `remainingSeconds`, and counts of answered / unanswered / marked-for-review questions. Poll or call on resume to re-sync the clock. An overdue attempt is graded on the spot and returned as `submitted`."
+      operationId: getExamAttemptTimeRemaining
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Exam attempt id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /exam-attempts/{id}/questions:
+    get:
+      summary: Fetch exam questions
+      description: "All questions of the attempt in exam order, grouped by section, **without** answers, explanations, references, memory tricks or audience percentages. Passages are sent once in `passages`; each question points to its passage with `passageId` (the Flutter one-column passage + question structure). Each question carries the user's saved `chosenIndex`, `markedForReview` and a palette `status`."
+      operationId: fetchExamQuestions
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Exam attempt id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /exam-attempts/{id}/questions/{questionId}:
+    get:
+      summary: Fetch one exam question
+      description: "One question with its passage inline (`passage`) and the user's saved state. Same hidden fields as the list."
+      operationId: fetchOneExamQuestion
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Exam attempt id (UUID)" }
+        - { name: questionId, in: path, required: true, schema: { type: string }, description: "A question id of the attempt" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /exam-attempts/{id}/answers/{questionId}:
+    put:
+      summary: Save or change an answer
+      description: "Saves, changes or clears the answer to one question, and/or flags it for review. Allowed any number of times until the attempt is submitted. **Never reveals whether the answer is right.** Fields you do not send keep their value (clearing an answer keeps the review flag)."
+      operationId: saveOrChangeAnAnswer
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Exam attempt id (UUID)" }
+        - { name: questionId, in: path, required: true, schema: { type: string }, description: "A question id of the attempt" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                chosenIndex: { type: integer, nullable: true, description: "Zero-based option index; `null` clears the answer" }
+                markedForReview: { type: boolean, description: "Flag for review" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+  /exam-attempts/{id}/answers:
+    put:
+      summary: Save several answers
+      description: "Saves many answers at once (for example after the app was offline). All-or-nothing: if one item is invalid, none is saved."
+      operationId: saveSeveralAnswers
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Exam attempt id (UUID)" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answers: { type: array, items: { type: object }, description: "1-200 objects `{ questionId, chosenIndex?, markedForReview? }`; each needs at least one of the two fields; `questionId` must be unique in the request" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+  /exam-attempts/{id}/submit:
+    post:
+      summary: Submit an exam
+      description: "Final submission. The server evaluates every answer, stores the attempt result and returns it with the review (correct option, explanation per question). Idempotent: repeating it returns the same stored result with `alreadySubmitted:true` and changes nothing. No body: a score or answers sent here are ignored. After the deadline the call still succeeds and the result has `timedOut:true`."
+      operationId: submitAnExam
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Exam attempt id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /exam-attempts/{id}/result:
+    get:
+      summary: Get exam result
+      description: "The stored result of a submitted attempt, including the comparison with the previous attempt of the same exam (`comparison.previous`, `comparison.bestPrevious`, deltas) and the per-question review."
+      operationId: getExamResult
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Exam attempt id (UUID)" }
+        - { name: review, in: query, required: false, schema: { type: boolean }, description: "`false` leaves out the per-question review" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/exam-attempts:
+    get:
+      summary: List my exam attempts
+      description: "The user's exam history, newest first. Only the caller's own attempts."
+      operationId: listMyExamAttempts
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: examId, in: query, required: false, schema: { type: string }, description: "Only this exam" }
+        - { name: kind, in: query, required: false, schema: { type: string }, description: "`clat`, `aibe`, `judiciary`" }
+        - { name: status, in: query, required: false, schema: { type: string }, description: "`in_progress` or `submitted`" }
+        - { name: sort, in: query, required: false, schema: { type: string }, description: "`startedAt` (default), `submittedAt`, `score`" }
+        - { name: order, in: query, required: false, schema: { type: string }, description: "`desc` (default) or `asc`" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/exam-stats:
+    get:
+      summary: Get my exam statistics
+      description: "Attempt statistics over submitted attempts: attempts, best and average score and percentage, accuracy, average time, the same per exam type and per exam, subject/section-wise performance, and a timeline of the last 20 attempts."
+      operationId: getMyExamStatistics
+      tags: ["Mock exams: attempts"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: examId, in: query, required: false, schema: { type: string }, description: "Only this exam" }
+        - { name: kind, in: query, required: false, schema: { type: string }, description: "`clat`, `aibe`, `judiciary`" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /leaderboards/{period}:
+    get:
+      summary: Get a leaderboard
+      description: "Ranking by XP. `meta.me` is the caller's `rank`, `position` and `points` (nulls when they have none) even when off the current page. Only public fields are returned: name, city, avatar, points, league. Never user ids, emails or phones."
+      operationId: getALeaderboard
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: period, in: path, required: true, schema: { type: string }, description: "`global` (all-time XP), `weekly` (the current league season, Monday to Monday), `monthly` (calendar month)" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /leaderboards/league/{tier}:
+    get:
+      summary: Get a league leaderboard
+      description: "The current season's ranking inside one league tier (only users with points)."
+      operationId: getALeagueLeaderboard
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: tier, in: path, required: true, schema: { type: string }, description: "League id (`tribunal`, `district`, `sessions`, `high`, `supreme`, `bench`) or index 0-5" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /leagues:
+    get:
+      summary: List leagues
+      description: "The six leagues in order with member counts, the caller's current league and the open season."
+      operationId: listLeagues
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /leagues/{tier}:
+    get:
+      summary: Get a league
+      description: "One league: name, member count, whether it is the caller's, the open season and the zone sizes."
+      operationId: getALeague
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: tier, in: path, required: true, schema: { type: string }, description: "League id (`tribunal`, `district`, `sessions`, `high`, `supreme`, `bench`) or index 0-5" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /leagues/{tier}/members:
+    get:
+      summary: List league members
+      description: "Everyone in the tier, zero-point members included, ranked by this season's points."
+      operationId: listLeagueMembers
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: tier, in: path, required: true, schema: { type: string }, description: "League id (`tribunal`, `district`, `sessions`, `high`, `supreme`, `bench`) or index 0-5" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/league:
+    get:
+      summary: Get my league standing
+      description: "The caller's league, season points, rank, the zone they are in right now (`promotion`, `demotion`, `safe`) and their season history summary."
+      operationId: getMyLeagueStanding
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/league/seasons/close-due:
+    post:
+      summary: Close due seasons (admin)
+      description: "Forces season maintenance: creates missing season rows and closes every finished season. This also happens automatically on the first league request after a season ends, so this endpoint is only a manual trigger (for example from a scheduler)."
+      operationId: closeDueSeasonsAdmin
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /leagues/seasons:
+    get:
+      summary: List finished seasons
+      description: "Leaderboard history: finished league seasons, newest first."
+      operationId: listFinishedSeasons
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /leagues/seasons/{id}/standings:
+    get:
+      summary: Get season standings
+      description: "The stored final standings of a finished season, with each user's zone, whether the move was applied and their new league."
+      operationId: getSeasonStandings
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Finished season id (UUID)" }
+        - { name: tier, in: query, required: false, schema: { type: string }, description: "Only one league" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/league/history:
+    get:
+      summary: Get my league history
+      description: "The caller's results in every finished season: league, points, rank, zone, whether it was applied and the league they moved to."
+      operationId: getMyLeagueHistory
+      tags: ["Leaderboards and leagues"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /battles/topics:
+    get:
+      summary: List battle topics
+      description: "The topics a battle can use (the Flutter battle topics)."
+      operationId: listBattleTopics
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /battles:
+    post:
+      summary: Create a battle
+      description: "Opens a one-on-one battle and waits for an opponent. The server picks the questions (5, no repeats) for the topic; they are never returned here."
+      operationId: createABattle
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                topic: { type: string, description: "`mixed`, `bns-bnss`, `constitution`, `contract`" }
+                visibility: { type: string, description: "`public` (default, listed for others) or `private` (joined with `inviteCode`)" }
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    get:
+      summary: List open battles
+      description: "Public battles waiting for an opponent, newest first. Never includes your own battles or private ones."
+      operationId: listOpenBattles
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: topic, in: query, required: false, schema: { type: string }, description: "Only this topic" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /battles/{id}/join:
+    post:
+      summary: Join a battle
+      description: "Takes the second seat and starts the battle for both players at the same moment."
+      operationId: joinABattle
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Battle id (UUID)" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inviteCode: { type: string, description: "The code the creator shared; 4-32 chars" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /battles/{id}/question:
+    get:
+      summary: Fetch the current battle question
+      description: "The question of the caller's current round and the seconds left, **without** the answer, explanation or references. Each player moves through the rounds on their own clock."
+      operationId: fetchTheCurrentBattleQuestion
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Battle id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /battles/{id}/answers:
+    post:
+      summary: Submit a battle answer
+      description: "Locks in the answer for the current round. The server decides correctness and the points, then returns the feedback for that one question (correct option, explanation). The opponent's answers are not visible."
+      operationId: submitABattleAnswer
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Battle id (UUID)" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                questionId: { type: string, description: "The current round's question" }
+                chosenIndex: { type: integer, description: "Zero-based option index" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /battles/{id}:
+    get:
+      summary: Get battle details
+      description: "Status, your progress and the opponent's public profile and progress. The opponent's score and correct count appear only after the battle is over. A non-participant sees only an open public battle, as a summary; everything else is 404."
+      operationId: getBattleDetails
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Battle id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /battles/{id}/complete:
+    post:
+      summary: Complete a battle
+      description: "Asks for the final result. Completion itself is automatic (see Submit a battle answer); this call settles anything overdue (for example an opponent who disappeared) and returns the result once the battle is over. Idempotent."
+      operationId: completeABattle
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Battle id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /battles/{id}/result:
+    get:
+      summary: Get battle result
+      description: "The finished battle: outcome, both scores and, per round, both players' answers with the correct option and explanation. Only after the battle is over. The example was captured with illustrative battle rewards (win 20 XP + 4 coins); they are not approved."
+      operationId: getBattleResult
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Battle id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /battles/{id}/cancel:
+    post:
+      summary: Cancel an open battle
+      description: "The creator withdraws a battle that is still waiting for an opponent."
+      operationId: cancelAnOpenBattle
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Battle id (UUID)" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/battles:
+    get:
+      summary: Get my battle history
+      description: "The caller's battles, newest first, with opponent, scores and `result` (`win`, `loss`, `draw`)."
+      operationId: getMyBattleHistory
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string }, description: "`open`, `active`, `completed`, `expired`, `cancelled`" }
+        - { name: page, in: query, required: false, schema: { type: integer }, description: "Page number, default 1" }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Items per page, default 20, max 100" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedSuccess' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+  /me/battle-stats:
+    get:
+      summary: Get my battle and arena statistics
+      description: "Wins, losses, draws, win percentage, total battle points, best score, correct answers, and the caller's league, current rank and season performance."
+      operationId: getMyBattleAndArenaStatistics
+      tags: ["Battles"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    supabaseAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase Auth access token (anonymous sessions accepted).
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Success:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, example: true }
+        data: {}
+    PaginatedSuccess:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, example: true }
+        data: { type: array, items: {} }
+        meta:
+          type: object
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+    Error:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, example: false }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: NOT_FOUND }
+            message: { type: string }
+            details: {}

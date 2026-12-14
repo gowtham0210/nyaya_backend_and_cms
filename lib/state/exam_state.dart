@@ -3,13 +3,63 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/exam.dart';
+import '../data/remote/exam_server.dart';
 import '../data/repositories/content_source.dart';
 import 'app_state.dart';
 import 'progress_state.dart';
+import 'server_sync.dart';
 
 /// Pure scoring, kept free of UI so it can be unit-tested and later swapped
 /// for server-side scoring.
 abstract final class ExamScoring {
+  /// Rank and percentile are an illustrative estimate (the backend defines no ranking rule for exams).
+  static ({double percentile, int rank}) estimate(MockExam exam, double score) {
+    final ratio = exam.maxMarks == 0 ? 0.0 : (score / exam.maxMarks).clamp(0.0, 1.0);
+    final percentile = (8 + ratio * 90).clamp(1.0, 99.0).roundToDouble();
+    return (percentile: percentile, rank: (exam.participants * (1 - percentile / 100)).round() + 1);
+  }
+
+  /// An attempt rebuilt from the backend's graded result. [examFor] finds the exam definition for rank estimates.
+  static MockAttempt fromServer(Map<String, dynamic> r, {MockExam? exam}) {
+    final review = [for (final x in (r['review'] as List? ?? const [])) (x as Map).cast<String, dynamic>()];
+    final answers = <String, int>{for (final x in review) if (x['chosenIndex'] is int) x['questionId'] as String: x['chosenIndex'] as int};
+    final marked = <String>{for (final x in review) if (x['markedForReview'] == true) x['questionId'] as String};
+    final sections = <String, SectionScore>{
+      for (final s in (r['sectionScores'] as List? ?? const []))
+        (s as Map)['name'] as String: SectionScore(
+          correct: (s['correct'] as num).toInt(),
+          wrong: (s['wrong'] as num).toInt(),
+          skipped: (s['skipped'] as num).toInt(),
+          score: (s['score'] as num).toDouble(),
+          max: (s['max'] as num).toDouble(),
+        )
+    };
+    final score = (r['score'] as num).toDouble();
+    final maxScore = (r['maxScore'] as num).toDouble();
+    final ratio = maxScore == 0 ? 0.0 : (score / maxScore).clamp(0.0, 1.0);
+    final percentile = (8 + ratio * 90).clamp(1.0, 99.0).roundToDouble();
+    final kind = ExamKind.values.firstWhere((k) => k.name == r['kind'], orElse: () => ExamKind.clat);
+    return MockAttempt(
+      id: r['attemptId'] as String,
+      examId: r['examId'] as String,
+      title: r['title'] as String? ?? '',
+      kind: kind,
+      finishedAt: DateTime.tryParse('${r['submittedAt']}')?.toLocal() ?? DateTime.now(),
+      answers: answers,
+      marked: marked,
+      secondsUsed: (r['timeTakenSeconds'] as num?)?.toInt() ?? 0,
+      correct: (r['correct'] as num).toInt(),
+      wrong: (r['wrong'] as num).toInt(),
+      skipped: (r['skipped'] as num).toInt(),
+      score: score,
+      maxScore: maxScore,
+      rank: exam == null ? 0 : (exam.participants * (1 - percentile / 100)).round() + 1,
+      percentile: percentile,
+      sectionScores: sections,
+      questionIds: [for (final x in review) x['questionId'] as String],
+    );
+  }
+
   static MockAttempt score({
     required MockExam exam,
     required AppContent content,
@@ -42,9 +92,8 @@ abstract final class ExamScoring {
       skipped += s;
       score += sc;
     }
-    final ratio = exam.maxMarks == 0 ? 0.0 : (score / exam.maxMarks).clamp(0.0, 1.0);
-    final percentile = (8 + ratio * 90).clamp(1.0, 99.0).roundToDouble();
-    final rank = (exam.participants * (1 - percentile / 100)).round() + 1;
+    final est = estimate(exam, score);
+    final percentile = est.percentile, rank = est.rank;
     return MockAttempt(
       id: id,
       examId: exam.id,
@@ -135,6 +184,10 @@ class ExamState {
 
 class ExamController extends Notifier<ExamState?> {
   Timer? _timer;
+  ExamServer _server = ExamServer();
+
+  /// Tests.
+  void useServer(ExamServer s) => _server = s;
 
   @override
   ExamState? build() {
@@ -144,6 +197,8 @@ class ExamController extends Notifier<ExamState?> {
 
   void start(MockExam exam) {
     _timer?.cancel();
+    _server = ExamServer();
+    unawaited(_server.start(exam.id)); // the backend keeps the clock and the answers; the local exam runs regardless
     final order = exam.questionIds;
     state = ExamState(exam: exam, order: order, visited: {order.first}, remaining: exam.durationMin * 60);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
@@ -173,6 +228,7 @@ class ExamController extends Notifier<ExamState?> {
     final s = state;
     if (s == null || s.submitted) return;
     state = s.copyWith(answers: {...s.answers, s.currentId: option});
+    unawaited(_server.mirror(s.currentId, chosen: option));
   }
 
   void clearAnswer() {
@@ -180,6 +236,7 @@ class ExamController extends Notifier<ExamState?> {
     if (s == null) return;
     final a = {...s.answers}..remove(s.currentId);
     state = s.copyWith(answers: a);
+    unawaited(_server.mirror(s.currentId, clear: true));
   }
 
   void toggleMark() {
@@ -188,6 +245,7 @@ class ExamController extends Notifier<ExamState?> {
     final m = {...s.marked};
     if (!m.remove(s.currentId)) m.add(s.currentId);
     state = s.copyWith(marked: m);
+    unawaited(_server.mirror(s.currentId, marked: m.contains(s.currentId)));
   }
 
   /// Scores the attempt, stores it in history and stops the timer.
@@ -195,7 +253,7 @@ class ExamController extends Notifier<ExamState?> {
     final s = state;
     if (s == null || s.submitted) return s?.attemptId;
     _timer?.cancel();
-    final id = 'att-${DateTime.now().millisecondsSinceEpoch}';
+    final id = _server.attemptId ?? 'att-${DateTime.now().millisecondsSinceEpoch}';
     final attempt = ExamScoring.score(
       exam: s.exam,
       content: ref.read(contentProvider),
@@ -205,14 +263,26 @@ class ExamController extends Notifier<ExamState?> {
       id: id,
     );
     ref.read(attemptsProvider.notifier).add(attempt);
+    final serverPays = ref.read(serverSyncProvider.notifier).serverRewards;
     ref.read(progressProvider.notifier).finishQuiz(
           correct: attempt.correct,
           total: attempt.correct + attempt.wrong + attempt.skipped,
           xp: attempt.correct * 5,
           minutes: (attempt.secondsUsed / 60).ceil(),
+          applyTotals: !serverPays,
         );
     state = s.copyWith(attemptId: id);
+    unawaited(_finishOnServer(id, s.exam, s.answers, s.marked, serverPays));
     return id;
+  }
+
+  /// The backend grades the attempt. Its score, section scores and review replace the provisional local grading
+  /// (the same attempt id), and its totals are read back when it pays rewards. Retrying is safe.
+  Future<void> _finishOnServer(String id, MockExam exam, Map<String, int> answers, Set<String> marked, bool serverPays) async {
+    final r = await _server.submit(answers, marked);
+    if (r == null || !ref.mounted) return;
+    ref.read(attemptsProvider.notifier).replace(ExamScoring.fromServer(r, exam: exam));
+    if (serverPays) await ref.read(serverSyncProvider.notifier).afterQuiz();
   }
 
   void clear() {

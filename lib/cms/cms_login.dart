@@ -5,10 +5,10 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_text.dart';
 import '../core/widgets/media.dart';
 import '../data/remote/cms_remote.dart';
-import '../data/remote/supabase_auth.dart';
+import '../data/remote/backend_auth.dart';
 import 'cms_widgets.dart';
 
-/// Admin sign-in for the CMS (Supabase email + password).
+/// Admin sign-in for the CMS (backend email + password). Whether the account may use the CMS is decided by the backend.
 class CmsLogin extends StatefulWidget {
   const CmsLogin({super.key, required this.onSignedIn});
   final VoidCallback onSignedIn;
@@ -32,12 +32,12 @@ class _CmsLoginState extends State<CmsLogin> {
       busy = true;
       error = null;
     });
-    final err = await SbAuth.instance.signIn(email.text, password.text);
+    final err = await BackendAuth.instance.signIn(email.text, password.text);
     if (err == null && !await const CmsRemote().isAdmin()) {
-      await SbAuth.instance.signOut();
-      if (mounted) setState(() => error = 'This account is not a CMS admin. Add it to the admins table (see supabase/schema.sql).');
+      await BackendAuth.instance.signOut();
+      if (mounted) setState(() => error = 'This account is not a CMS admin. Ask an administrator to give it the admin role.');
     } else if (err != null) {
-      if (mounted) setState(() => error = err);
+      if (mounted) setState(() => error = err.message);
     } else {
       widget.onSignedIn();
     }

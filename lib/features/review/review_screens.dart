@@ -52,7 +52,7 @@ class ReviewController extends Notifier<ReviewState> {
     final items = <ReviewItem>[];
     for (final m in open.take(max)) {
       final q = c.question(m.questionId);
-      if (q != null) items.add(ReviewItem(q, c.similarTo(q)));
+      if (q != null && q.hasAnswer) items.add(ReviewItem(q, c.similarTo(q)));
     }
     state = ReviewState(items: items);
   }

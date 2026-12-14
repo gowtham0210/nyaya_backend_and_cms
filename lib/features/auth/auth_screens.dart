@@ -17,6 +17,7 @@ import '../../core/widgets/media.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/scaffolds.dart';
 import '../../core/widgets/sym.dart';
+import '../../data/remote/backend_auth.dart';
 import '../../state/app_state.dart';
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -78,6 +79,19 @@ Widget _orDivider(BuildContext context) => Padding(
       ]),
     );
 
+/// After signing in, bring this device's profile in line with the account (new device, or edits made elsewhere).
+Future<void> _pullProfile(WidgetRef ref) async {
+  final r = await BackendAuth.instance.call('GET', '/me');
+  final d = r.data;
+  if (r.status != 200 || d is! Map) return;
+  String? s(String k) {
+    final v = d[k];
+    return v is String && v.trim().isNotEmpty ? v : null;
+  }
+
+  ref.read(userProvider.notifier).edit(name: s('name'), handle: s('handle'), city: s('city'), college: s('college'), bio: s('bio'), email: s('email'), phone: s('phone'));
+}
+
 void _completeSignIn(BuildContext context, WidgetRef ref) {
   ref.read(settingsProvider.notifier).update((s) => s.copyWith(signedIn: true, onboarded: true));
   context.go(R.home);
@@ -109,8 +123,22 @@ class _SignInState extends ConsumerState<SignInScreen> {
       pwErr = pw.text.length >= 6 ? null : 'Password must be at least 6 characters';
     });
     if (idErr != null || pwErr != null) return;
+    final email = id.text.trim();
+    if (!_emailRe.hasMatch(email)) {
+      setState(() => idErr = 'Sign in with your email address. Mobile number sign-in is not available yet.');
+      return;
+    }
     setState(() => busy = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    final err = await BackendAuth.instance.signIn(email, pw.text);
+    if (!mounted) return;
+    if (err != null) {
+      setState(() {
+        busy = false;
+        pwErr = err.message;
+      });
+      return;
+    }
+    await _pullProfile(ref);
     if (!mounted) return;
     _completeSignIn(context, ref);
   }
@@ -168,7 +196,7 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
   final name = TextEditingController();
   final id = TextEditingController();
   final pw = TextEditingController();
-  bool agree = true, hide = true;
+  bool agree = true, hide = true, busy = false;
   String? nameErr, idErr, pwErr;
 
   @override
@@ -179,18 +207,41 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     setState(() {
       nameErr = name.text.trim().length >= 2 ? null : 'Enter your name';
       idErr = _validIdentity(id.text) ? null : 'Enter a valid email or 10-digit mobile number';
-      pwErr = pw.text.length >= 6 ? null : 'Password must be at least 6 characters';
+      pwErr = pw.text.length >= 8 ? null : 'Password must be at least 8 characters';
     });
     if (nameErr != null || idErr != null || pwErr != null) return;
     if (!agree) {
       showToast(context, 'Please accept the Terms and Privacy Policy', icon: 'info');
       return;
     }
-    ref.read(userProvider.notifier).edit(name: name.text.trim(), handle: '@${name.text.trim().toLowerCase().replaceAll(' ', '.')}');
+    final handle = '@${name.text.trim().toLowerCase().replaceAll(' ', '.')}';
+    final email = id.text.trim();
+    if (_emailRe.hasMatch(email)) {
+      // A real account on the server. A guest account made earlier on this install is upgraded, so nothing is lost.
+      setState(() => busy = true);
+      final auth = BackendAuth.instance;
+      final err = auth.signedIn && auth.isAnonymous ? await auth.upgradeGuest(email, pw.text) : await auth.register(email, pw.text, name: name.text.trim());
+      if (!mounted) return;
+      setState(() {
+        busy = false;
+        if (err != null) {
+          if (err.code == 'EMAIL_ALREADY_REGISTERED') {
+            idErr = err.message;
+          } else {
+            pwErr = err.message;
+          }
+        }
+      });
+      if (err != null) return;
+      ref.read(userProvider.notifier).edit(name: name.text.trim(), handle: handle, email: email);
+      context.push(R.reminders);
+      return;
+    }
+    ref.read(userProvider.notifier).edit(name: name.text.trim(), handle: handle);
     if (_phoneRe.hasMatch(id.text.replaceAll(' ', ''))) {
       context.push(R.otp, extra: '+91 ${id.text.trim()}');
     } else {
@@ -223,7 +274,7 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
         AppField(
           controller: pw,
           label: 'Password',
-          hint: 'At least 6 characters',
+          hint: 'At least 8 characters',
           icon: 'lock',
           obscure: hide,
           error: pwErr,
@@ -247,7 +298,7 @@ class _SignUpState extends ConsumerState<SignUpScreen> {
           ),
         ),
         const SizedBox(height: 18),
-        AppButton('Create account', onPressed: _submit),
+        AppButton(busy ? 'Creating account…' : 'Create account', onPressed: busy ? null : _submit),
         const SizedBox(height: 6),
         Center(child: TextLink('I already have an account', onTap: () => context.pushReplacement(R.signIn))),
       ],
@@ -383,7 +434,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotState extends State<ForgotPasswordScreen> {
   final id = TextEditingController();
   String? err;
-  bool sent = false;
+  bool sent = false, busy = false;
 
   @override
   void dispose() {
@@ -400,8 +451,6 @@ class _ForgotState extends State<ForgotPasswordScreen> {
         subtitle: 'If an account exists for ${id.text.trim()}, a reset link is on its way. It works for 30 minutes.',
         owl: Img.owlCelebrate,
         children: [
-          AppButton('Set a new password', onPressed: () => context.push(R.resetDone)),
-          const SizedBox(height: 8),
           Center(child: TextLink('Back to sign in', onTap: () => context.popOrGo(R.signIn))),
           Center(child: TextLink('Use a different email', color: p.muted, onTap: () => setState(() => sent = false))),
         ],
@@ -414,27 +463,43 @@ class _ForgotState extends State<ForgotPasswordScreen> {
       children: [
         AppField(controller: id, label: 'Email or mobile number', hint: 'you@example.com', icon: 'mail', keyboard: TextInputType.emailAddress, error: err, onSubmitted: (_) => _send()),
         const SizedBox(height: 18),
-        AppButton('Send reset link', onPressed: _send),
+        AppButton(busy ? 'Sending…' : 'Send reset link', onPressed: busy ? null : _send),
         const SizedBox(height: 6),
         Center(child: TextLink('Back to sign in', onTap: () => context.pop())),
       ],
     );
   }
 
-  void _send() {
+  Future<void> _send() async {
     if (!_validIdentity(id.text)) {
       setState(() => err = 'Enter a valid email or 10-digit mobile number');
       return;
     }
+    if (!_emailRe.hasMatch(id.text.trim())) {
+      setState(() => err = 'Password reset works with your email address.');
+      return;
+    }
     setState(() {
       err = null;
-      sent = true;
+      busy = true;
+    });
+    final e = await BackendAuth.instance.forgotPassword(id.text);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (e != null) {
+        err = e.message;
+      } else {
+        sent = true;
+      }
     });
   }
 }
 
+/// Opened from the link in the reset e-mail: /reset-password?token=...
 class ResetPasswordScreen extends ConsumerStatefulWidget {
-  const ResetPasswordScreen({super.key});
+  const ResetPasswordScreen({super.key, this.token});
+  final String? token;
 
   @override
   ConsumerState<ResetPasswordScreen> createState() => _ResetState();
@@ -443,8 +508,29 @@ class ResetPasswordScreen extends ConsumerStatefulWidget {
 class _ResetState extends ConsumerState<ResetPasswordScreen> {
   final a = TextEditingController();
   final b = TextEditingController();
+
+  Future<void> _update() async {
+    final token = widget.token;
+    if (token == null || token.isEmpty) return setState(() => err = 'Open the link from your reset e-mail to choose a new password.');
+    if (a.text.length < 8) return setState(() => err = 'Password must be at least 8 characters');
+    if (a.text != b.text) return setState(() => err = 'Passwords do not match');
+    setState(() {
+      err = null;
+      busy = true;
+    });
+    final e = await BackendAuth.instance.resetPassword(token, a.text);
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (e != null) {
+        err = e.message;
+      } else {
+        done = true;
+      }
+    });
+  }
   String? err;
-  bool done = false;
+  bool done = false, busy = false;
 
   @override
   void dispose() {
@@ -465,21 +551,14 @@ class _ResetState extends ConsumerState<ResetPasswordScreen> {
     }
     return _AuthFrame(
       title: 'Set a new password',
-      subtitle: 'Use at least 6 characters.',
+      subtitle: 'Use at least 8 characters.',
       owl: Img.owlPoint,
       children: [
         AppField(controller: a, label: 'New password', icon: 'lock', obscure: true, hint: 'New password'),
         const SizedBox(height: 14),
         AppField(controller: b, label: 'Confirm password', icon: 'lock', obscure: true, hint: 'Repeat password', error: err),
         const SizedBox(height: 18),
-        AppButton('Update password', onPressed: () {
-          if (a.text.length < 6) return setState(() => err = 'Password must be at least 6 characters');
-          if (a.text != b.text) return setState(() => err = 'Passwords do not match');
-          setState(() {
-            err = null;
-            done = true;
-          });
-        }),
+        AppButton(busy ? 'Updating…' : 'Update password', onPressed: busy ? null : _update),
       ],
     );
   }

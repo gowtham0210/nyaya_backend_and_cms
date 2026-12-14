@@ -1,5 +1,8 @@
 class LeagueEntry {
-  const LeagueEntry({required this.rank, required this.name, required this.city, required this.xp, this.you = false});
+  const LeagueEntry({required this.rank, required this.name, required this.city, required this.xp, this.you = false, this.sample = false});
+
+  /// A labelled demo profile shown to fill an empty league. Never a real learner and never ranked.
+  final bool sample;
   final int rank;
   final String name;
   final String city;

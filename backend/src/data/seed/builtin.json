@@ -1,0 +1,962 @@
+{
+  "goals": [
+    {
+      "id": "clat",
+      "code": "CLAT",
+      "title": "CLAT / AILET",
+      "subtitle": "Law school entrance"
+    },
+    {
+      "id": "llb",
+      "code": "LLB",
+      "title": "LLB semesters",
+      "subtitle": "3-year or 5-year course"
+    },
+    {
+      "id": "aibe",
+      "code": "AIBE",
+      "title": "AIBE",
+      "subtitle": "Bar exam to practise"
+    },
+    {
+      "id": "jud",
+      "code": "JUD",
+      "title": "Judiciary exams",
+      "subtitle": "PCS-J, HJS, APO"
+    },
+    {
+      "id": "cs",
+      "code": "CS",
+      "title": "CS / CA law papers",
+      "subtitle": "Company law, contracts"
+    },
+    {
+      "id": "me",
+      "code": "ME",
+      "title": "Just curious",
+      "subtitle": "Know my rights"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "coi",
+      "code": "COI",
+      "title": "Constitution of India",
+      "subtitle": "Fundamental Rights, Directive Principles, remedies",
+      "examRelevance": [
+        "clat",
+        "llb",
+        "aibe",
+        "jud"
+      ],
+      "units": [
+        {
+          "id": "coi-u1",
+          "title": "The Preamble",
+          "chapter": "Part I"
+        },
+        {
+          "id": "coi-u2",
+          "title": "Fundamental Rights",
+          "chapter": "Part III"
+        },
+        {
+          "id": "coi-u3",
+          "title": "Directive Principles",
+          "chapter": "Part IV"
+        },
+        {
+          "id": "coi-u4",
+          "title": "Union and States",
+          "chapter": "Parts V and VI"
+        },
+        {
+          "id": "coi-u5",
+          "title": "Amendment and emergency",
+          "chapter": "Parts XVIII, XX"
+        }
+      ]
+    },
+    {
+      "id": "bns",
+      "code": "BNS",
+      "title": "Bharatiya Nyaya Sanhita",
+      "subtitle": "Replaced the IPC from 1 July 2024",
+      "examRelevance": [
+        "clat",
+        "llb",
+        "aibe",
+        "jud"
+      ],
+      "units": [
+        {
+          "id": "bns-u1",
+          "title": "Preliminary",
+          "chapter": "Ch. I"
+        },
+        {
+          "id": "bns-u2",
+          "title": "Of punishments",
+          "chapter": "Ch. II"
+        },
+        {
+          "id": "bns-u3",
+          "title": "General exceptions",
+          "chapter": "Ch. III"
+        },
+        {
+          "id": "bns-u4",
+          "title": "Abetment, conspiracy and attempt",
+          "chapter": "Ch. IV"
+        },
+        {
+          "id": "bns-u5",
+          "title": "Offences against woman and child",
+          "chapter": "Ch. V"
+        },
+        {
+          "id": "bns-u6",
+          "title": "Offences affecting the human body",
+          "chapter": "Ch. VI"
+        }
+      ]
+    },
+    {
+      "id": "bnss",
+      "code": "BNSS",
+      "title": "Bharatiya Nagarik Suraksha Sanhita",
+      "subtitle": "Criminal procedure; replaced the CrPC",
+      "examRelevance": [
+        "aibe",
+        "llb",
+        "jud"
+      ],
+      "units": [
+        {
+          "id": "bnss-u1",
+          "title": "Arrest and bail",
+          "chapter": "Ch. V, XXXV"
+        },
+        {
+          "id": "bnss-u2",
+          "title": "FIR and investigation",
+          "chapter": "Ch. XIII"
+        },
+        {
+          "id": "bnss-u3",
+          "title": "Trial procedure",
+          "chapter": "Ch. XVIII"
+        }
+      ]
+    },
+    {
+      "id": "bsa",
+      "code": "BSA",
+      "title": "Bharatiya Sakshya Adhiniyam",
+      "subtitle": "Law of evidence; replaced the Evidence Act",
+      "examRelevance": [
+        "aibe",
+        "llb",
+        "jud"
+      ],
+      "units": [
+        {
+          "id": "bsa-u1",
+          "title": "Relevancy of facts",
+          "chapter": "Ch. II"
+        },
+        {
+          "id": "bsa-u2",
+          "title": "Documentary and electronic evidence",
+          "chapter": "Ch. V"
+        }
+      ]
+    },
+    {
+      "id": "ica",
+      "code": "ICA",
+      "title": "Contract Act, 1872",
+      "subtitle": "Formation, performance, breach",
+      "examRelevance": [
+        "clat",
+        "llb",
+        "aibe",
+        "cs"
+      ],
+      "units": [
+        {
+          "id": "ica-u1",
+          "title": "Offer and acceptance",
+          "chapter": "Ch. I"
+        },
+        {
+          "id": "ica-u2",
+          "title": "Consent and capacity",
+          "chapter": "Ch. I"
+        },
+        {
+          "id": "ica-u3",
+          "title": "Performance and breach",
+          "chapter": "Ch. IV, VI"
+        }
+      ]
+    },
+    {
+      "id": "torts",
+      "code": "TRT",
+      "title": "Law of Torts",
+      "subtitle": "Negligence, nuisance, defamation",
+      "examRelevance": [
+        "clat",
+        "llb",
+        "aibe"
+      ],
+      "units": [
+        {
+          "id": "torts-u1",
+          "title": "Negligence",
+          "chapter": "Unit 1"
+        },
+        {
+          "id": "torts-u2",
+          "title": "Strict and absolute liability",
+          "chapter": "Unit 2"
+        },
+        {
+          "id": "torts-u3",
+          "title": "Defamation",
+          "chapter": "Unit 3"
+        }
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "id": "bns-body",
+      "subjectId": "bns",
+      "title": "Offences against the body",
+      "part": "BNS · Chapter VI",
+      "lessons": [
+        {
+          "id": "bns-body-1",
+          "chapterId": "bns-body",
+          "number": 1,
+          "title": "Hurt and private defence",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "bns-13",
+            "bns-8",
+            "bns-12",
+            "bns-9",
+            "bns-11"
+          ]
+        },
+        {
+          "id": "bns-body-2",
+          "chapterId": "bns-body",
+          "number": 2,
+          "title": "Theft, extortion and cheating",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "bns-5",
+            "bns-6",
+            "bns-7",
+            "bns-12",
+            "bns-13"
+          ]
+        },
+        {
+          "id": "bns-body-3",
+          "chapterId": "bns-body",
+          "number": 3,
+          "title": "Murder vs culpable homicide",
+          "minutes": 4,
+          "xp": 55,
+          "questionIds": [
+            "bns-1",
+            "bns-2",
+            "bns-10",
+            "bns-8",
+            "bns-3"
+          ]
+        },
+        {
+          "id": "bns-body-4",
+          "chapterId": "bns-body",
+          "number": 4,
+          "title": "Death by negligence",
+          "minutes": 3,
+          "xp": 20,
+          "questionIds": [
+            "bns-3",
+            "bns-4",
+            "bns-1",
+            "bns-2",
+            "bns-13"
+          ]
+        },
+        {
+          "id": "bns-body-5",
+          "chapterId": "bns-body",
+          "number": 5,
+          "title": "New offences in the BNS",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "bns-9",
+            "bns-10",
+            "bns-11",
+            "bns-12",
+            "bns-4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coi-basics",
+      "subjectId": "coi",
+      "title": "Constitution basics",
+      "part": "Constitution · Parts I-III",
+      "lessons": [
+        {
+          "id": "coi-basics-1",
+          "chapterId": "coi-basics",
+          "number": 1,
+          "title": "The Preamble",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "coi-1",
+            "coi-2",
+            "coi-12",
+            "coi-13",
+            "coi-9"
+          ]
+        },
+        {
+          "id": "coi-basics-2",
+          "chapterId": "coi-basics",
+          "number": 2,
+          "title": "Equality and freedoms",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "coi-2",
+            "coi-16",
+            "coi-12",
+            "coi-13",
+            "coi-10"
+          ]
+        },
+        {
+          "id": "coi-basics-3",
+          "chapterId": "coi-basics",
+          "number": 3,
+          "title": "Right to life and liberty",
+          "minutes": 5,
+          "xp": 20,
+          "questionIds": [
+            "coi-3",
+            "coi-11",
+            "coi-6",
+            "coi-7",
+            "coi-10"
+          ]
+        },
+        {
+          "id": "coi-basics-4",
+          "chapterId": "coi-basics",
+          "number": 4,
+          "title": "Writs and remedies",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "coi-5",
+            "coi-6",
+            "coi-4",
+            "coi-13",
+            "coi-15"
+          ]
+        },
+        {
+          "id": "coi-basics-5",
+          "chapterId": "coi-basics",
+          "number": 5,
+          "title": "Amendments and basic structure",
+          "minutes": 5,
+          "xp": 20,
+          "questionIds": [
+            "coi-4",
+            "coi-8",
+            "coi-1",
+            "coi-14",
+            "coi-9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bnss-arrest",
+      "subjectId": "bnss",
+      "title": "Arrest and bail",
+      "part": "BNSS · Chapters V, XXXV",
+      "lessons": [
+        {
+          "id": "bnss-arrest-1",
+          "chapterId": "bnss-arrest",
+          "number": 1,
+          "title": "Arrest basics",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "bnss-2",
+            "bnss-5",
+            "bnss-3",
+            "bnss-7",
+            "coi-6"
+          ]
+        },
+        {
+          "id": "bnss-arrest-2",
+          "chapterId": "bnss-arrest",
+          "number": 2,
+          "title": "Bail and anticipatory bail",
+          "minutes": 5,
+          "xp": 20,
+          "questionIds": [
+            "bnss-1",
+            "bnss-4",
+            "bnss-6",
+            "bnss-2",
+            "bnss-5"
+          ]
+        },
+        {
+          "id": "bnss-arrest-3",
+          "chapterId": "bnss-arrest",
+          "number": 3,
+          "title": "FIR and investigation",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "bnss-3",
+            "bnss-7",
+            "bnss-4",
+            "bnss-1",
+            "bnss-6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ica-formation",
+      "subjectId": "ica",
+      "title": "Formation of a contract",
+      "part": "Contract Act · Chapter I",
+      "lessons": [
+        {
+          "id": "ica-formation-1",
+          "chapterId": "ica-formation",
+          "number": 1,
+          "title": "Offer and acceptance",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "ica-2",
+            "ica-3",
+            "ica-1",
+            "ica-4",
+            "ica-5"
+          ]
+        },
+        {
+          "id": "ica-formation-2",
+          "chapterId": "ica-formation",
+          "number": 2,
+          "title": "Consent and capacity",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "ica-4",
+            "ica-6",
+            "ica-1",
+            "ica-5",
+            "ica-9"
+          ]
+        },
+        {
+          "id": "ica-formation-3",
+          "chapterId": "ica-formation",
+          "number": 3,
+          "title": "Breach and damages",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "ica-7",
+            "ica-8",
+            "ica-9",
+            "ica-3",
+            "ica-6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "torts-negligence",
+      "subjectId": "torts",
+      "title": "Negligence and liability",
+      "part": "Torts · Units 1-3",
+      "lessons": [
+        {
+          "id": "torts-1",
+          "chapterId": "torts-negligence",
+          "number": 1,
+          "title": "Duty of care",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "tort-1",
+            "tort-2",
+            "tort-3",
+            "tort-4",
+            "tort-5"
+          ]
+        },
+        {
+          "id": "torts-2",
+          "chapterId": "torts-negligence",
+          "number": 2,
+          "title": "Strict and absolute liability",
+          "minutes": 4,
+          "xp": 20,
+          "questionIds": [
+            "tort-2",
+            "tort-1",
+            "tort-5",
+            "tort-4",
+            "tort-3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bsa-evidence",
+      "subjectId": "bsa",
+      "title": "Evidence in the new law",
+      "part": "BSA · Chapters II, V",
+      "lessons": [
+        {
+          "id": "bsa-1",
+          "chapterId": "bsa-evidence",
+          "number": 1,
+          "title": "Relevant facts and confessions",
+          "minutes": 3,
+          "xp": 15,
+          "questionIds": [
+            "bsa-1",
+            "bsa-3",
+            "bsa-4",
+            "bsa-2"
+          ]
+        }
+      ]
+    }
+  ],
+  "rightsPacks": [
+    {
+      "id": "police",
+      "title": {
+        "en": "Police and arrest",
+        "hi": "पुलिस और गिरफ्तारी"
+      },
+      "subtitle": "8 questions · 4 min · for everyone",
+      "icon": "shield_person",
+      "items": [
+        {
+          "q": {
+            "en": "Do police have to tell me why I am being arrested?",
+            "hi": "क्या पुलिस को मुझे बताना ज़रूरी है कि मुझे क्यों गिरफ्तार किया जा रहा है?"
+          },
+          "a": {
+            "en": "Yes. You must be told the grounds for your arrest, and you have the right to consult a lawyer of your choice.",
+            "hi": "हाँ। आपको गिरफ्तारी के कारण बताए जाने चाहिए, और आपको अपनी पसंद के वकील से सलाह लेने का अधिकार है।"
+          },
+          "refs": [
+            "Constitution Art. 22(1)",
+            "BNSS Sec. 47"
+          ]
+        },
+        {
+          "q": {
+            "en": "How soon must I be taken before a magistrate?",
+            "hi": "मुझे कितनी जल्दी मजिस्ट्रेट के सामने पेश किया जाना चाहिए?"
+          },
+          "a": {
+            "en": "Within 24 hours, not counting travel time to the court. Police cannot keep you longer without a magistrate's order.",
+            "hi": "24 घंटे के भीतर, अदालत तक की यात्रा का समय छोड़कर। मजिस्ट्रेट के आदेश के बिना पुलिस आपको इससे अधिक समय तक नहीं रख सकती।"
+          },
+          "refs": [
+            "Constitution Art. 22(2)",
+            "BNSS Sec. 58"
+          ]
+        },
+        {
+          "q": {
+            "en": "Can a woman be arrested at night?",
+            "hi": "क्या किसी महिला को रात में गिरफ्तार किया जा सकता है?"
+          },
+          "a": {
+            "en": "Generally no. A woman should not be arrested between sunset and sunrise, except in exceptional cases, by a woman police officer with the prior permission of the magistrate.",
+            "hi": "आमतौर पर नहीं। सूर्यास्त और सूर्योदय के बीच किसी महिला को गिरफ्तार नहीं किया जाना चाहिए, केवल असाधारण परिस्थितियों में, महिला पुलिस अधिकारी द्वारा और मजिस्ट्रेट की पूर्व अनुमति से।"
+          },
+          "refs": [
+            "BNSS Sec. 43(5)"
+          ]
+        },
+        {
+          "q": {
+            "en": "Can police arrest me without a warrant?",
+            "hi": "क्या पुलिस बिना वारंट के मुझे गिरफ्तार कर सकती है?"
+          },
+          "a": {
+            "en": "In serious (cognizable) offences, yes, but the police must follow safeguards and record reasons. For lesser offences they usually issue a notice to appear first.",
+            "hi": "गंभीर (संज्ञेय) अपराधों में हाँ, लेकिन पुलिस को सुरक्षा उपायों का पालन करना और कारण दर्ज करना होगा। कम गंभीर अपराधों में वे आमतौर पर पहले उपस्थित होने का नोटिस देते हैं।"
+          },
+          "refs": [
+            "BNSS Sec. 35"
+          ]
+        },
+        {
+          "q": {
+            "en": "Must my family be told about my arrest?",
+            "hi": "क्या मेरे परिवार को मेरी गिरफ्तारी के बारे में बताया जाना चाहिए?"
+          },
+          "a": {
+            "en": "Yes. The police must inform a relative, friend or person you name, and record it.",
+            "hi": "हाँ। पुलिस को आपके किसी रिश्तेदार, मित्र या आपके बताए व्यक्ति को सूचित करना होगा और इसे दर्ज करना होगा।"
+          },
+          "refs": [
+            "BNSS Sec. 48",
+            "D.K. Basu (1997)"
+          ]
+        },
+        {
+          "q": {
+            "en": "Can I get free legal help?",
+            "hi": "क्या मुझे मुफ़्त कानूनी सहायता मिल सकती है?"
+          },
+          "a": {
+            "en": "Yes, if you cannot afford a lawyer. Ask the magistrate or the District Legal Services Authority for a legal aid lawyer.",
+            "hi": "हाँ, यदि आप वकील का खर्च नहीं उठा सकते। मजिस्ट्रेट या जिला विधिक सेवा प्राधिकरण से कानूनी सहायता वकील माँगें।"
+          },
+          "refs": [
+            "Constitution Art. 39A",
+            "LSA Act Sec. 12"
+          ]
+        },
+        {
+          "q": {
+            "en": "Can police search my phone?",
+            "hi": "क्या पुलिस मेरा फ़ोन खंगाल सकती है?"
+          },
+          "a": {
+            "en": "Police can seize a device in an investigation, but searches must follow the law. You have the right against self-incrimination under Article 20(3).",
+            "hi": "पुलिस जाँच में उपकरण जब्त कर सकती है, लेकिन तलाशी कानून के अनुसार होनी चाहिए। अनुच्छेद 20(3) के तहत आपको स्वयं के विरुद्ध गवाही न देने का अधिकार है।"
+          },
+          "refs": [
+            "Constitution Art. 20(3)",
+            "BNSS Sec. 185"
+          ]
+        },
+        {
+          "q": {
+            "en": "What should I do if police refuse to register my FIR?",
+            "hi": "यदि पुलिस मेरी FIR दर्ज करने से मना करे तो मैं क्या करूँ?"
+          },
+          "a": {
+            "en": "Send the information in writing to the Superintendent of Police. You can also approach the magistrate to direct registration.",
+            "hi": "सूचना लिखित रूप में पुलिस अधीक्षक को भेजें। आप FIR दर्ज करने का निर्देश देने के लिए मजिस्ट्रेट के पास भी जा सकते हैं।"
+          },
+          "refs": [
+            "BNSS Sec. 173(4)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tenant",
+      "title": {
+        "en": "Tenants and landlords",
+        "hi": "किरायेदार और मकान मालिक"
+      },
+      "subtitle": "5 questions · 3 min · for everyone",
+      "icon": "home_work",
+      "items": [
+        {
+          "q": {
+            "en": "Can my landlord evict me without notice?",
+            "hi": "क्या मकान मालिक बिना नोटिस के मुझे निकाल सकता है?"
+          },
+          "a": {
+            "en": "No. Eviction requires notice and a court order under the rent law of your State.",
+            "hi": "नहीं। बेदखली के लिए आपके राज्य के किराया कानून के तहत नोटिस और अदालत का आदेश ज़रूरी है।"
+          },
+          "refs": []
+        },
+        {
+          "q": {
+            "en": "Can the landlord cut off water or electricity?",
+            "hi": "क्या मकान मालिक पानी या बिजली काट सकता है?"
+          },
+          "a": {
+            "en": "No. Cutting essential services to force a tenant out is unlawful.",
+            "hi": "नहीं। किरायेदार को निकालने के लिए ज़रूरी सेवाएँ काटना गैरकानूनी है।"
+          },
+          "refs": []
+        },
+        {
+          "q": {
+            "en": "How much deposit can be taken?",
+            "hi": "कितनी सिक्योरिटी जमा ली जा सकती है?"
+          },
+          "a": {
+            "en": "It depends on the State law and the agreement; the Model Tenancy Act suggests up to two months' rent for residences.",
+            "hi": "यह राज्य के कानून और समझौते पर निर्भर है; मॉडल टेनेंसी एक्ट आवास के लिए अधिकतम दो माह के किराये का सुझाव देता है।"
+          },
+          "refs": []
+        }
+      ]
+    },
+    {
+      "id": "consumer",
+      "title": {
+        "en": "Consumer rights",
+        "hi": "उपभोक्ता अधिकार"
+      },
+      "subtitle": "6 questions · 3 min · for everyone",
+      "icon": "shopping_bag",
+      "items": [
+        {
+          "q": {
+            "en": "Where can I file a complaint against a seller?",
+            "hi": "मैं विक्रेता के विरुद्ध शिकायत कहाँ दर्ज कर सकता हूँ?"
+          },
+          "a": {
+            "en": "With the District Consumer Commission, including online through e-Daakhil.",
+            "hi": "जिला उपभोक्ता आयोग में, ई-दाखिल के माध्यम से ऑनलाइन भी।"
+          },
+          "refs": [
+            "CPA 2019 Sec. 35"
+          ]
+        },
+        {
+          "q": {
+            "en": "Do I need a lawyer for a consumer case?",
+            "hi": "क्या उपभोक्ता मामले के लिए वकील ज़रूरी है?"
+          },
+          "a": {
+            "en": "No. You may represent yourself.",
+            "hi": "नहीं। आप स्वयं अपना पक्ष रख सकते हैं।"
+          },
+          "refs": []
+        }
+      ]
+    }
+  ],
+  "caseStories": [
+    {
+      "id": "cs-1",
+      "year": 1973,
+      "cards": 6,
+      "title": "The case that saved the Constitution's core",
+      "author": "Kesavananda Bharati",
+      "colorIndex": 0,
+      "judgmentId": "kesavananda"
+    },
+    {
+      "id": "cs-2",
+      "year": 1997,
+      "cards": 5,
+      "title": "How workplaces got harassment rules",
+      "author": "Vishaka",
+      "colorIndex": 1,
+      "judgmentId": "vishaka"
+    },
+    {
+      "id": "cs-3",
+      "year": 2018,
+      "cards": 5,
+      "title": "The Section 377 judgment, explained",
+      "author": "Navtej Johar",
+      "colorIndex": 2,
+      "judgmentId": "navtej"
+    },
+    {
+      "id": "cs-4",
+      "year": 1978,
+      "cards": 4,
+      "title": "When a passport changed Article 21",
+      "author": "Maneka Gandhi",
+      "colorIndex": 0,
+      "judgmentId": "maneka"
+    },
+    {
+      "id": "cs-5",
+      "year": 1997,
+      "cards": 4,
+      "title": "The arrest rules police must follow",
+      "author": "D.K. Basu",
+      "colorIndex": 1,
+      "judgmentId": "dkbasu"
+    }
+  ],
+  "passages": [
+    {
+      "id": "p-eng-1",
+      "title": "Reading: Open courts",
+      "section": "English Language",
+      "text": "The principle of open justice requires that courts conduct their business in public. It is not a mere formality. Public scrutiny of hearings acts as a check on the exercise of judicial power, and it helps people to understand why a decision was made. When a judgment is delivered in a closed room, the losing party may suspect bias even if none exists.\n\nYet openness has limits. Courts may sit in camera to protect the identity of a child, to safeguard national security, or to shield a victim of sexual violence from further trauma. These exceptions are narrow, and a court that invokes them must give reasons. In recent years live streaming of hearings has widened access, but it has also raised concerns: a casual remark by a judge, taken out of context, can travel across the country in minutes.",
+      "source": "Practice passage (original)"
+    },
+    {
+      "id": "p-eng-2",
+      "title": "Reading: Legal aid",
+      "section": "English Language",
+      "text": "Legal aid is often described as charity, but a better description is that it is a condition of justice. A person who cannot afford a lawyer cannot meaningfully claim rights that exist only on paper. The Constitution directs the State to ensure that the legal system promotes justice on the basis of equal opportunity, and to provide free legal aid so that no citizen is denied justice because of economic or other disabilities.\n\nIn practice, the quality of aid depends on the lawyer. Panel lawyers are paid modest fees and may handle dozens of matters at once. Reformers argue that legal aid should be organised as a public defender service, with salaried lawyers who build experience and are accountable for outcomes.",
+      "source": "Practice passage (original)"
+    },
+    {
+      "id": "p-ca-1",
+      "title": "Current affairs: New criminal laws",
+      "section": "Current Affairs & GK",
+      "text": "Three new criminal laws came into force on 1 July 2024: the Bharatiya Nyaya Sanhita, the Bharatiya Nagarik Suraksha Sanhita and the Bharatiya Sakshya Adhiniyam. They replace the Indian Penal Code, 1860, the Code of Criminal Procedure, 1973 and the Indian Evidence Act, 1872. Among the changes are the recognition of community service as a punishment, a new offence of organised crime, mandatory forensic visits to crime scenes for serious offences, and electronic filing of FIRs and summons.",
+      "source": "Practice passage (original)"
+    },
+    {
+      "id": "p-leg-1",
+      "title": "Legal reasoning: Offer and acceptance",
+      "section": "Legal Reasoning",
+      "text": "Principle: A contract is formed when a proposal is accepted. A proposal is made when one person signifies to another his willingness to do or abstain from doing something, with a view to obtaining the other's assent. An acceptance must be absolute and unqualified. A person who adds new terms in reply is making a counter-offer, which rejects the original offer.",
+      "source": "Practice passage (original)"
+    },
+    {
+      "id": "p-leg-2",
+      "title": "Legal reasoning: Negligence",
+      "section": "Legal Reasoning",
+      "text": "Principle: A person is liable in negligence if (a) he owes a duty of care to another, (b) he breaches that duty by failing to take reasonable care, and (c) the other suffers damage that is caused by the breach and is not too remote. A duty of care is owed to those who are reasonably foreseeable as likely to be affected by one's act.",
+      "source": "Practice passage (original)"
+    },
+    {
+      "id": "p-leg-3",
+      "title": "Legal reasoning: Defamation",
+      "section": "Legal Reasoning",
+      "text": "Principle: Defamation is the publication of a false statement that lowers a person's reputation in the estimation of right-thinking members of society. Truth published for the public good is a defence. Publication means communication to at least one person other than the person defamed.",
+      "source": "Practice passage (original)"
+    },
+    {
+      "id": "p-log-1",
+      "title": "Logical reasoning: Arrangement",
+      "section": "Logical Reasoning",
+      "text": "Five advocates, Asha, Bilal, Charu, Dev and Esha, argue five different matters on five consecutive days, Monday to Friday, each on one day. Asha argues before Charu. Dev argues on Wednesday. Bilal argues the day after Esha. Charu does not argue on Friday.",
+      "source": "Practice passage (original)"
+    }
+  ],
+  "achievements": [
+    {
+      "id": "a1",
+      "title": "Week warrior",
+      "hint": "7-day streak",
+      "icon": "local_fire_department",
+      "target": 7,
+      "asset": "assets/app/streak-flame-256.png"
+    },
+    {
+      "id": "a2",
+      "title": "First victory",
+      "hint": "Win a battle",
+      "icon": "gavel",
+      "target": 1,
+      "asset": "assets/app/battle-256.png"
+    },
+    {
+      "id": "a3",
+      "title": "Mistake fixer",
+      "hint": "Fix 10 mistakes",
+      "icon": "build",
+      "target": 10,
+      "asset": "assets/app/review-mistakes-256.png"
+    },
+    {
+      "id": "a4",
+      "title": "Judgment reader",
+      "hint": "Read 5 judgments",
+      "icon": "article",
+      "target": 5,
+      "asset": "assets/app/judgment-256.png"
+    },
+    {
+      "id": "a5",
+      "title": "New law ready",
+      "hint": "50 IPC to BNS drills",
+      "icon": "swap_horiz",
+      "target": 50,
+      "asset": "assets/app/old-new-law-256.png"
+    },
+    {
+      "id": "a6",
+      "title": "Treasure hunter",
+      "hint": "Open 10 chests",
+      "icon": "redeem",
+      "target": 10,
+      "asset": "assets/app/reward-chest-256.png"
+    },
+    {
+      "id": "a7",
+      "title": "Mock master",
+      "hint": "2 of 5 full mocks",
+      "icon": "assignment",
+      "target": 5,
+      "asset": "assets/app/mock-test-256.png"
+    },
+    {
+      "id": "a8",
+      "title": "Coin collector",
+      "hint": "340 of 1,000 coins",
+      "icon": "toll",
+      "target": 1000,
+      "asset": "assets/app/coin-256.png"
+    },
+    {
+      "id": "a9",
+      "title": "Month of law",
+      "hint": "12 of 30 days",
+      "icon": "calendar_month",
+      "target": 30,
+      "asset": "assets/app/streak-flame-grey-256.png"
+    }
+  ],
+  "maxims": [
+    {
+      "latin": "Audi alteram partem",
+      "quote": "\"Hear the other side.\" No one should be judged without a fair chance to answer.",
+      "meaning": "A core rule of natural justice."
+    },
+    {
+      "latin": "Nemo judex in causa sua",
+      "quote": "\"No one should be a judge in their own cause.\"",
+      "meaning": "Rule against bias."
+    },
+    {
+      "latin": "Actus non facit reum nisi mens sit rea",
+      "quote": "\"An act is not guilty unless the mind is guilty.\"",
+      "meaning": "Criminal liability needs a guilty mind."
+    },
+    {
+      "latin": "Ubi jus ibi remedium",
+      "quote": "\"Where there is a right, there is a remedy.\"",
+      "meaning": "The base of tort law."
+    }
+  ]
+}

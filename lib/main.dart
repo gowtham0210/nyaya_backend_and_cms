@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'data/remote/learner_sync.dart';
-import 'data/remote/supabase_auth.dart';
+import 'data/remote/backend_auth.dart';
 import 'data/repositories/cms_content_source.dart';
 import 'data/repositories/content_source.dart';
 import 'state/app_state.dart';
@@ -14,7 +14,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final prefs = await SharedPreferences.getInstance();
-  SbAuth.instance.init(prefs);
+  await BackendAuth.instance.init(prefs: prefs);
 
   // Built-in content, overlaid with whatever the CMS has published.
   final content = await CmsContentSource(const MockContentSource(), prefs).load();

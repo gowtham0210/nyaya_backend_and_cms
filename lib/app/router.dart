@@ -40,7 +40,7 @@ GoRouter createRouter({String initialLocation = R.splash}) {
       _r(R.signUp, (_, s) => SignUpScreen(mode: s.extra as String?)),
       _r(R.otp, (_, s) => OtpScreen(phone: (s.extra as String?) ?? '+91 98765 43210')),
       _r(R.forgot, (_, _) => const ForgotPasswordScreen()),
-      _r(R.resetDone, (_, _) => const ResetPasswordScreen()),
+      _r(R.resetDone, (_, s) => ResetPasswordScreen(token: s.uri.queryParameters['token'])),
 
       StatefulShellRoute(
         builder: (_, _, shell) => AppShell(shell: shell),

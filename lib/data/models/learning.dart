@@ -64,6 +64,10 @@ class Question {
   final int difficulty;
   final int chosenPct;
   final String? memoryTrick;
+
+  /// False for a question whose answer this device does not hold: the public content document carries no answers,
+  /// so such a question is scored by the backend (see QuizServer).
+  bool get hasAnswer => answer >= 0 && answer < options.length;
 }
 
 /// Reading passage shared by several questions (CLAT-style).

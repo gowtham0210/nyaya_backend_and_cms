@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/exam.dart';
 import 'app_state.dart';
+import 'server_sync.dart';
 
 class MistakeEntry {
   const MistakeEntry({required this.questionId, required this.status, required this.when});
@@ -124,6 +125,7 @@ class ProgressNotifier extends Notifier<Progress> {
     String? lessonId,
     bool daily = false,
     int minutes = 3,
+    bool applyTotals = true,
   }) {
     final p = state;
     state = p.copyWith(
@@ -137,6 +139,8 @@ class ProgressNotifier extends Notifier<Progress> {
       firstWin: true,
       setsUsed: p.setsUsed + 1,
     );
+    // When the backend pays the rewards, XP, coins and streak come back from it instead (ServerSync.afterQuiz).
+    if (!applyTotals) return xp;
     final u = ref.read(userProvider);
     // The streak grows once a day, on the first completed quiz.
     final newStreak = p.activeToday ? u.streak : u.streak + 1;
@@ -207,6 +211,7 @@ class LibraryNotifier extends Notifier<LibraryState> {
     if (nowSaved) s.add(key);
     state = LibraryState(saved: s, read: state.read);
     ref.read(prefsProvider).setStringList(_kSaved, s.toList());
+    ref.read(serverSyncProvider.notifier).pushSaved(key, nowSaved);
     return nowSaved;
   }
 
@@ -215,19 +220,39 @@ class LibraryNotifier extends Notifier<LibraryState> {
     final r = {...state.read, key};
     state = LibraryState(saved: state.saved, read: r);
     ref.read(prefsProvider).setStringList(_kRead, r.toList());
+    ref.read(serverSyncProvider.notifier).pushRead(key, true);
   }
 
   void toggleRead(String key) {
     final r = {...state.read};
-    if (!r.remove(key)) r.add(key);
+    final nowRead = !r.remove(key);
+    if (nowRead) r.add(key);
     state = LibraryState(saved: state.saved, read: r);
     ref.read(prefsProvider).setStringList(_kRead, r.toList());
+    ref.read(serverSyncProvider.notifier).pushRead(key, nowRead);
   }
 
   void markAllRead(Iterable<String> keys) {
     final r = {...state.read, ...keys};
     state = LibraryState(saved: state.saved, read: r);
     ref.read(prefsProvider).setStringList(_kRead, r.toList());
+    ref.read(serverSyncProvider.notifier).pushReadAll(keys);
+  }
+
+  /// The backend's lists replace what is shown (after sign-in or on a new device).
+  void replaceFromServer({required Set<String> saved, required Set<String> read}) {
+    state = LibraryState(saved: saved, read: read);
+    final p = ref.read(prefsProvider);
+    p.setStringList(_kSaved, saved.toList());
+    p.setStringList(_kRead, read.toList());
+  }
+
+  /// Another account signed in: forget the previous one's saved and read items.
+  Future<void> clearLocal() async {
+    final p = ref.read(prefsProvider);
+    await p.remove(_kSaved);
+    await p.remove(_kRead);
+    state = const LibraryState();
   }
 }
 
@@ -254,6 +279,17 @@ class AttemptsNotifier extends Notifier<List<MockAttempt>> {
       if (a.id == id) return a;
     }
     return null;
+  }
+
+  /// Swaps in the backend's graded copy of an attempt (same id).
+  void replace(MockAttempt a) => state = [for (final x in state) x.id == a.id ? a : x];
+
+  /// The learner's real history from the backend replaces the app's sample attempts. Attempts made offline on this
+  /// device (ids starting `att-`) are kept until the backend has them.
+  void mergeServer(List<MockAttempt> server, {required Set<String> sampleIds}) {
+    final ids = {for (final a in server) a.id};
+    state = [...server, for (final a in state) if (!ids.contains(a.id) && !sampleIds.contains(a.id) && a.id.startsWith('att-')) a]
+      ..sort((x, y) => y.finishedAt.compareTo(x.finishedAt));
   }
 
   void clear() => state = [];

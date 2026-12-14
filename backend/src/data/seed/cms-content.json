@@ -1,0 +1,3835 @@
+{
+  "questions": [
+    {
+      "id": "bns-1",
+      "subjectId": "bns",
+      "topic": "Murder vs culpable homicide",
+      "stem": "A hits B on the head with a lathi, intending to cause an injury that is likely to cause death. B dies. What has A most likely committed?",
+      "options": [
+        "Murder",
+        "Culpable homicide not amounting to murder",
+        "Causing death by negligence",
+        "Attempt to murder"
+      ],
+      "answer": 1,
+      "explanation": "Murder needs an intended injury that is sufficient in the ordinary course of nature to cause death. Here the injury was only likely to cause death, so it is culpable homicide not amounting to murder.",
+      "refs": [
+        "BNS Sec. 100",
+        "BNS Sec. 101",
+        "Reg. v. Govinda (1876)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 64,
+      "memoryTrick": "likely → less serious (culpable homicide). Sufficient → most serious (murder)."
+    },
+    {
+      "id": "bns-2",
+      "subjectId": "bns",
+      "topic": "Grave and sudden provocation",
+      "stem": "A is insulted by B at a tea stall. A goes home, comes back two hours later and kills B. Can A rely on the grave and sudden provocation exception?",
+      "options": [
+        "Yes, because he was provoked",
+        "No, he had time to cool down",
+        "Yes, if the insult was grave enough",
+        "Only if B started a fight"
+      ],
+      "answer": 1,
+      "explanation": "The exception needs provocation that is both grave and sudden and makes the person lose self-control. A two-hour gap gives time to cool down, so it does not apply. K.M. Nanavati (1961) is the classic example.",
+      "refs": [
+        "BNS Sec. 101 Exc. 1",
+        "K.M. Nanavati (1961)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 71,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-3",
+      "subjectId": "bns",
+      "topic": "Death by negligence",
+      "stem": "A registered medical practitioner causes a patient's death by a rash or negligent act during a procedure (not amounting to culpable homicide). What is the maximum imprisonment under BNS Sec. 106(1)?",
+      "options": [
+        "1 year",
+        "2 years",
+        "5 years",
+        "7 years"
+      ],
+      "answer": 1,
+      "explanation": "Sec. 106(1) provides up to five years and fine for death by negligence, but a registered medical practitioner performing a medical procedure faces up to two years and fine.",
+      "refs": [
+        "BNS Sec. 106(1)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 48,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-4",
+      "subjectId": "bns",
+      "topic": "Rash driving and hit-and-run",
+      "stem": "A driver rashly hits a pedestrian who dies, and drives away without reporting to a police officer or Magistrate. What does BNS Sec. 106(2) provide?",
+      "options": [
+        "Up to 2 years",
+        "Up to 5 years",
+        "Up to 10 years and fine",
+        "Death"
+      ],
+      "answer": 2,
+      "explanation": "Escaping after causing death by rash or negligent driving, and failing to report, attracts imprisonment up to ten years and fine under Sec. 106(2).",
+      "refs": [
+        "BNS Sec. 106(2)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 52,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-5",
+      "subjectId": "bns",
+      "topic": "Theft",
+      "stem": "Which is essential for the offence of theft under BNS Sec. 303?",
+      "options": [
+        "The property is immovable",
+        "Dishonest taking of movable property without consent",
+        "Use of force on the owner",
+        "Value above ₹5,000"
+      ],
+      "answer": 1,
+      "explanation": "Theft needs dishonest intention, movable property, taking it out of someone's possession, and no consent. Force would make it robbery; value does not matter.",
+      "refs": [
+        "BNS Sec. 303"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 77,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-6",
+      "subjectId": "bns",
+      "topic": "Extortion",
+      "stem": "A threatens to injure B's child unless B hands over ₹10,000, and B pays. What offence has A committed?",
+      "options": [
+        "Theft",
+        "Extortion",
+        "Cheating",
+        "Criminal breach of trust"
+      ],
+      "answer": 1,
+      "explanation": "Putting a person in fear of injury and dishonestly inducing them to deliver property is extortion.",
+      "refs": [
+        "BNS Sec. 308"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 69,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-7",
+      "subjectId": "bns",
+      "topic": "Cheating",
+      "stem": "A pretends to be a bank officer, gets B's OTP and transfers money out of B's account. Which offence fits best?",
+      "options": [
+        "Theft",
+        "Cheating",
+        "Extortion",
+        "Mischief"
+      ],
+      "answer": 1,
+      "explanation": "A deceived B by impersonation and dishonestly induced B to part with property or consent to its transfer. That is cheating.",
+      "refs": [
+        "BNS Sec. 318"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 58,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-8",
+      "subjectId": "bns",
+      "topic": "Private defence",
+      "stem": "When does the right of private defence of the body extend to voluntarily causing death?",
+      "options": [
+        "Against any trespass",
+        "When an assault reasonably causes apprehension of death or grievous hurt",
+        "Whenever the other person is armed",
+        "Only against a public servant"
+      ],
+      "answer": 1,
+      "explanation": "The right extends to causing death only against the listed grave assaults, such as an assault reasonably causing apprehension of death or grievous hurt.",
+      "refs": [
+        "BNS Sec. 38"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 61,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-9",
+      "subjectId": "bns",
+      "topic": "New offences",
+      "stem": "Which BNS section replaced the old sedition provision (IPC Sec. 124A) with an offence of endangering the sovereignty, unity and integrity of India?",
+      "options": [
+        "Sec. 150",
+        "Sec. 152",
+        "Sec. 153",
+        "Sec. 197"
+      ],
+      "answer": 1,
+      "explanation": "BNS drops the word \"sedition\" and punishes acts endangering the sovereignty, unity and integrity of India under Sec. 152.",
+      "refs": [
+        "BNS Sec. 152"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 44,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-10",
+      "subjectId": "bns",
+      "topic": "Murder by a group",
+      "stem": "Murder by a group of five or more persons acting together on grounds such as race, caste or community is punishable under which provision?",
+      "options": [
+        "BNS Sec. 103(1)",
+        "BNS Sec. 103(2)",
+        "BNS Sec. 105",
+        "BNS Sec. 111"
+      ],
+      "answer": 1,
+      "explanation": "Sec. 103(2) makes group murder on such grounds punishable with death or imprisonment for life, and fine.",
+      "refs": [
+        "BNS Sec. 103(2)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 50,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-11",
+      "subjectId": "bns",
+      "topic": "Organised crime",
+      "stem": "Which BNS section newly defines and punishes \"organised crime\"?",
+      "options": [
+        "Sec. 109",
+        "Sec. 111",
+        "Sec. 113",
+        "Sec. 117"
+      ],
+      "answer": 1,
+      "explanation": "Sec. 111 introduces organised crime (continuing unlawful activity by a syndicate). Sec. 113 is terrorist acts.",
+      "refs": [
+        "BNS Sec. 111",
+        "BNS Sec. 113"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 46,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-12",
+      "subjectId": "bns",
+      "topic": "Punishments",
+      "stem": "Which new punishment did the BNS introduce for certain petty offences?",
+      "options": [
+        "Community service",
+        "Corporal punishment",
+        "Transportation",
+        "Public apology only"
+      ],
+      "answer": 0,
+      "explanation": "BNS recognises community service as a punishment for specified petty offences, along with the older forms of punishment.",
+      "refs": [
+        "BNS Sec. 4"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 72,
+      "memoryTrick": null
+    },
+    {
+      "id": "bns-13",
+      "subjectId": "bns",
+      "topic": "Hurt and grievous hurt",
+      "stem": "Which of these is \"grievous hurt\" as defined in the BNS?",
+      "options": [
+        "A slap leaving a red mark",
+        "Emasculation",
+        "A minor bruise",
+        "A verbal threat"
+      ],
+      "answer": 1,
+      "explanation": "The statutory list of grievous hurt begins with emasculation and includes loss of sight or hearing, fracture or dislocation of a bone or tooth, and hurt that leaves the victim in severe bodily pain for twenty days.",
+      "refs": [
+        "BNS Sec. 116"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 66,
+      "memoryTrick": null
+    },
+    {
+      "id": "bnss-1",
+      "subjectId": "bnss",
+      "topic": "Bail",
+      "stem": "Under the BNSS, which section deals with anticipatory bail?",
+      "options": [
+        "Section 480",
+        "Section 482",
+        "Section 483",
+        "Section 187"
+      ],
+      "answer": 1,
+      "explanation": "Sec. 482 BNSS (old CrPC Sec. 438) lets a person who fears arrest for a non-bailable offence apply to the High Court or Court of Session for directions to be released on bail.",
+      "refs": [
+        "BNSS Sec. 482"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 68,
+      "memoryTrick": null
+    },
+    {
+      "id": "bnss-2",
+      "subjectId": "bnss",
+      "topic": "Arrest",
+      "stem": "Within what time must an arrested person be produced before a Magistrate, not counting travel time?",
+      "options": [
+        "12 hours",
+        "24 hours",
+        "48 hours",
+        "72 hours"
+      ],
+      "answer": 1,
+      "explanation": "A person arrested without a warrant must be produced before the nearest Magistrate within 24 hours, excluding the journey.",
+      "refs": [
+        "BNSS Sec. 58",
+        "Constitution Art. 22(2)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 83,
+      "memoryTrick": null
+    },
+    {
+      "id": "bnss-3",
+      "subjectId": "bnss",
+      "topic": "FIR",
+      "stem": "An FIR registered at any police station irrespective of where the offence occurred, and then transferred, is called:",
+      "options": [
+        "Cross FIR",
+        "Zero FIR",
+        "Blind FIR",
+        "Supplementary FIR"
+      ],
+      "answer": 1,
+      "explanation": "A Zero FIR can be registered at any police station and is then forwarded to the one with jurisdiction.",
+      "refs": [
+        "BNSS Sec. 173"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 74,
+      "memoryTrick": null
+    },
+    {
+      "id": "bnss-4",
+      "subjectId": "bnss",
+      "topic": "Default bail",
+      "stem": "For an offence punishable with death, life imprisonment or at least ten years, the accused gets default bail if the investigation is not completed within:",
+      "options": [
+        "30 days",
+        "60 days",
+        "90 days",
+        "180 days"
+      ],
+      "answer": 2,
+      "explanation": "The outer limit for such offences is 90 days; for other offences it is 60 days. After that, the accused is entitled to default bail.",
+      "refs": [
+        "BNSS Sec. 187"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 57,
+      "memoryTrick": null
+    },
+    {
+      "id": "bnss-5",
+      "subjectId": "bnss",
+      "topic": "Arrest of women",
+      "stem": "Can a woman generally be arrested between sunset and sunrise?",
+      "options": [
+        "Yes, always",
+        "Generally no; only in exceptional cases with prior written permission of a Magistrate",
+        "Yes, if she is accused of a bailable offence",
+        "Only by a male police officer"
+      ],
+      "answer": 1,
+      "explanation": "As a rule a woman is not arrested after sunset and before sunrise. In exceptional circumstances a woman police officer must obtain the prior written permission of the Judicial Magistrate of the first class.",
+      "refs": [
+        "BNSS Sec. 43(5)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 55,
+      "memoryTrick": null
+    },
+    {
+      "id": "bnss-6",
+      "subjectId": "bnss",
+      "topic": "Undertrial detention",
+      "stem": "A first-time offender (never convicted before) is entitled to be released on bail after detention for up to what part of the maximum sentence?",
+      "options": [
+        "One-fourth",
+        "One-third",
+        "One-half",
+        "Two-thirds"
+      ],
+      "answer": 1,
+      "explanation": "A first-time offender may be released after serving up to one-third of the maximum imprisonment for the offence; others after one-half.",
+      "refs": [
+        "BNSS Sec. 479"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 3,
+      "chosenPct": 41,
+      "memoryTrick": null
+    },
+    {
+      "id": "bnss-7",
+      "subjectId": "bnss",
+      "topic": "Forensics",
+      "stem": "The BNSS makes forensic examination of the crime scene mandatory for offences punishable with at least:",
+      "options": [
+        "3 years",
+        "5 years",
+        "7 years",
+        "10 years"
+      ],
+      "answer": 2,
+      "explanation": "For offences punishable with imprisonment of seven years or more, a forensic expert must visit the crime scene to collect evidence.",
+      "refs": [
+        "BNSS Sec. 176"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 49,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-1",
+      "subjectId": "coi",
+      "topic": "Preamble",
+      "stem": "Which words were added to the Preamble by the 42nd Amendment, 1976?",
+      "options": [
+        "Sovereign, Democratic",
+        "Socialist, Secular, Integrity",
+        "Liberty, Equality",
+        "Justice, Fraternity"
+      ],
+      "answer": 1,
+      "explanation": "The 42nd Amendment inserted \"Socialist\", \"Secular\" and \"Integrity\" into the Preamble.",
+      "refs": [
+        "Preamble",
+        "42nd Amendment"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 63,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-2",
+      "subjectId": "coi",
+      "topic": "Equality",
+      "stem": "Which Article guarantees equality before the law and equal protection of the laws?",
+      "options": [
+        "Article 14",
+        "Article 15",
+        "Article 16",
+        "Article 19"
+      ],
+      "answer": 0,
+      "explanation": "Article 14 applies to all persons. Articles 15 and 16 deal with discrimination and public employment.",
+      "refs": [
+        "Constitution Art. 14"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 88,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-3",
+      "subjectId": "coi",
+      "topic": "Right to privacy",
+      "stem": "Which decision held that the right to privacy is a fundamental right?",
+      "options": [
+        "Kharak Singh v. State of U.P.",
+        "M.P. Sharma v. Satish Chandra",
+        "K.S. Puttaswamy v. Union of India",
+        "Maneka Gandhi v. Union of India"
+      ],
+      "answer": 2,
+      "explanation": "A nine-judge Bench in Puttaswamy (2017) overruled M.P. Sharma and Kharak Singh to the extent they denied the right and held that privacy is part of Article 21 and Part III.",
+      "refs": [
+        "Constitution Art. 21",
+        "Puttaswamy (2017)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 79,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-4",
+      "subjectId": "coi",
+      "topic": "Basic structure",
+      "stem": "The doctrine of the \"basic structure\" of the Constitution was laid down in:",
+      "options": [
+        "Golaknath (1967)",
+        "Kesavananda Bharati (1973)",
+        "Minerva Mills (1980)",
+        "S.R. Bommai (1994)"
+      ],
+      "answer": 1,
+      "explanation": "Kesavananda Bharati held that Parliament may amend the Constitution but cannot alter its basic structure.",
+      "refs": [
+        "Constitution Art. 368",
+        "Kesavananda Bharati (1973)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 82,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-5",
+      "subjectId": "coi",
+      "topic": "Writs",
+      "stem": "Which Article empowers High Courts to issue writs for any purpose, including enforcing fundamental rights?",
+      "options": [
+        "Article 32",
+        "Article 136",
+        "Article 226",
+        "Article 227"
+      ],
+      "answer": 2,
+      "explanation": "Article 226 gives High Courts wide writ powers. Article 32 is the Supreme Court's remedy for fundamental rights.",
+      "refs": [
+        "Constitution Art. 226",
+        "Constitution Art. 32"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 70,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-6",
+      "subjectId": "coi",
+      "topic": "Arrest and detention",
+      "stem": "Which Article protects a person against arbitrary arrest and detention and gives the right to consult a lawyer?",
+      "options": [
+        "Article 20",
+        "Article 21",
+        "Article 22",
+        "Article 23"
+      ],
+      "answer": 2,
+      "explanation": "Article 22 requires that an arrested person be told the grounds, may consult a lawyer, and be produced before a Magistrate within 24 hours.",
+      "refs": [
+        "Constitution Art. 22"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 66,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-7",
+      "subjectId": "coi",
+      "topic": "Education",
+      "stem": "Free and compulsory education for children aged 6 to 14 is a fundamental right under:",
+      "options": [
+        "Article 21A",
+        "Article 45",
+        "Article 51A",
+        "Article 29"
+      ],
+      "answer": 0,
+      "explanation": "Article 21A was inserted by the 86th Amendment (2002).",
+      "refs": [
+        "Constitution Art. 21A"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 77,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-8",
+      "subjectId": "coi",
+      "topic": "Fundamental duties",
+      "stem": "Fundamental Duties were added to the Constitution by which Amendment?",
+      "options": [
+        "24th",
+        "42nd",
+        "44th",
+        "73rd"
+      ],
+      "answer": 1,
+      "explanation": "Article 51A (Part IVA) was inserted by the 42nd Amendment in 1976.",
+      "refs": [
+        "Constitution Art. 51A"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 61,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-9",
+      "subjectId": "coi",
+      "topic": "Directive Principles",
+      "stem": "Which Article directs the State to secure a Uniform Civil Code for citizens?",
+      "options": [
+        "Article 40",
+        "Article 44",
+        "Article 48",
+        "Article 50"
+      ],
+      "answer": 1,
+      "explanation": "Article 44 is a Directive Principle. It is not enforceable by courts.",
+      "refs": [
+        "Constitution Art. 44"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 73,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-10",
+      "subjectId": "coi",
+      "topic": "Freedom of speech",
+      "stem": "Reasonable restrictions on the freedom of speech and expression may be imposed under:",
+      "options": [
+        "Article 19(2)",
+        "Article 19(4)",
+        "Article 20(1)",
+        "Article 25"
+      ],
+      "answer": 0,
+      "explanation": "Article 19(2) lists the grounds, such as the sovereignty and integrity of India, public order, decency or morality, and contempt of court.",
+      "refs": [
+        "Constitution Art. 19(2)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 59,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-11",
+      "subjectId": "coi",
+      "topic": "Right to life",
+      "stem": "Which case held that \"procedure established by law\" under Article 21 must be fair, just and reasonable?",
+      "options": [
+        "A.K. Gopalan",
+        "Maneka Gandhi",
+        "Shayara Bano",
+        "Navtej Singh Johar"
+      ],
+      "answer": 1,
+      "explanation": "Maneka Gandhi (1978) linked Articles 14, 19 and 21 and held that any procedure restricting life or liberty must be fair, just and reasonable.",
+      "refs": [
+        "Constitution Art. 21",
+        "Maneka Gandhi (1978)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 64,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-12",
+      "subjectId": "coi",
+      "topic": "Untouchability",
+      "stem": "Untouchability is abolished and its practice in any form is forbidden by:",
+      "options": [
+        "Article 15",
+        "Article 17",
+        "Article 18",
+        "Article 23"
+      ],
+      "answer": 1,
+      "explanation": "Article 17 abolishes untouchability. The Protection of Civil Rights Act, 1955 punishes its practice.",
+      "refs": [
+        "Constitution Art. 17"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 81,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-13",
+      "subjectId": "coi",
+      "topic": "The State",
+      "stem": "Which Article defines \"the State\" for the purposes of Part III (Fundamental Rights)?",
+      "options": [
+        "Article 12",
+        "Article 13",
+        "Article 14",
+        "Article 36"
+      ],
+      "answer": 0,
+      "explanation": "Article 12 includes the Government and Parliament, the legislatures of the States, and all local or other authorities.",
+      "refs": [
+        "Constitution Art. 12"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 70,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-14",
+      "subjectId": "coi",
+      "topic": "Emergency",
+      "stem": "President's Rule in a State on failure of constitutional machinery is imposed under:",
+      "options": [
+        "Article 352",
+        "Article 356",
+        "Article 360",
+        "Article 368"
+      ],
+      "answer": 1,
+      "explanation": "Article 356 deals with failure of constitutional machinery in a State. Article 352 is national emergency and 360 financial emergency.",
+      "refs": [
+        "Constitution Art. 356"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 75,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-15",
+      "subjectId": "coi",
+      "topic": "Supreme Court",
+      "stem": "A Supreme Court judge holds office until the age of:",
+      "options": [
+        "60 years",
+        "62 years",
+        "65 years",
+        "70 years"
+      ],
+      "answer": 2,
+      "explanation": "Supreme Court judges retire at 65 and High Court judges at 62.",
+      "refs": [
+        "Constitution Art. 124"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 67,
+      "memoryTrick": null
+    },
+    {
+      "id": "coi-16",
+      "subjectId": "coi",
+      "topic": "Equality of opportunity",
+      "stem": "Equality of opportunity in matters of public employment is guaranteed by:",
+      "options": [
+        "Article 14",
+        "Article 15",
+        "Article 16",
+        "Article 19"
+      ],
+      "answer": 2,
+      "explanation": "Article 16 guarantees equality of opportunity in public employment, subject to permitted reservations.",
+      "refs": [
+        "Constitution Art. 16"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 72,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-1",
+      "subjectId": "ica",
+      "topic": "Essentials of a contract",
+      "stem": "Which of these is NOT an essential element of a valid contract under the Indian Contract Act, 1872?",
+      "options": [
+        "Lawful consideration",
+        "Free consent",
+        "The agreement must be in writing",
+        "Competent parties"
+      ],
+      "answer": 2,
+      "explanation": "A contract may be oral or written (unless a statute requires writing or registration). Consent, consideration, capacity and lawful object are essential.",
+      "refs": [
+        "ICA Sec. 10"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 76,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-2",
+      "subjectId": "ica",
+      "topic": "Offer",
+      "stem": "A shop displays goods with price tags. In law this display is generally:",
+      "options": [
+        "An offer",
+        "An invitation to offer",
+        "An acceptance",
+        "A promise"
+      ],
+      "answer": 1,
+      "explanation": "Display of priced goods is an invitation to treat. The customer makes the offer at the counter (Pharmaceutical Society v. Boots).",
+      "refs": [
+        "ICA Sec. 2(a)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 62,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-3",
+      "subjectId": "ica",
+      "topic": "Acceptance",
+      "stem": "When is communication of an acceptance by post complete as against the proposer?",
+      "options": [
+        "When the letter is posted",
+        "When the proposer reads it",
+        "When it is delivered",
+        "When consideration is paid"
+      ],
+      "answer": 0,
+      "explanation": "Against the proposer it is complete when put in a course of transmission to him, out of the acceptor's power to recall it.",
+      "refs": [
+        "ICA Sec. 4"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 54,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-4",
+      "subjectId": "ica",
+      "topic": "Capacity",
+      "stem": "An agreement with a minor is:",
+      "options": [
+        "Voidable",
+        "Valid",
+        "Void ab initio",
+        "Enforceable if ratified later"
+      ],
+      "answer": 2,
+      "explanation": "In Mohori Bibee v. Dharmodas Ghose (1903) the Privy Council held that a minor's agreement is void from the beginning and cannot be ratified.",
+      "refs": [
+        "ICA Sec. 11",
+        "Mohori Bibee (1903)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 58,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-5",
+      "subjectId": "ica",
+      "topic": "Consideration",
+      "stem": "Under the Indian Contract Act, consideration may be:",
+      "options": [
+        "Past, present or future",
+        "Only present",
+        "Only future",
+        "Only in money"
+      ],
+      "answer": 0,
+      "explanation": "Section 2(d) says \"has done or abstained from doing, or does or abstains, or promises\". So Indian law accepts past consideration, unlike English law.",
+      "refs": [
+        "ICA Sec. 2(d)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 52,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-6",
+      "subjectId": "ica",
+      "topic": "Free consent",
+      "stem": "A contract whose consent was caused by coercion is:",
+      "options": [
+        "Void",
+        "Voidable at the option of the party whose consent was so caused",
+        "Valid",
+        "Illegal"
+      ],
+      "answer": 1,
+      "explanation": "Where consent is caused by coercion, undue influence, fraud or misrepresentation the contract is voidable at that party's option.",
+      "refs": [
+        "ICA Sec. 19"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 63,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-7",
+      "subjectId": "ica",
+      "topic": "Frustration",
+      "stem": "The doctrine of frustration (supervening impossibility) is contained in which section?",
+      "options": [
+        "Section 32",
+        "Section 56",
+        "Section 73",
+        "Section 124"
+      ],
+      "answer": 1,
+      "explanation": "Section 56 treats an agreement to do an act that becomes impossible as void. See Satyabrata Ghose v. Mugneeram Bangur (1954).",
+      "refs": [
+        "ICA Sec. 56"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-8",
+      "subjectId": "ica",
+      "topic": "Damages",
+      "stem": "Compensation for breach of contract is limited to loss that arises naturally or was in the contemplation of the parties. This is the rule in:",
+      "options": [
+        "Rylands v. Fletcher",
+        "Hadley v. Baxendale",
+        "Donoghue v. Stevenson",
+        "Carlill v. Carbolic Smoke Ball"
+      ],
+      "answer": 1,
+      "explanation": "Section 73 reflects the rule in Hadley v. Baxendale on remoteness of damage.",
+      "refs": [
+        "ICA Sec. 73"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 65,
+      "memoryTrick": null
+    },
+    {
+      "id": "ica-9",
+      "subjectId": "ica",
+      "topic": "Restraint of trade",
+      "stem": "An agreement in restraint of trade is:",
+      "options": [
+        "Valid",
+        "Void",
+        "Voidable",
+        "Valid if reasonable"
+      ],
+      "answer": 1,
+      "explanation": "Section 27 declares every agreement in restraint of trade void, with a narrow exception for sale of goodwill.",
+      "refs": [
+        "ICA Sec. 27"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 59,
+      "memoryTrick": null
+    },
+    {
+      "id": "tort-1",
+      "subjectId": "torts",
+      "topic": "Negligence",
+      "stem": "The \"neighbour principle\" in the law of negligence comes from:",
+      "options": [
+        "Donoghue v. Stevenson (1932)",
+        "Rylands v. Fletcher (1868)",
+        "Bolton v. Stone (1956)",
+        "M.C. Mehta v. Union of India"
+      ],
+      "answer": 0,
+      "explanation": "Lord Atkin said you must take reasonable care to avoid acts or omissions you can reasonably foresee would injure your neighbour.",
+      "refs": [
+        "Donoghue v. Stevenson (1932)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 78,
+      "memoryTrick": null
+    },
+    {
+      "id": "tort-2",
+      "subjectId": "torts",
+      "topic": "Strict liability",
+      "stem": "The rule of absolute liability for hazardous industries, with no exceptions, was laid down in India in:",
+      "options": [
+        "Bhopal Gas (1989)",
+        "M.C. Mehta v. Union of India (1987)",
+        "Vishaka v. State of Rajasthan",
+        "Indian Medical Association v. V.P. Shantha"
+      ],
+      "answer": 1,
+      "explanation": "In the Oleum Gas Leak case the Supreme Court went beyond Rylands v. Fletcher and held such enterprises absolutely liable.",
+      "refs": [
+        "M.C. Mehta (1987)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 51,
+      "memoryTrick": null
+    },
+    {
+      "id": "tort-3",
+      "subjectId": "torts",
+      "topic": "Defamation",
+      "stem": "Libel is defamation in:",
+      "options": [
+        "Spoken words",
+        "Written or other permanent form",
+        "Gestures only",
+        "Private conversation"
+      ],
+      "answer": 1,
+      "explanation": "Libel is in permanent form (writing, print, pictures); slander is in transient form (speech, gestures).",
+      "refs": [],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 85,
+      "memoryTrick": null
+    },
+    {
+      "id": "tort-4",
+      "subjectId": "torts",
+      "topic": "Defences",
+      "stem": "\"Volenti non fit injuria\" means:",
+      "options": [
+        "No wrong without a remedy",
+        "To a willing person no injury is done",
+        "Let the master answer",
+        "The thing speaks for itself"
+      ],
+      "answer": 1,
+      "explanation": "Consent to a risk is a defence in tort, if the consent is free and informed.",
+      "refs": [],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 74,
+      "memoryTrick": null
+    },
+    {
+      "id": "tort-5",
+      "subjectId": "torts",
+      "topic": "Vicarious liability",
+      "stem": "A master is liable for the wrongful acts of a servant done:",
+      "options": [
+        "At any time",
+        "In the course of employment",
+        "Only if the master ordered it",
+        "Only outside work hours"
+      ],
+      "answer": 1,
+      "explanation": "Vicarious liability arises for torts committed in the course of employment.",
+      "refs": [],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 69,
+      "memoryTrick": null
+    },
+    {
+      "id": "bsa-1",
+      "subjectId": "bsa",
+      "topic": "Replacing the Evidence Act",
+      "stem": "The Bharatiya Sakshya Adhiniyam, 2023 replaced which law?",
+      "options": [
+        "Indian Evidence Act, 1872",
+        "Code of Criminal Procedure, 1973",
+        "Indian Penal Code, 1860",
+        "Indian Contract Act, 1872"
+      ],
+      "answer": 0,
+      "explanation": "BSA came into force on 1 July 2024 together with BNS and BNSS.",
+      "refs": [],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 90,
+      "memoryTrick": null
+    },
+    {
+      "id": "bsa-2",
+      "subjectId": "bsa",
+      "topic": "Electronic evidence",
+      "stem": "Admissibility of electronic records, with the required certificate, is dealt with in BSA:",
+      "options": [
+        "Sec. 23",
+        "Sec. 26",
+        "Sec. 63",
+        "Sec. 105"
+      ],
+      "answer": 2,
+      "explanation": "Sec. 63 BSA corresponds to Sec. 65B of the old Evidence Act.",
+      "refs": [
+        "BSA Sec. 63"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 2,
+      "chosenPct": 53,
+      "memoryTrick": null
+    },
+    {
+      "id": "bsa-3",
+      "subjectId": "bsa",
+      "topic": "Confessions",
+      "stem": "A confession made to a police officer is:",
+      "options": [
+        "Admissible",
+        "Not provable against the person accused of the offence",
+        "Admissible if signed",
+        "Admissible in the High Court only"
+      ],
+      "answer": 1,
+      "explanation": "A confession to a police officer cannot be proved against the accused (Sec. 23(1) BSA, old Sec. 25).",
+      "refs": [
+        "BSA Sec. 23(1)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 67,
+      "memoryTrick": null
+    },
+    {
+      "id": "bsa-4",
+      "subjectId": "bsa",
+      "topic": "Dying declaration",
+      "stem": "A dying declaration is relevant when it relates to:",
+      "options": [
+        "Any matter",
+        "The cause of the declarant's death or the circumstances leading to it",
+        "Property only",
+        "Only a written statement"
+      ],
+      "answer": 1,
+      "explanation": "A statement by a person about the cause or circumstances of their death is relevant when they are dead.",
+      "refs": [
+        "BSA Sec. 26(1)"
+      ],
+      "passageId": null,
+      "section": "",
+      "difficulty": 1,
+      "chosenPct": 56,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-e1",
+      "subjectId": "clat",
+      "topic": "Reading comprehension",
+      "stem": "According to the passage, why does open justice matter?",
+      "options": [
+        "It makes trials faster",
+        "It checks judicial power and helps people understand decisions",
+        "It lets media earn revenue",
+        "It removes the need for reasons"
+      ],
+      "answer": 1,
+      "explanation": "The first paragraph says public scrutiny checks judicial power and helps people understand why a decision was made.",
+      "refs": [],
+      "passageId": "p-eng-1",
+      "section": "English Language",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-e2",
+      "subjectId": "clat",
+      "topic": "Reading comprehension",
+      "stem": "Which of the following is NOT given as a ground for a closed hearing?",
+      "options": [
+        "Protecting a child's identity",
+        "National security",
+        "Protecting a victim of sexual violence",
+        "Saving court time"
+      ],
+      "answer": 3,
+      "explanation": "Saving time is not mentioned. The three grounds listed are child identity, national security and shielding a victim.",
+      "refs": [],
+      "passageId": "p-eng-1",
+      "section": "English Language",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-e3",
+      "subjectId": "clat",
+      "topic": "Inference",
+      "stem": "What concern about live streaming does the passage raise?",
+      "options": [
+        "It is too costly",
+        "Remarks may be taken out of context and spread quickly",
+        "It reduces access",
+        "It prevents appeals"
+      ],
+      "answer": 1,
+      "explanation": "The last sentence says a casual remark taken out of context can travel across the country in minutes.",
+      "refs": [],
+      "passageId": "p-eng-1",
+      "section": "English Language",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-e4",
+      "subjectId": "clat",
+      "topic": "Reading comprehension",
+      "stem": "The author's view of legal aid is best described as:",
+      "options": [
+        "It is a charity",
+        "It is a condition of justice",
+        "It is unnecessary",
+        "It is a luxury of the State"
+      ],
+      "answer": 1,
+      "explanation": "The first sentence says it is better described as a condition of justice than as charity.",
+      "refs": [],
+      "passageId": "p-eng-2",
+      "section": "English Language",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-e5",
+      "subjectId": "clat",
+      "topic": "Inference",
+      "stem": "What do reformers suggest to improve the quality of legal aid?",
+      "options": [
+        "Higher court fees",
+        "A public defender service of salaried lawyers",
+        "Fewer matters in court",
+        "Banning panel lawyers"
+      ],
+      "answer": 1,
+      "explanation": "The last sentence proposes a public defender service with salaried, accountable lawyers.",
+      "refs": [],
+      "passageId": "p-eng-2",
+      "section": "English Language",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-e6",
+      "subjectId": "clat",
+      "topic": "Vocabulary",
+      "stem": "Choose the word closest in meaning to \"scrutiny\":",
+      "options": [
+        "Careful examination",
+        "Quick glance",
+        "Approval",
+        "Rejection"
+      ],
+      "answer": 0,
+      "explanation": "Scrutiny means close and critical examination.",
+      "refs": [],
+      "passageId": null,
+      "section": "English Language",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-g1",
+      "subjectId": "clat",
+      "topic": "Current affairs",
+      "stem": "Which law replaced the Code of Criminal Procedure, 1973?",
+      "options": [
+        "Bharatiya Nyaya Sanhita",
+        "Bharatiya Nagarik Suraksha Sanhita",
+        "Bharatiya Sakshya Adhiniyam",
+        "Bharatiya Vyapar Sanhita"
+      ],
+      "answer": 1,
+      "explanation": "The BNSS replaced the CrPC. The BNS replaced the IPC and the BSA the Evidence Act.",
+      "refs": [],
+      "passageId": "p-ca-1",
+      "section": "Current Affairs & GK",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-g2",
+      "subjectId": "clat",
+      "topic": "Current affairs",
+      "stem": "On which date did the three new criminal laws come into force?",
+      "options": [
+        "26 January 2024",
+        "1 July 2024",
+        "15 August 2023",
+        "1 January 2025"
+      ],
+      "answer": 1,
+      "explanation": "The passage states 1 July 2024.",
+      "refs": [],
+      "passageId": "p-ca-1",
+      "section": "Current Affairs & GK",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-g3",
+      "subjectId": "clat",
+      "topic": "Current affairs",
+      "stem": "Which of the following is NOT mentioned as a change in the passage?",
+      "options": [
+        "Community service as a punishment",
+        "Organised crime offence",
+        "Abolition of fines",
+        "Electronic filing of FIRs"
+      ],
+      "answer": 2,
+      "explanation": "Fines are not abolished. The others are in the passage.",
+      "refs": [],
+      "passageId": "p-ca-1",
+      "section": "Current Affairs & GK",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-g4",
+      "subjectId": "clat",
+      "topic": "General knowledge",
+      "stem": "Who is the constitutional head of the Indian State?",
+      "options": [
+        "Prime Minister",
+        "Chief Justice of India",
+        "President",
+        "Speaker of the Lok Sabha"
+      ],
+      "answer": 2,
+      "explanation": "The President is the head of State (Article 52).",
+      "refs": [],
+      "passageId": null,
+      "section": "Current Affairs & GK",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-g5",
+      "subjectId": "clat",
+      "topic": "General knowledge",
+      "stem": "The Constitution of India was adopted by the Constituent Assembly on:",
+      "options": [
+        "15 August 1947",
+        "26 November 1949",
+        "26 January 1950",
+        "2 October 1950"
+      ],
+      "answer": 1,
+      "explanation": "Adopted on 26 November 1949 (Constitution Day); it came into force on 26 January 1950.",
+      "refs": [],
+      "passageId": null,
+      "section": "Current Affairs & GK",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l1",
+      "subjectId": "clat",
+      "topic": "Contract",
+      "stem": "A offers to sell his bike to B for ₹40,000. B replies, \"I will buy it for ₹35,000.\" A refuses. B then says, \"OK, ₹40,000.\" Is there a contract?",
+      "options": [
+        "Yes, B accepted",
+        "No, B's reply of ₹35,000 was a counter-offer that rejected the original offer",
+        "Yes, because A did not withdraw",
+        "Only if A agrees in writing"
+      ],
+      "answer": 1,
+      "explanation": "A counter-offer rejects the original offer. B's later \"OK\" is a fresh offer that A must accept.",
+      "refs": [],
+      "passageId": "p-leg-1",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l2",
+      "subjectId": "clat",
+      "topic": "Contract",
+      "stem": "A writes to B: \"I offer my car for ₹2 lakh. Reply by Monday.\" B replies: \"I accept, but delivery in a week.\" Which is correct?",
+      "options": [
+        "A valid contract exists",
+        "B's reply adds a condition, so it is not an absolute acceptance",
+        "A must deliver in a week",
+        "The offer was invalid"
+      ],
+      "answer": 1,
+      "explanation": "Acceptance must be absolute and unqualified. A new term on delivery makes it a counter-offer.",
+      "refs": [],
+      "passageId": "p-leg-1",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l3",
+      "subjectId": "clat",
+      "topic": "Contract",
+      "stem": "P says to Q, \"I might sell my plot, would you be interested?\" Q says \"Yes, I accept.\" Is there a contract?",
+      "options": [
+        "Yes",
+        "No, P made no proposal showing willingness to be bound",
+        "Yes, if Q pays",
+        "Yes, if P is a lawyer"
+      ],
+      "answer": 1,
+      "explanation": "A proposal signifies willingness to do something with a view to obtaining assent. \"Might sell\" is only an invitation to negotiate.",
+      "refs": [],
+      "passageId": "p-leg-1",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l4",
+      "subjectId": "clat",
+      "topic": "Negligence",
+      "stem": "A leaves an open manhole uncovered on a busy footpath without a warning sign. B, a pedestrian, falls and breaks a leg. Is A liable?",
+      "options": [
+        "No, B should have looked",
+        "Yes, A owed a duty to pedestrians, breached it, and B suffered damage",
+        "No, because the footpath is public",
+        "Only if B is a regular passer-by"
+      ],
+      "answer": 1,
+      "explanation": "All three elements are present: duty to foreseeable users of the footpath, breach, and damage caused by the breach.",
+      "refs": [],
+      "passageId": "p-leg-2",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l5",
+      "subjectId": "clat",
+      "topic": "Negligence",
+      "stem": "X, a driver, follows all traffic rules. A child suddenly runs onto the road from behind a parked truck and is hit despite X's full braking. Is X negligent?",
+      "options": [
+        "Yes, any injury makes the driver negligent",
+        "No, X took reasonable care and could not avoid it",
+        "Yes, because children are involved",
+        "Yes, because X was driving"
+      ],
+      "answer": 1,
+      "explanation": "Negligence needs a breach of the duty to take reasonable care. X took reasonable care.",
+      "refs": [],
+      "passageId": "p-leg-2",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l6",
+      "subjectId": "clat",
+      "topic": "Negligence",
+      "stem": "A shopkeeper sells a damaged gas cylinder to a customer without checking it. Weeks later it leaks and injures the customer's neighbour. Is the shopkeeper liable to the neighbour?",
+      "options": [
+        "No, the neighbour is not a customer",
+        "Yes, the neighbour was a reasonably foreseeable victim",
+        "No, too much time passed",
+        "Only if the neighbour bought something"
+      ],
+      "answer": 1,
+      "explanation": "A duty is owed to those reasonably foreseeable as likely to be affected by one's act, even if they are not parties to the sale.",
+      "refs": [],
+      "passageId": "p-leg-2",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l7",
+      "subjectId": "clat",
+      "topic": "Defamation",
+      "stem": "A tells C privately, \"B steals from his employer.\" This is false. Has A defamed B?",
+      "options": [
+        "No, nobody else heard it",
+        "Yes, communication to C is publication of a false, reputation-lowering statement",
+        "No, because it was private",
+        "Only if C repeats it"
+      ],
+      "answer": 1,
+      "explanation": "Publication needs communication to at least one person other than the person defamed.",
+      "refs": [],
+      "passageId": "p-leg-3",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l8",
+      "subjectId": "clat",
+      "topic": "Defamation",
+      "stem": "A newspaper publishes that a contractor used inferior cement in a bridge. This is true and was published to warn the public. Is the newspaper liable?",
+      "options": [
+        "Yes, any harm to reputation is defamation",
+        "No, truth published for the public good is a defence",
+        "Yes, because it named him",
+        "Only if he suffered financially"
+      ],
+      "answer": 1,
+      "explanation": "The principle says truth published for the public good is a defence.",
+      "refs": [],
+      "passageId": "p-leg-3",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-l9",
+      "subjectId": "clat",
+      "topic": "Defamation",
+      "stem": "A writes a letter to B alone: \"You are a fraud.\" No one else reads it. Is this defamation of B?",
+      "options": [
+        "Yes",
+        "No, it was not published to a third person",
+        "Yes, because it is in writing",
+        "Yes, if B is hurt"
+      ],
+      "answer": 1,
+      "explanation": "Communication only to the person concerned is not publication.",
+      "refs": [],
+      "passageId": "p-leg-3",
+      "section": "Legal Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-r1",
+      "subjectId": "clat",
+      "topic": "Logical reasoning",
+      "stem": "Who argues on Friday?",
+      "options": [
+        "Bilal",
+        "Esha",
+        "Asha",
+        "Charu"
+      ],
+      "answer": 0,
+      "explanation": "Dev is on Wednesday, so Esha and Bilal (consecutive days) fit Mon-Tue or Thu-Fri. If they took Mon-Tue, Asha and Charu would have Thu-Fri, which puts Charu on Friday and breaks the last clue. So Esha is Thursday, Bilal Friday, Asha Monday, Charu Tuesday.",
+      "refs": [],
+      "passageId": "p-log-1",
+      "section": "Logical Reasoning",
+      "difficulty": 2,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-r2",
+      "subjectId": "clat",
+      "topic": "Logical reasoning",
+      "stem": "Who argues on the day immediately before Dev?",
+      "options": [
+        "Esha",
+        "Asha",
+        "Charu",
+        "Bilal"
+      ],
+      "answer": 2,
+      "explanation": "The only valid order is Asha, Charu, Dev, Esha, Bilal, so Charu argues on Tuesday, just before Dev on Wednesday.",
+      "refs": [],
+      "passageId": "p-log-1",
+      "section": "Logical Reasoning",
+      "difficulty": 2,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-r3",
+      "subjectId": "clat",
+      "topic": "Syllogism",
+      "stem": "All judges are lawyers. Some lawyers are teachers. Which conclusion follows?",
+      "options": [
+        "All judges are teachers",
+        "Some judges are teachers",
+        "No judge is a teacher",
+        "None of the above necessarily follows"
+      ],
+      "answer": 3,
+      "explanation": "From these premises we cannot say anything definite about judges and teachers.",
+      "refs": [],
+      "passageId": null,
+      "section": "Logical Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-r4",
+      "subjectId": "clat",
+      "topic": "Series",
+      "stem": "Find the next number: 3, 6, 12, 24, ?",
+      "options": [
+        "30",
+        "36",
+        "48",
+        "60"
+      ],
+      "answer": 2,
+      "explanation": "Each term is double the previous one.",
+      "refs": [],
+      "passageId": null,
+      "section": "Logical Reasoning",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-q1",
+      "subjectId": "clat",
+      "topic": "Percentages",
+      "stem": "A court disposed of 240 cases in a month, which was 20% more than the previous month. How many were disposed of the previous month?",
+      "options": [
+        "190",
+        "200",
+        "210",
+        "220"
+      ],
+      "answer": 1,
+      "explanation": "240 / 1.2 = 200.",
+      "refs": [],
+      "passageId": null,
+      "section": "Quantitative Techniques",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-q2",
+      "subjectId": "clat",
+      "topic": "Ratio",
+      "stem": "Fines of ₹7,500 are shared between two funds in the ratio 2:3. What does the larger fund get?",
+      "options": [
+        "₹3,000",
+        "₹4,000",
+        "₹4,500",
+        "₹5,000"
+      ],
+      "answer": 2,
+      "explanation": "The larger share is 3/5 of 7,500 = 4,500.",
+      "refs": [],
+      "passageId": null,
+      "section": "Quantitative Techniques",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    },
+    {
+      "id": "c-q3",
+      "subjectId": "clat",
+      "topic": "Speed",
+      "stem": "A lawyer drives 90 km in 1.5 hours. At the same speed, how long for 150 km?",
+      "options": [
+        "2 hours",
+        "2.5 hours",
+        "3 hours",
+        "3.5 hours"
+      ],
+      "answer": 1,
+      "explanation": "Speed = 60 km/h, so 150 / 60 = 2.5 hours.",
+      "refs": [],
+      "passageId": null,
+      "section": "Quantitative Techniques",
+      "difficulty": 1,
+      "chosenPct": 60,
+      "memoryTrick": null
+    }
+  ],
+  "flashcards": [
+    {
+      "id": "f1",
+      "front": "Murder vs culpable homicide: the key word?",
+      "back": "Murder: the injury is SUFFICIENT in the ordinary course of nature to cause death. Culpable homicide: it is only LIKELY to cause death.",
+      "subjectId": "bns",
+      "ref": "BNS Sec. 100, 101"
+    },
+    {
+      "id": "f2",
+      "front": "Which BNS section punishes murder?",
+      "back": "Section 103 (old IPC 302). Sec. 103(2) covers group murder on grounds such as race, caste or community.",
+      "subjectId": "bns",
+      "ref": "BNS Sec. 103"
+    },
+    {
+      "id": "f3",
+      "front": "Extortion vs theft",
+      "back": "Theft: taking movable property without consent. Extortion: putting someone in fear of injury and getting them to hand it over.",
+      "subjectId": "bns",
+      "ref": "BNS Sec. 303, 308"
+    },
+    {
+      "id": "f4",
+      "front": "Anticipatory bail section in the BNSS?",
+      "back": "Section 482 (old CrPC 438).",
+      "subjectId": "bnss",
+      "ref": "BNSS Sec. 482"
+    },
+    {
+      "id": "f5",
+      "front": "24-hour rule",
+      "back": "An arrested person must be produced before a Magistrate within 24 hours, excluding travel time.",
+      "subjectId": "bnss",
+      "ref": "BNSS Sec. 58; Art. 22(2)"
+    },
+    {
+      "id": "f6",
+      "front": "What is a Zero FIR?",
+      "back": "An FIR registered at any police station regardless of jurisdiction, then transferred to the proper one.",
+      "subjectId": "bnss",
+      "ref": "BNSS Sec. 173"
+    },
+    {
+      "id": "f7",
+      "front": "Art. 21 in one line",
+      "back": "No person shall be deprived of life or personal liberty except according to procedure established by law, and that procedure must be fair, just and reasonable.",
+      "subjectId": "coi",
+      "ref": "Art. 21; Maneka Gandhi"
+    },
+    {
+      "id": "f8",
+      "front": "Art. 32 vs Art. 226",
+      "back": "Art. 32: Supreme Court, only for fundamental rights. Art. 226: High Courts, for fundamental rights and any other legal right.",
+      "subjectId": "coi",
+      "ref": "Art. 32, 226"
+    },
+    {
+      "id": "f9",
+      "front": "Basic structure doctrine",
+      "back": "Parliament can amend the Constitution but cannot destroy its basic structure.",
+      "subjectId": "coi",
+      "ref": "Kesavananda Bharati (1973)"
+    },
+    {
+      "id": "f10",
+      "front": "Minor's agreement",
+      "back": "Void ab initio. It cannot be ratified after the minor turns 18.",
+      "subjectId": "ica",
+      "ref": "Mohori Bibee (1903)"
+    },
+    {
+      "id": "f11",
+      "front": "Past consideration in India",
+      "back": "Valid. Section 2(d) says \"has done or abstained from doing\".",
+      "subjectId": "ica",
+      "ref": "ICA Sec. 2(d)"
+    },
+    {
+      "id": "f12",
+      "front": "Neighbour principle",
+      "back": "Take reasonable care to avoid acts you can reasonably foresee would injure your neighbour: people closely and directly affected by your act.",
+      "subjectId": "torts",
+      "ref": "Donoghue v. Stevenson"
+    }
+  ],
+  "tips": [
+    {
+      "id": "tip-1",
+      "title": "You can file a Zero FIR at any police station",
+      "body": "If a crime happens outside the area of the police station you walked into, they cannot turn you away. They must register a Zero FIR and transfer it to the right station.",
+      "ref": "BNSS Sec. 173",
+      "category": "Police and FIR",
+      "date": "Today",
+      "example": "Your phone is snatched while you are travelling in another city. File at the nearest police station and it will be forwarded."
+    },
+    {
+      "id": "tip-2",
+      "title": "Free legal aid is a right, not a favour",
+      "body": "Women, children, SC/ST persons, persons in custody and people below an income limit can get a free lawyer from the Legal Services Authority.",
+      "ref": "Legal Services Authorities Act, 1987 Sec. 12",
+      "category": "Your rights",
+      "date": "Yesterday",
+      "example": "You are arrested and cannot afford a lawyer. Ask the Magistrate for a legal aid lawyer at the first hearing."
+    },
+    {
+      "id": "tip-3",
+      "title": "Police must tell you why you are being arrested",
+      "body": "Every arrested person must be told the grounds of arrest and may inform a relative or friend. A woman cannot normally be arrested after sunset.",
+      "ref": "Constitution Art. 22(1) · BNSS Sec. 47",
+      "category": "Arrest",
+      "date": "2 days ago",
+      "example": "If police do not give you the grounds, note the time and tell your lawyer or the Magistrate."
+    },
+    {
+      "id": "tip-4",
+      "title": "RTI replies are due within 30 days",
+      "body": "A public authority must reply to your RTI application within 30 days. For matters of life and liberty the reply is due in 48 hours.",
+      "ref": "RTI Act, 2005 Sec. 7(1)",
+      "category": "Public information",
+      "date": "3 days ago",
+      "example": "No reply after 30 days? File a first appeal with the First Appellate Authority."
+    },
+    {
+      "id": "tip-5",
+      "title": "Cheque bounced? Send a notice within 30 days",
+      "body": "After a cheque is returned unpaid, send a written demand notice within 30 days. The drawer then has 15 days to pay before a complaint can be filed.",
+      "ref": "Negotiable Instruments Act, 1881 Sec. 138",
+      "category": "Money and contracts",
+      "date": "4 days ago",
+      "example": "Keep the bank's return memo; it is your key document."
+    },
+    {
+      "id": "tip-6",
+      "title": "Consumer complaints can be filed online",
+      "body": "You can file a consumer complaint without a lawyer, and online through e-Daakhil. Keep bills, warranty cards and messages as evidence.",
+      "ref": "Consumer Protection Act, 2019",
+      "category": "Consumer rights",
+      "date": "5 days ago",
+      "example": "A phone is defective within warranty and the seller refuses to replace it. Send a written complaint, then file with the District Commission."
+    }
+  ],
+  "oldNew": [
+    {
+      "oldRef": "IPC 302",
+      "newRef": "BNS 103",
+      "topic": "Murder",
+      "change": "Same core; adds group murder on grounds of race, caste or community in 103(2)."
+    },
+    {
+      "oldRef": "IPC 299-300",
+      "newRef": "BNS 100-101",
+      "topic": "Culpable homicide and murder",
+      "change": "Definitions carried over."
+    },
+    {
+      "oldRef": "IPC 304",
+      "newRef": "BNS 105",
+      "topic": "Culpable homicide not amounting to murder",
+      "change": "Punishment structure carried over."
+    },
+    {
+      "oldRef": "IPC 304A",
+      "newRef": "BNS 106(1)",
+      "topic": "Death by negligence",
+      "change": "Lower cap of 2 years for registered medical practitioners."
+    },
+    {
+      "oldRef": "IPC 379",
+      "newRef": "BNS 303(2)",
+      "topic": "Theft",
+      "change": "Community service for a first petty theft below a value threshold."
+    },
+    {
+      "oldRef": "IPC 384",
+      "newRef": "BNS 308(2)",
+      "topic": "Extortion",
+      "change": "Renumbered."
+    },
+    {
+      "oldRef": "IPC 420",
+      "newRef": "BNS 318(4)",
+      "topic": "Cheating",
+      "change": "Renumbered; cheating is now defined in 318(1)."
+    },
+    {
+      "oldRef": "IPC 376",
+      "newRef": "BNS 63-64",
+      "topic": "Rape",
+      "change": "Reorganised under offences against woman and child."
+    },
+    {
+      "oldRef": "IPC 124A",
+      "newRef": "BNS 152",
+      "topic": "Sedition",
+      "change": "Word \"sedition\" dropped; acts endangering sovereignty, unity and integrity."
+    },
+    {
+      "oldRef": "IPC 34",
+      "newRef": "BNS 3(5)",
+      "topic": "Common intention",
+      "change": "Moved to the general explanations."
+    },
+    {
+      "oldRef": "IPC 120B",
+      "newRef": "BNS 61(2)",
+      "topic": "Criminal conspiracy",
+      "change": "Renumbered."
+    },
+    {
+      "oldRef": "IPC 498A",
+      "newRef": "BNS 85-86",
+      "topic": "Cruelty by husband or relatives",
+      "change": "Cruelty defined in 86."
+    },
+    {
+      "oldRef": "CrPC 41",
+      "newRef": "BNSS 35",
+      "topic": "Arrest without warrant",
+      "change": "Safeguards for arrest of the elderly and infirm."
+    },
+    {
+      "oldRef": "CrPC 154",
+      "newRef": "BNSS 173",
+      "topic": "FIR",
+      "change": "Zero FIR and e-FIR recognised."
+    },
+    {
+      "oldRef": "CrPC 167",
+      "newRef": "BNSS 187",
+      "topic": "Detention and default bail",
+      "change": "Police custody can be spread over the first 40 or 60 days of detention."
+    },
+    {
+      "oldRef": "CrPC 436A",
+      "newRef": "BNSS 479",
+      "topic": "Undertrial detention",
+      "change": "First-time offenders: one-third of the maximum sentence."
+    },
+    {
+      "oldRef": "CrPC 437",
+      "newRef": "BNSS 480",
+      "topic": "Bail in non-bailable offences",
+      "change": "Renumbered."
+    },
+    {
+      "oldRef": "CrPC 438",
+      "newRef": "BNSS 482",
+      "topic": "Anticipatory bail",
+      "change": "Renumbered."
+    },
+    {
+      "oldRef": "Evidence Act 25",
+      "newRef": "BSA 23",
+      "topic": "Confession to police",
+      "change": "Carried over."
+    },
+    {
+      "oldRef": "Evidence Act 65B",
+      "newRef": "BSA 63",
+      "topic": "Electronic records",
+      "change": "Certificate now has a prescribed schedule format."
+    }
+  ],
+  "acts": [
+    {
+      "id": "coi",
+      "code": "COI",
+      "title": "Constitution of India",
+      "subtitle": "Articles, Parts and Schedules",
+      "year": 1950,
+      "replaces": "",
+      "kind": "Constitution",
+      "sections": [
+        {
+          "id": "coi-Preamble",
+          "number": "Preamble",
+          "title": "Preamble",
+          "plain": "India is a sovereign, socialist, secular, democratic republic that secures justice, liberty, equality and fraternity to all citizens.",
+          "part": "Preamble",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "sovereign",
+            "secular",
+            "democratic"
+          ]
+        },
+        {
+          "id": "coi-12",
+          "number": "12",
+          "title": "Definition of \"the State\"",
+          "plain": "For Part III, \"the State\" includes the Government and Parliament, State legislatures and all local or other authorities.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "state",
+            "authority"
+          ]
+        },
+        {
+          "id": "coi-14",
+          "number": "14",
+          "title": "Equality before law",
+          "plain": "The State shall not deny to any person equality before the law or the equal protection of the laws.",
+          "part": "Part III · Fundamental Rights",
+          "text": "The State shall not deny to any person equality before the law or the equal protection of the laws within the territory of India.",
+          "oldRef": "",
+          "example": "Two employees of the same grade cannot be given different pay by the State without a reasonable basis.",
+          "keywords": [
+            "equality"
+          ]
+        },
+        {
+          "id": "coi-15",
+          "number": "15",
+          "title": "No discrimination",
+          "plain": "The State shall not discriminate on grounds of religion, race, caste, sex or place of birth. Special provisions for women, children and backward classes are allowed.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "discrimination"
+          ]
+        },
+        {
+          "id": "coi-16",
+          "number": "16",
+          "title": "Equality in public employment",
+          "plain": "Equal opportunity for all citizens in matters of public employment, subject to permitted reservations.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "employment",
+            "reservation"
+          ]
+        },
+        {
+          "id": "coi-17",
+          "number": "17",
+          "title": "Abolition of untouchability",
+          "plain": "Untouchability is abolished and its practice in any form is forbidden. Enforcing any disability arising from it is an offence.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "untouchability"
+          ]
+        },
+        {
+          "id": "coi-19",
+          "number": "19",
+          "title": "Six freedoms",
+          "plain": "Citizens have the right to freedom of speech and expression, to assemble peaceably, to form associations, to move freely, to reside anywhere in India and to practise any profession. Each is subject to reasonable restrictions.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "speech",
+            "assembly",
+            "freedom"
+          ]
+        },
+        {
+          "id": "coi-20",
+          "number": "20",
+          "title": "Protection in respect of conviction",
+          "plain": "No ex post facto criminal law; no double jeopardy; no person can be compelled to be a witness against himself.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "double jeopardy",
+            "self-incrimination"
+          ]
+        },
+        {
+          "id": "coi-21",
+          "number": "21",
+          "title": "Protection of life and personal liberty",
+          "plain": "No person shall be deprived of life or personal liberty except according to procedure established by law.",
+          "part": "Part III · Fundamental Rights",
+          "text": "No person shall be deprived of his life or personal liberty except according to procedure established by law.",
+          "oldRef": "",
+          "example": "The right to privacy, speedy trial and a clean environment have all been read into Article 21.",
+          "keywords": [
+            "life",
+            "liberty",
+            "privacy"
+          ]
+        },
+        {
+          "id": "coi-21A",
+          "number": "21A",
+          "title": "Right to education",
+          "plain": "The State shall provide free and compulsory education to all children aged six to fourteen years.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "education"
+          ]
+        },
+        {
+          "id": "coi-22",
+          "number": "22",
+          "title": "Protection against arrest and detention",
+          "plain": "An arrested person must be told the grounds, can consult a lawyer, and must be produced before a Magistrate within 24 hours.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "arrest",
+            "detention",
+            "24 hours"
+          ]
+        },
+        {
+          "id": "coi-32",
+          "number": "32",
+          "title": "Remedies for enforcement of rights",
+          "plain": "You can go directly to the Supreme Court if a fundamental right is violated. The Court can issue writs.",
+          "part": "Part III · Fundamental Rights",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "writ",
+            "remedy"
+          ]
+        },
+        {
+          "id": "coi-39A",
+          "number": "39A",
+          "title": "Equal justice and free legal aid",
+          "plain": "The State shall ensure that the legal system promotes justice on the basis of equal opportunity and provide free legal aid.",
+          "part": "Part IV · Directive Principles",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "legal aid"
+          ]
+        },
+        {
+          "id": "coi-44",
+          "number": "44",
+          "title": "Uniform Civil Code",
+          "plain": "The State shall endeavour to secure for citizens a uniform civil code throughout India.",
+          "part": "Part IV · Directive Principles",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "UCC"
+          ]
+        },
+        {
+          "id": "coi-51A",
+          "number": "51A",
+          "title": "Fundamental duties",
+          "plain": "Every citizen should abide by the Constitution, protect the sovereignty of India, promote harmony, and safeguard public property, among other duties.",
+          "part": "Part IVA · Fundamental Duties",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "duties"
+          ]
+        },
+        {
+          "id": "coi-52",
+          "number": "52",
+          "title": "The President of India",
+          "plain": "There shall be a President of India.",
+          "part": "Part V · The Union",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "president"
+          ]
+        },
+        {
+          "id": "coi-124",
+          "number": "124",
+          "title": "Establishment of the Supreme Court",
+          "plain": "There is a Supreme Court of India consisting of the Chief Justice and other judges. Judges retire at 65.",
+          "part": "Part V · The Union",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "supreme court",
+            "judges"
+          ]
+        },
+        {
+          "id": "coi-226",
+          "number": "226",
+          "title": "Power of High Courts to issue writs",
+          "plain": "High Courts can issue writs to enforce fundamental rights and for any other purpose.",
+          "part": "Part VI · The States",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "writ",
+            "high court"
+          ]
+        },
+        {
+          "id": "coi-352",
+          "number": "352",
+          "title": "National emergency",
+          "plain": "The President may proclaim an emergency if India is threatened by war, external aggression or armed rebellion.",
+          "part": "Part XVIII · Emergency",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "emergency"
+          ]
+        },
+        {
+          "id": "coi-356",
+          "number": "356",
+          "title": "Failure of constitutional machinery in a State",
+          "plain": "The President may take over the State government if the constitutional machinery has failed. Also called President's Rule.",
+          "part": "Part XVIII · Emergency",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "president rule"
+          ]
+        },
+        {
+          "id": "coi-368",
+          "number": "368",
+          "title": "Power to amend the Constitution",
+          "plain": "Parliament may amend the Constitution by the procedure in this Article, but cannot alter the basic structure.",
+          "part": "Part XX · Amendment",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "amendment",
+            "basic structure"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bns",
+      "code": "BNS",
+      "title": "Bharatiya Nyaya Sanhita, 2023",
+      "subtitle": "Substantive criminal law; replaced the IPC",
+      "year": 2023,
+      "replaces": "Indian Penal Code, 1860",
+      "kind": "Act",
+      "sections": [
+        {
+          "id": "bns-2",
+          "number": "2",
+          "title": "Definitions",
+          "plain": "Key terms such as \"child\", \"dishonestly\", \"fraudulently\", \"movable property\" and \"voluntarily\" are defined here.",
+          "part": "Ch. I · Preliminary",
+          "text": "",
+          "oldRef": "IPC 6-52",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-3(5)",
+          "number": "3(5)",
+          "title": "Common intention",
+          "plain": "When a criminal act is done by several persons in furtherance of the common intention of all, each is liable as if he did it alone.",
+          "part": "Ch. I · Preliminary",
+          "text": "",
+          "oldRef": "IPC 34",
+          "example": "Three friends plan to rob a shop; one hits the guard. All three are liable for the injury.",
+          "keywords": []
+        },
+        {
+          "id": "bns-4",
+          "number": "4",
+          "title": "Punishments",
+          "plain": "Lists punishments: death, imprisonment for life, imprisonment (rigorous or simple), forfeiture, fine and community service.",
+          "part": "Ch. II · Punishments",
+          "text": "",
+          "oldRef": "IPC 53",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-38",
+          "number": "38",
+          "title": "When the right of private defence extends to causing death",
+          "plain": "You may cause death in defence of your body only if the assault reasonably causes apprehension of death, grievous hurt, rape, kidnapping and similar grave harms.",
+          "part": "Ch. III · General exceptions",
+          "text": "",
+          "oldRef": "IPC 100",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-63",
+          "number": "63",
+          "title": "Rape",
+          "plain": "Defines rape, including the circumstances in which consent is not valid.",
+          "part": "Ch. V · Offences against woman and child",
+          "text": "",
+          "oldRef": "IPC 375",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-100",
+          "number": "100",
+          "title": "Culpable homicide",
+          "plain": "Causing death with the intention of causing death, or such bodily injury as is likely to cause death, or with the knowledge that death is likely.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "Whoever causes death by doing an act with the intention of causing death, or with the intention of causing such bodily injury as is likely to cause death, or with the knowledge that he is likely by such act to cause death, commits the offence of culpable homicide.",
+          "oldRef": "IPC 299",
+          "example": "A hits B with a lathi intending an injury that is likely to cause death. B dies.",
+          "keywords": [
+            "homicide"
+          ]
+        },
+        {
+          "id": "bns-101",
+          "number": "101",
+          "title": "Murder",
+          "plain": "Culpable homicide is murder if the act is done with the intention of causing death, or an injury the offender knows is likely to cause death, or one sufficient in the ordinary course of nature to cause death.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "",
+          "oldRef": "IPC 300",
+          "example": "A fires at B at point-blank range intending to kill. This is murder.",
+          "keywords": [
+            "murder",
+            "provocation"
+          ]
+        },
+        {
+          "id": "bns-103",
+          "number": "103",
+          "title": "Punishment for murder",
+          "plain": "Murder is punished with death or imprisonment for life, and fine. Murder by a group of five or more on grounds of race, caste, community and so on is punished with death or life imprisonment, and fine.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "",
+          "oldRef": "IPC 302",
+          "example": "",
+          "keywords": [
+            "murder",
+            "mob lynching"
+          ]
+        },
+        {
+          "id": "bns-105",
+          "number": "105",
+          "title": "Culpable homicide not amounting to murder",
+          "plain": "Punishment ranges from life imprisonment or up to ten years, depending on whether the act was done with intention or only with knowledge.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "",
+          "oldRef": "IPC 304",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-106",
+          "number": "106",
+          "title": "Causing death by negligence",
+          "plain": "Death by a rash or negligent act is punished with up to five years and fine (two years for a registered medical practitioner during a procedure). Fleeing after a rash driving death without reporting: up to ten years and fine.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "",
+          "oldRef": "IPC 304A",
+          "example": "",
+          "keywords": [
+            "negligence",
+            "hit and run"
+          ]
+        },
+        {
+          "id": "bns-111",
+          "number": "111",
+          "title": "Organised crime",
+          "plain": "Continuing unlawful activity by a member of an organised crime syndicate, such as kidnapping, robbery, vehicle theft, extortion or cyber crime, to gain a material benefit.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "",
+          "oldRef": "New",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-113",
+          "number": "113",
+          "title": "Terrorist act",
+          "plain": "Acts intended to threaten the unity, integrity, security or economic security of India, or to strike terror in people.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "",
+          "oldRef": "New",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-115",
+          "number": "115",
+          "title": "Voluntarily causing hurt",
+          "plain": "Causing hurt intentionally or knowingly. Punishment up to one year, or fine up to ₹10,000, or both.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "",
+          "oldRef": "IPC 323",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-116",
+          "number": "116",
+          "title": "Grievous hurt",
+          "plain": "Defines grievous hurt: emasculation, loss of sight or hearing, loss of a limb or joint, permanent disfiguring of the head or face, fracture or dislocation of a bone or tooth, and hurt that endangers life or causes severe pain for twenty days.",
+          "part": "Ch. VI · Offences affecting the human body",
+          "text": "",
+          "oldRef": "IPC 320",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-152",
+          "number": "152",
+          "title": "Acts endangering sovereignty, unity and integrity of India",
+          "plain": "Punishes acts by words, signs, electronic communication or financial means that excite secession, armed rebellion or subversive activities. Replaces the old sedition offence.",
+          "part": "Ch. VII · Offences against the State",
+          "text": "",
+          "oldRef": "IPC 124A",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-303",
+          "number": "303",
+          "title": "Theft",
+          "plain": "Dishonestly taking movable property out of the possession of any person without their consent.",
+          "part": "Ch. XVII · Offences against property",
+          "text": "",
+          "oldRef": "IPC 378-379",
+          "example": "A takes B's phone from the table when B is not looking, intending to keep it.",
+          "keywords": []
+        },
+        {
+          "id": "bns-308",
+          "number": "308",
+          "title": "Extortion",
+          "plain": "Putting a person in fear of injury and dishonestly inducing them to deliver property or valuable security.",
+          "part": "Ch. XVII · Offences against property",
+          "text": "",
+          "oldRef": "IPC 383-384",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-309",
+          "number": "309",
+          "title": "Robbery",
+          "plain": "Theft or extortion becomes robbery if, to commit it, the offender causes or attempts to cause death, hurt or wrongful restraint, or fear of instant death, hurt or restraint.",
+          "part": "Ch. XVII · Offences against property",
+          "text": "",
+          "oldRef": "IPC 390-392",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bns-318",
+          "number": "318",
+          "title": "Cheating",
+          "plain": "Deceiving a person and dishonestly inducing them to deliver property, or intentionally inducing them to do or omit to do something they would not otherwise do.",
+          "part": "Ch. XVII · Offences against property",
+          "text": "",
+          "oldRef": "IPC 415, 420",
+          "example": "A sells B a fake gold chain as real gold.",
+          "keywords": []
+        },
+        {
+          "id": "bns-351",
+          "number": "351",
+          "title": "Criminal intimidation",
+          "plain": "Threatening a person with injury to person, reputation or property to cause alarm.",
+          "part": "Ch. XIX · Criminal intimidation, insult, annoyance",
+          "text": "",
+          "oldRef": "IPC 503-506",
+          "example": "",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "id": "bnss",
+      "code": "BNSS",
+      "title": "Bharatiya Nagarik Suraksha Sanhita, 2023",
+      "subtitle": "Criminal procedure; replaced the CrPC",
+      "year": 2023,
+      "replaces": "Code of Criminal Procedure, 1973",
+      "kind": "Act",
+      "sections": [
+        {
+          "id": "bnss-35",
+          "number": "35",
+          "title": "Arrest by police without a warrant",
+          "plain": "Police may arrest without warrant in specified cases, but must issue a notice of appearance for offences punishable under seven years and record reasons for any arrest.",
+          "part": "Ch. V · Arrest of persons",
+          "text": "",
+          "oldRef": "CrPC 41",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bnss-43(5)",
+          "number": "43(5)",
+          "title": "Arrest of women",
+          "plain": "A woman is not normally arrested between sunset and sunrise. In exceptional cases a woman police officer needs the prior written permission of a Judicial Magistrate of the first class.",
+          "part": "Ch. V · Arrest of persons",
+          "text": "",
+          "oldRef": "CrPC 46(4)",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bnss-47",
+          "number": "47",
+          "title": "Grounds of arrest",
+          "plain": "The person arrested must be told the full particulars of the offence and the grounds of arrest, and the right to bail if applicable.",
+          "part": "Ch. V · Arrest of persons",
+          "text": "",
+          "oldRef": "CrPC 50",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bnss-58",
+          "number": "58",
+          "title": "Not to detain more than 24 hours",
+          "plain": "An arrested person cannot be detained for more than 24 hours without a Magistrate's order, excluding the travel time.",
+          "part": "Ch. V · Arrest of persons",
+          "text": "",
+          "oldRef": "CrPC 57",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bnss-173",
+          "number": "173",
+          "title": "Information in cognizable cases (FIR)",
+          "plain": "Information about a cognizable offence can be given orally or electronically, at any police station. Zero FIR and e-FIR are recognised.",
+          "part": "Ch. XIII · Information to the police",
+          "text": "",
+          "oldRef": "CrPC 154",
+          "example": "",
+          "keywords": [
+            "FIR",
+            "zero fir"
+          ]
+        },
+        {
+          "id": "bnss-176",
+          "number": "176",
+          "title": "Procedure for investigation",
+          "plain": "For offences punishable with seven years or more, a forensic expert must visit the scene to collect evidence.",
+          "part": "Ch. XIII · Information to the police",
+          "text": "",
+          "oldRef": "CrPC 157",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bnss-183",
+          "number": "183",
+          "title": "Recording of confessions",
+          "plain": "A Magistrate may record a confession or statement made in the course of an investigation.",
+          "part": "Ch. XIII · Information to the police",
+          "text": "",
+          "oldRef": "CrPC 164",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bnss-187",
+          "number": "187",
+          "title": "Procedure when investigation cannot be completed in 24 hours",
+          "plain": "The Magistrate may authorise detention up to 15 days in police custody, and up to 60 or 90 days in all depending on the offence. After that the accused is entitled to default bail.",
+          "part": "Ch. XIII · Information to the police",
+          "text": "",
+          "oldRef": "CrPC 167",
+          "example": "",
+          "keywords": [
+            "default bail"
+          ]
+        },
+        {
+          "id": "bnss-479",
+          "number": "479",
+          "title": "Maximum period of detention for undertrials",
+          "plain": "An undertrial who has served half the maximum sentence may be released on bond. A first-time offender may be released after one-third.",
+          "part": "Ch. XXXV · Provisions as to bail and bonds",
+          "text": "",
+          "oldRef": "CrPC 436A",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bnss-480",
+          "number": "480",
+          "title": "Bail in non-bailable offences",
+          "plain": "When a person accused of a non-bailable offence is arrested, the court may release him on bail, except where there are reasonable grounds to believe he has committed an offence punishable with death or life imprisonment.",
+          "part": "Ch. XXXV · Provisions as to bail and bonds",
+          "text": "",
+          "oldRef": "CrPC 437",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bnss-482",
+          "number": "482",
+          "title": "Anticipatory bail",
+          "plain": "A person who fears arrest for a non-bailable offence can apply to the High Court or the Court of Session for a direction that he be released on bail if arrested.",
+          "part": "Ch. XXXV · Provisions as to bail and bonds",
+          "text": "",
+          "oldRef": "CrPC 438",
+          "example": "A is named in a complaint and fears arrest. He applies for anticipatory bail before being arrested.",
+          "keywords": [
+            "bail",
+            "anticipatory"
+          ]
+        },
+        {
+          "id": "bnss-483",
+          "number": "483",
+          "title": "Special powers of High Court or Court of Session regarding bail",
+          "plain": "The High Court or Court of Session may direct that any person in custody be released on bail.",
+          "part": "Ch. XXXV · Provisions as to bail and bonds",
+          "text": "",
+          "oldRef": "CrPC 439",
+          "example": "",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "id": "bsa",
+      "code": "BSA",
+      "title": "Bharatiya Sakshya Adhiniyam, 2023",
+      "subtitle": "Law of evidence; replaced the Evidence Act",
+      "year": 2023,
+      "replaces": "Indian Evidence Act, 1872",
+      "kind": "Act",
+      "sections": [
+        {
+          "id": "bsa-23",
+          "number": "23",
+          "title": "Confession to police officer",
+          "plain": "A confession made to a police officer cannot be proved against a person accused of an offence.",
+          "part": "Ch. II · Relevancy of facts",
+          "text": "",
+          "oldRef": "IEA 25",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bsa-26",
+          "number": "26",
+          "title": "Statements by persons who cannot be called as witnesses",
+          "plain": "Statements by a dead or untraceable person, including dying declarations about the cause of their death, are relevant.",
+          "part": "Ch. II · Relevancy of facts",
+          "text": "",
+          "oldRef": "IEA 32",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "bsa-63",
+          "number": "63",
+          "title": "Admissibility of electronic records",
+          "plain": "An electronic record is admissible as a document if the conditions are met and a certificate in the prescribed form is given.",
+          "part": "Ch. V · Documentary evidence",
+          "text": "",
+          "oldRef": "IEA 65B",
+          "example": "",
+          "keywords": [
+            "electronic evidence",
+            "certificate"
+          ]
+        },
+        {
+          "id": "bsa-104",
+          "number": "104",
+          "title": "Burden of proof",
+          "plain": "Whoever desires a court to give judgment on facts they assert must prove that those facts exist.",
+          "part": "Ch. VII · Burden of proof",
+          "text": "",
+          "oldRef": "IEA 101",
+          "example": "",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "id": "ica",
+      "code": "ICA",
+      "title": "Indian Contract Act, 1872",
+      "subtitle": "Contracts, consideration, breach",
+      "year": 1872,
+      "replaces": "",
+      "kind": "Act",
+      "sections": [
+        {
+          "id": "ica-2",
+          "number": "2",
+          "title": "Interpretation clause",
+          "plain": "Defines proposal, promise, consideration, agreement, void and voidable.",
+          "part": "Ch. I · Communication, acceptance, revocation",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "ica-10",
+          "number": "10",
+          "title": "What agreements are contracts",
+          "plain": "All agreements are contracts if made with free consent of competent parties, for a lawful consideration and with a lawful object, and are not expressly declared void.",
+          "part": "Ch. I · Communication, acceptance, revocation",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "essentials"
+          ]
+        },
+        {
+          "id": "ica-11",
+          "number": "11",
+          "title": "Who are competent to contract",
+          "plain": "Every person who is of the age of majority, of sound mind and not disqualified by law can contract. A minor's agreement is void.",
+          "part": "Ch. I · Communication, acceptance, revocation",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "ica-15",
+          "number": "15",
+          "title": "Coercion",
+          "plain": "Committing or threatening to commit any act forbidden by the Penal law, or unlawfully detaining property, to cause a person to agree.",
+          "part": "Ch. II · Contracts, voidable contracts",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "ica-19",
+          "number": "19",
+          "title": "Voidability of agreements without free consent",
+          "plain": "When consent is caused by coercion, fraud or misrepresentation, the agreement is voidable at the option of the party whose consent was so caused.",
+          "part": "Ch. II · Contracts, voidable contracts",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "ica-27",
+          "number": "27",
+          "title": "Agreement in restraint of trade void",
+          "plain": "Every agreement by which anyone is restrained from exercising a lawful profession, trade or business is void to that extent.",
+          "part": "Ch. II · Void agreements",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "ica-56",
+          "number": "56",
+          "title": "Agreement to do impossible act",
+          "plain": "An agreement to do an impossible act is void. A contract that becomes impossible or unlawful after it is made becomes void.",
+          "part": "Ch. IV · Performance of contracts",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "frustration"
+          ]
+        },
+        {
+          "id": "ica-73",
+          "number": "73",
+          "title": "Compensation for loss or damage caused by breach",
+          "plain": "The party who suffers by breach is entitled to compensation for loss that naturally arose, or that the parties knew was likely, but not for remote loss.",
+          "part": "Ch. VI · Consequences of breach",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": [
+            "damages"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rti",
+      "code": "RTI",
+      "title": "Right to Information Act, 2005",
+      "subtitle": "Access to public information",
+      "year": 2005,
+      "replaces": "",
+      "kind": "Act",
+      "sections": [
+        {
+          "id": "rti-3",
+          "number": "3",
+          "title": "Right to information",
+          "plain": "Subject to the Act, all citizens have the right to information.",
+          "part": "Ch. II · Right to information",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "rti-6",
+          "number": "6",
+          "title": "Request for obtaining information",
+          "plain": "A request can be made in writing or electronically to the Public Information Officer, with the prescribed fee.",
+          "part": "Ch. II · Right to information",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "rti-7(1)",
+          "number": "7(1)",
+          "title": "Disposal of request",
+          "plain": "The PIO must provide the information, or reject it with reasons, within 30 days. For life or liberty the time is 48 hours.",
+          "part": "Ch. II · Right to information",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "rti-19",
+          "number": "19",
+          "title": "Appeal",
+          "plain": "A first appeal lies to the officer senior to the PIO within 30 days, and a second appeal to the Information Commission within 90 days.",
+          "part": "Ch. III · Appeals",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        }
+      ]
+    },
+    {
+      "id": "cpa",
+      "code": "CPA",
+      "title": "Consumer Protection Act, 2019",
+      "subtitle": "Consumer rights and remedies",
+      "year": 2019,
+      "replaces": "",
+      "kind": "Act",
+      "sections": [
+        {
+          "id": "cpa-2(9)",
+          "number": "2(9)",
+          "title": "Consumer rights",
+          "plain": "The right to safety, information, choice, to be heard, to seek redressal and consumer awareness.",
+          "part": "Ch. I · Preliminary",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "cpa-35",
+          "number": "35",
+          "title": "Complaint can be filed online",
+          "plain": "A complaint can be filed with the District Commission, including electronically.",
+          "part": "Ch. IV · Consumer Disputes Redressal Commissions",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        },
+        {
+          "id": "cpa-2(11)",
+          "number": "2(11)",
+          "title": "Deficiency",
+          "plain": "Any fault, imperfection, shortcoming or inadequacy in the quality, nature or manner of performance of a service.",
+          "part": "Ch. I · Preliminary",
+          "text": "",
+          "oldRef": "",
+          "example": "",
+          "keywords": []
+        }
+      ]
+    }
+  ],
+  "feed": [
+    {
+      "id": "hc-1",
+      "kind": "highCourt",
+      "title": "Bail order must record reasons, even when it is a short one, says the Court",
+      "summary": "Sample update: the Court sets aside a cryptic bail order and reminds trial courts to record brief reasons.",
+      "body": [
+        "This is sample data for the design build. A real feed would be loaded from the CMS.",
+        "The Bench observed that an order granting or refusing bail need not be long, but it must show that the judge applied their mind to the nature of the allegation, the role of the accused and the risk of tampering.",
+        "The matter was sent back to the trial court for a fresh decision within two weeks."
+      ],
+      "date": "2 Dec 2026",
+      "readMin": 3,
+      "source": "Sample data",
+      "court": "Delhi High Court",
+      "tags": [
+        "Bail",
+        "BNSS"
+      ],
+      "takeaway": "A bail order without reasons can be set aside."
+    },
+    {
+      "id": "hc-2",
+      "kind": "highCourt",
+      "title": "Landlord cannot cut off water and power to force an eviction, Court holds",
+      "summary": "Sample update: essential services cannot be used as a weapon in a tenancy dispute.",
+      "body": [
+        "This is sample data for the design build.",
+        "A tenant approached the High Court after electricity and water supply to his shop was disconnected. The Court held that a landlord must use the process of law to recover possession and cannot resort to self-help."
+      ],
+      "date": "1 Dec 2026",
+      "readMin": 2,
+      "source": "Sample data",
+      "court": "Bombay High Court",
+      "tags": [
+        "Property",
+        "Tenancy"
+      ],
+      "takeaway": "Even a valid eviction claim must go through the courts."
+    },
+    {
+      "id": "hc-3",
+      "kind": "highCourt",
+      "title": "Online FIR cannot be refused only because the crime happened in another district",
+      "summary": "Sample update: the Court reminds police that jurisdiction is not a ground to refuse registration.",
+      "body": [
+        "This is sample data for the design build.",
+        "The Court noted that a Zero FIR can be registered at any police station and then transferred. Officers who turn complainants away risk departmental action."
+      ],
+      "date": "30 Nov 2026",
+      "readMin": 2,
+      "source": "Sample data",
+      "court": "Madras High Court",
+      "tags": [
+        "FIR",
+        "BNSS Sec. 173"
+      ],
+      "takeaway": "Police must register the FIR first and transfer it later."
+    },
+    {
+      "id": "hc-4",
+      "kind": "highCourt",
+      "title": "Employer must pay full wages when a suspension is held illegal",
+      "summary": "Sample update: back wages follow an unlawful suspension unless the employer shows good cause.",
+      "body": [
+        "This is sample data for the design build.",
+        "The Court quashed a suspension order passed without a show-cause notice and directed payment of back wages with interest."
+      ],
+      "date": "28 Nov 2026",
+      "readMin": 3,
+      "source": "Sample data",
+      "court": "Karnataka High Court",
+      "tags": [
+        "Labour",
+        "Service law"
+      ],
+      "takeaway": "Natural justice applies to suspensions too."
+    },
+    {
+      "id": "hc-5",
+      "kind": "highCourt",
+      "title": "Court asks State to frame guidelines on use of body-worn cameras at arrests",
+      "summary": "Sample update: a direction to document arrests, inspired by earlier custody safeguards.",
+      "body": [
+        "This is sample data for the design build.",
+        "Referring to D.K. Basu, the Bench asked the State to place on record how it will document arrests and keep recordings for a fixed period."
+      ],
+      "date": "26 Nov 2026",
+      "readMin": 2,
+      "source": "Sample data",
+      "court": "Allahabad High Court",
+      "tags": [
+        "Arrest",
+        "Custody"
+      ],
+      "takeaway": "Arrest documentation is moving beyond paper memos."
+    },
+    {
+      "id": "sc-1",
+      "kind": "supremeCourt",
+      "title": "Headline of a key Supreme Court ruling goes here",
+      "summary": "Sample update: placeholder for the weekly Supreme Court headline from the CMS.",
+      "body": [
+        "This is a placeholder story for the design build. The real headline is written by the editorial team each week."
+      ],
+      "date": "3 Dec 2026",
+      "readMin": 3,
+      "source": "Sample data",
+      "court": "Supreme Court of India",
+      "tags": [
+        "Constitution"
+      ],
+      "takeaway": ""
+    },
+    {
+      "id": "news-1",
+      "kind": "news",
+      "title": "Why the new criminal laws are changing how FIRs are filed",
+      "summary": "A simple guide to e-FIR, Zero FIR and the time limits that now apply.",
+      "body": [
+        "Under the BNSS, a person can report a cognizable offence orally or electronically. If it is reported electronically, the informant must sign within three days for it to be registered.",
+        "Zero FIR lets a complainant register at any police station, which then sends it to the station that has jurisdiction.",
+        "For offences punishable with three to seven years, the police may hold a preliminary enquiry within 14 days before registering the FIR in certain cases."
+      ],
+      "date": "3 Dec 2026",
+      "readMin": 4,
+      "source": "Sample data",
+      "court": "",
+      "tags": [
+        "BNSS",
+        "FIR"
+      ],
+      "takeaway": "You can report a crime online, but remember to sign within three days."
+    },
+    {
+      "id": "news-2",
+      "kind": "news",
+      "title": "Law schools add courses on cyber law and the new criminal codes",
+      "summary": "Universities are updating syllabi to cover BNS, BNSS and BSA.",
+      "body": [
+        "Sample story for the design build. Many law schools have begun teaching the new criminal laws alongside the older codes so students can read old judgments in the new context."
+      ],
+      "date": "1 Dec 2026",
+      "readMin": 2,
+      "source": "Sample data",
+      "court": "",
+      "tags": [
+        "Education"
+      ],
+      "takeaway": ""
+    },
+    {
+      "id": "bill-1",
+      "kind": "bill",
+      "title": "What a data protection law means for everyday users",
+      "summary": "Consent, notice and the right to correct your data, explained.",
+      "body": [
+        "A data protection law gives you the right to know why your data is collected, to withdraw consent, and to ask for corrections.",
+        "It also places duties on companies, called data fiduciaries, to keep personal data safe."
+      ],
+      "date": "29 Nov 2026",
+      "readMin": 4,
+      "source": "Sample data",
+      "court": "",
+      "tags": [
+        "Privacy",
+        "Policy"
+      ],
+      "takeaway": ""
+    },
+    {
+      "id": "art-1",
+      "kind": "article",
+      "title": "Murder or culpable homicide? A three-step test for exams",
+      "summary": "A repeatable way to answer the most common criminal-law question.",
+      "body": [
+        "Step 1: Was there an intention to cause death, or knowledge that death was likely? If not, look at negligence, not homicide.",
+        "Step 2: Does one of the four limbs of the definition of murder apply? In particular, was the injury sufficient in the ordinary course of nature to cause death?",
+        "Step 3: Check the exceptions: grave and sudden provocation, private defence, public servant, sudden fight, and consent.",
+        "If an exception applies, the offence falls from murder to culpable homicide not amounting to murder."
+      ],
+      "date": "27 Nov 2026",
+      "readMin": 5,
+      "source": "Nyaya Kural editorial",
+      "court": "",
+      "tags": [
+        "BNS",
+        "Exam tips"
+      ],
+      "takeaway": "Check intention first, then the four limbs, then the exceptions."
+    },
+    {
+      "id": "art-2",
+      "kind": "article",
+      "title": "How to read a Supreme Court judgment in 10 minutes",
+      "summary": "Start with the issue and the final order, then go back for the reasoning.",
+      "body": [
+        "Read the headnote or the synopsis first. Then find the issue, the holding and the operative order.",
+        "Note whether a passage is the ratio (the binding reasoning) or obiter (a side remark).",
+        "Finish by checking which earlier cases were followed, distinguished or overruled."
+      ],
+      "date": "24 Nov 2026",
+      "readMin": 4,
+      "source": "Nyaya Kural editorial",
+      "court": "",
+      "tags": [
+        "Study skills"
+      ],
+      "takeaway": "Issue, holding, order. Then ratio vs obiter."
+    },
+    {
+      "id": "art-3",
+      "kind": "article",
+      "title": "Contract law traps: counter-offers, invitations and silence",
+      "summary": "Three small facts that change the answer in a CLAT legal reasoning question.",
+      "body": [
+        "A counter-offer kills the original offer. A priced display is only an invitation to treat. Silence is not acceptance unless the parties agreed it would be."
+      ],
+      "date": "20 Nov 2026",
+      "readMin": 3,
+      "source": "Nyaya Kural editorial",
+      "court": "",
+      "tags": [
+        "Contract",
+        "CLAT"
+      ],
+      "takeaway": ""
+    }
+  ],
+  "exams": [
+    {
+      "id": "clat-4",
+      "kind": "clat",
+      "title": "CLAT Mini Mock 4",
+      "subtitle": "Exam pattern · 5 sections · passage-based",
+      "durationMin": 35,
+      "sections": [
+        {
+          "name": "English Language",
+          "questionIds": [
+            "c-e1",
+            "c-e2",
+            "c-e3",
+            "c-e4",
+            "c-e5",
+            "c-e6"
+          ]
+        },
+        {
+          "name": "Current Affairs & GK",
+          "questionIds": [
+            "c-g1",
+            "c-g2",
+            "c-g3",
+            "c-g4",
+            "c-g5"
+          ]
+        },
+        {
+          "name": "Legal Reasoning",
+          "questionIds": [
+            "c-l1",
+            "c-l2",
+            "c-l3",
+            "c-l4",
+            "c-l5",
+            "c-l6",
+            "c-l7",
+            "c-l8",
+            "c-l9"
+          ]
+        },
+        {
+          "name": "Logical Reasoning",
+          "questionIds": [
+            "c-r1",
+            "c-r2",
+            "c-r3",
+            "c-r4"
+          ]
+        },
+        {
+          "name": "Quantitative Techniques",
+          "questionIds": [
+            "c-q1",
+            "c-q2",
+            "c-q3"
+          ]
+        }
+      ],
+      "instructions": [
+        "The test has five sections. You can move between sections at any time.",
+        "Each correct answer carries +1 mark. Each wrong answer carries a penalty of 0.25 marks. Unanswered questions carry no marks.",
+        "Questions are based on passages, so read the passage before answering. A passage stays visible above its questions.",
+        "Use \"Mark for review\" to flag a question. Marked questions with an answer are still counted.",
+        "The timer runs from the moment you press Start. The test submits automatically when time is up.",
+        "Do not close the app during the test. Your answers are saved as you go."
+      ],
+      "correctMarks": 1.0,
+      "negativeMarks": 0.25,
+      "freeToAttempt": true,
+      "pastPaper": false,
+      "participants": 4310
+    },
+    {
+      "id": "clat-legal",
+      "kind": "clat",
+      "title": "CLAT Sectional: Legal Reasoning",
+      "subtitle": "Principle and facts · 3 passages",
+      "durationMin": 14,
+      "sections": [
+        {
+          "name": "Legal Reasoning",
+          "questionIds": [
+            "c-l1",
+            "c-l2",
+            "c-l3",
+            "c-l4",
+            "c-l5",
+            "c-l6",
+            "c-l7",
+            "c-l8",
+            "c-l9"
+          ]
+        }
+      ],
+      "instructions": [
+        "The test has five sections. You can move between sections at any time.",
+        "Each correct answer carries +1 mark. Each wrong answer carries a penalty of 0.25 marks. Unanswered questions carry no marks.",
+        "Questions are based on passages, so read the passage before answering. A passage stays visible above its questions.",
+        "Use \"Mark for review\" to flag a question. Marked questions with an answer are still counted.",
+        "The timer runs from the moment you press Start. The test submits automatically when time is up.",
+        "Do not close the app during the test. Your answers are saved as you go."
+      ],
+      "correctMarks": 1.0,
+      "negativeMarks": 0.25,
+      "freeToAttempt": true,
+      "pastPaper": false,
+      "participants": 2860
+    },
+    {
+      "id": "clat-eng",
+      "kind": "clat",
+      "title": "CLAT Sectional: English and Current Affairs",
+      "subtitle": "Reading comprehension and GK",
+      "durationMin": 14,
+      "sections": [
+        {
+          "name": "English Language",
+          "questionIds": [
+            "c-e1",
+            "c-e2",
+            "c-e3",
+            "c-e4",
+            "c-e5",
+            "c-e6"
+          ]
+        },
+        {
+          "name": "Current Affairs & GK",
+          "questionIds": [
+            "c-g1",
+            "c-g2",
+            "c-g3",
+            "c-g4",
+            "c-g5"
+          ]
+        }
+      ],
+      "instructions": [
+        "The test has five sections. You can move between sections at any time.",
+        "Each correct answer carries +1 mark. Each wrong answer carries a penalty of 0.25 marks. Unanswered questions carry no marks.",
+        "Questions are based on passages, so read the passage before answering. A passage stays visible above its questions.",
+        "Use \"Mark for review\" to flag a question. Marked questions with an answer are still counted.",
+        "The timer runs from the moment you press Start. The test submits automatically when time is up.",
+        "Do not close the app during the test. Your answers are saved as you go."
+      ],
+      "correctMarks": 1.0,
+      "negativeMarks": 0.25,
+      "freeToAttempt": false,
+      "pastPaper": false,
+      "participants": 1920
+    },
+    {
+      "id": "aibe-1",
+      "kind": "aibe",
+      "title": "AIBE Practice Paper 1",
+      "subtitle": "Mixed subjects · no negative marking",
+      "durationMin": 30,
+      "sections": [
+        {
+          "name": "Constitutional Law",
+          "questionIds": [
+            "coi-1",
+            "coi-2",
+            "coi-3",
+            "coi-4",
+            "coi-5",
+            "coi-6",
+            "coi-9",
+            "coi-11"
+          ]
+        },
+        {
+          "name": "Criminal Law (BNS)",
+          "questionIds": [
+            "bns-1",
+            "bns-2",
+            "bns-3",
+            "bns-4",
+            "bns-8",
+            "bns-9"
+          ]
+        },
+        {
+          "name": "Criminal Procedure (BNSS)",
+          "questionIds": [
+            "bnss-1",
+            "bnss-2",
+            "bnss-3",
+            "bnss-4"
+          ]
+        },
+        {
+          "name": "Evidence (BSA)",
+          "questionIds": [
+            "bsa-1",
+            "bsa-2",
+            "bsa-3"
+          ]
+        },
+        {
+          "name": "Contract and Torts",
+          "questionIds": [
+            "ica-4",
+            "ica-6",
+            "tort-1",
+            "tort-3"
+          ]
+        }
+      ],
+      "instructions": [
+        "All questions are multiple choice with one correct answer.",
+        "Each correct answer carries +1 mark. There is no negative marking.",
+        "You can move freely between questions using the question palette.",
+        "Use \"Mark for review\" to flag questions you want to revisit.",
+        "The test submits automatically when time is up."
+      ],
+      "correctMarks": 1.0,
+      "negativeMarks": 0.0,
+      "freeToAttempt": true,
+      "pastPaper": false,
+      "participants": 3180
+    },
+    {
+      "id": "aibe-2",
+      "kind": "aibe",
+      "title": "AIBE Practice Paper 2",
+      "subtitle": "Procedure and evidence focus",
+      "durationMin": 20,
+      "sections": [
+        {
+          "name": "Criminal Procedure (BNSS)",
+          "questionIds": [
+            "bnss-1",
+            "bnss-2",
+            "bnss-3",
+            "bnss-4",
+            "bnss-5",
+            "bnss-6",
+            "bnss-7"
+          ]
+        },
+        {
+          "name": "Evidence (BSA)",
+          "questionIds": [
+            "bsa-1",
+            "bsa-2",
+            "bsa-3",
+            "bsa-4"
+          ]
+        },
+        {
+          "name": "Contract Act",
+          "questionIds": [
+            "ica-1",
+            "ica-2",
+            "ica-3",
+            "ica-5",
+            "ica-7",
+            "ica-8",
+            "ica-9"
+          ]
+        }
+      ],
+      "instructions": [
+        "All questions are multiple choice with one correct answer.",
+        "Each correct answer carries +1 mark. There is no negative marking.",
+        "You can move freely between questions using the question palette.",
+        "Use \"Mark for review\" to flag questions you want to revisit.",
+        "The test submits automatically when time is up."
+      ],
+      "correctMarks": 1.0,
+      "negativeMarks": 0.0,
+      "freeToAttempt": true,
+      "pastPaper": false,
+      "participants": 2240
+    },
+    {
+      "id": "jud-1",
+      "kind": "judiciary",
+      "title": "Judiciary Prelims Sample",
+      "subtitle": "Civil Judge (Junior Division) pattern",
+      "durationMin": 20,
+      "sections": [
+        {
+          "name": "Constitution",
+          "questionIds": [
+            "coi-7",
+            "coi-8",
+            "coi-10",
+            "coi-12",
+            "coi-13",
+            "coi-14",
+            "coi-15",
+            "coi-16"
+          ]
+        },
+        {
+          "name": "Criminal Law",
+          "questionIds": [
+            "bns-5",
+            "bns-6",
+            "bns-7",
+            "bns-10",
+            "bns-11",
+            "bns-12",
+            "bns-13"
+          ]
+        },
+        {
+          "name": "Procedure and Evidence",
+          "questionIds": [
+            "bnss-5",
+            "bnss-6",
+            "bnss-7",
+            "bsa-4"
+          ]
+        }
+      ],
+      "instructions": [
+        "All questions are multiple choice with one correct answer.",
+        "Each correct answer carries +1 mark. There is no negative marking.",
+        "You can move freely between questions using the question palette.",
+        "Use \"Mark for review\" to flag questions you want to revisit.",
+        "The test submits automatically when time is up."
+      ],
+      "correctMarks": 1.0,
+      "negativeMarks": 0.33,
+      "freeToAttempt": false,
+      "pastPaper": false,
+      "participants": 980
+    }
+  ],
+  "opponents": [
+    {
+      "name": "Rahul K.",
+      "city": "Patna",
+      "xp": 1150,
+      "won": 22,
+      "lost": 14
+    },
+    {
+      "name": "Sana M.",
+      "city": "Hyderabad",
+      "xp": 1210,
+      "won": 17,
+      "lost": 12
+    },
+    {
+      "name": "Nikhil B.",
+      "city": "Pune",
+      "xp": 1095,
+      "won": 15,
+      "lost": 15
+    },
+    {
+      "name": "Tara I.",
+      "city": "Kolkata",
+      "xp": 1260,
+      "won": 25,
+      "lost": 10
+    }
+  ],
+  "league": [
+    {
+      "name": "Ishita R.",
+      "city": "Delhi",
+      "xp": 2140
+    },
+    {
+      "name": "Kabir M.",
+      "city": "Pune",
+      "xp": 1980
+    },
+    {
+      "name": "Ananya S.",
+      "city": "Bengaluru",
+      "xp": 1760
+    },
+    {
+      "name": "Rohan V.",
+      "city": "Lucknow",
+      "xp": 1610
+    },
+    {
+      "name": "Meera N.",
+      "city": "Kochi",
+      "xp": 1495
+    },
+    {
+      "name": "Arjun T.",
+      "city": "Jaipur",
+      "xp": 1320
+    },
+    {
+      "name": "Priya S.",
+      "city": "Mumbai",
+      "xp": 1240
+    },
+    {
+      "name": "You",
+      "city": "Delhi",
+      "xp": 1180
+    },
+    {
+      "name": "Farhan A.",
+      "city": "Hyderabad",
+      "xp": 1120
+    },
+    {
+      "name": "Sneha P.",
+      "city": "Chennai",
+      "xp": 1065
+    },
+    {
+      "name": "Vikram D.",
+      "city": "Patna",
+      "xp": 990
+    },
+    {
+      "name": "Tanvi K.",
+      "city": "Nagpur",
+      "xp": 940
+    },
+    {
+      "name": "Rahul J.",
+      "city": "Bhopal",
+      "xp": 880
+    },
+    {
+      "name": "Divya M.",
+      "city": "Mysuru",
+      "xp": 835
+    },
+    {
+      "name": "Imran Q.",
+      "city": "Srinagar",
+      "xp": 790
+    },
+    {
+      "name": "Nisha B.",
+      "city": "Kolkata",
+      "xp": 740
+    },
+    {
+      "name": "Harsh G.",
+      "city": "Surat",
+      "xp": 700
+    },
+    {
+      "name": "Pooja L.",
+      "city": "Indore",
+      "xp": 655
+    },
+    {
+      "name": "Dev A.",
+      "city": "Chandigarh",
+      "xp": 610
+    },
+    {
+      "name": "Lakshmi V.",
+      "city": "Coimbatore",
+      "xp": 560
+    },
+    {
+      "name": "Gaurav S.",
+      "city": "Dehradun",
+      "xp": 515
+    },
+    {
+      "name": "Aisha K.",
+      "city": "Bhubaneswar",
+      "xp": 470
+    },
+    {
+      "name": "Manoj R.",
+      "city": "Raipur",
+      "xp": 430
+    },
+    {
+      "name": "Shreya T.",
+      "city": "Guwahati",
+      "xp": 385
+    },
+    {
+      "name": "Yash P.",
+      "city": "Ahmedabad",
+      "xp": 340
+    },
+    {
+      "name": "Kavya N.",
+      "city": "Vizag",
+      "xp": 290
+    },
+    {
+      "name": "Zoya H.",
+      "city": "Lucknow",
+      "xp": 240
+    },
+    {
+      "name": "Aditya C.",
+      "city": "Ranchi",
+      "xp": 180
+    },
+    {
+      "name": "Rhea D.",
+      "city": "Goa",
+      "xp": 120
+    },
+    {
+      "name": "Neil F.",
+      "city": "Shimla",
+      "xp": 60
+    }
+  ],
+  "featuredJudgmentId": "",
+  "judgments": [
+    {
+      "id": "puttaswamy",
+      "title": "K.S. Puttaswamy (Retd.) v. Union of India",
+      "court": "Supreme Court of India",
+      "date": "24 Aug 2017",
+      "bench": "9-judge bench",
+      "citation": "(2017) 10 SCC 1",
+      "summary": "A nine-judge Bench held that privacy is a fundamental right protected by the Constitution.",
+      "facts": "Aadhaar was challenged as a breach of privacy. The government pointed to two older, larger benches, M.P. Sharma (1954) and Kharak Singh (1962), that had not recognised a right to privacy, so the question went to nine judges.",
+      "issue": "Is the right to privacy a fundamental right under the Constitution?",
+      "held": "Yes, unanimously. Privacy is part of the right to life and personal liberty under Article 21 and the freedoms in Part III. M.P. Sharma and Kharak Singh were overruled on this point. Privacy can be limited, but only by a law that is fair, just and reasonable and is necessary and proportionate.",
+      "whyItMatters": "It became the base for later rulings, including Navtej Singh Johar (2018) on Section 377, and for debates on data protection and surveillance.",
+      "outcome": "Unanimous",
+      "readSeconds": 60,
+      "questionIds": [
+        "coi-3",
+        "coi-11"
+      ]
+    },
+    {
+      "id": "kesavananda",
+      "title": "Kesavananda Bharati v. State of Kerala",
+      "court": "Supreme Court of India",
+      "date": "24 Apr 1973",
+      "bench": "13-judge bench",
+      "citation": "(1973) 4 SCC 225",
+      "summary": "Parliament can amend the Constitution, but not its basic structure.",
+      "facts": "The head of a Kerala mutt challenged State land-reform laws and the constitutional amendments that protected them. The case grew into the biggest bench the Court has ever sat in.",
+      "issue": "How far can Parliament amend the Constitution under Article 368?",
+      "held": "By a narrow 7:6 margin the Court held that Parliament has wide power to amend, including Fundamental Rights, but cannot destroy or alter the basic structure of the Constitution.",
+      "whyItMatters": "It is the foundation of judicial review of amendments. Later cases used it to strike down amendments and to protect federalism, secularism and the rule of law.",
+      "outcome": "7 : 6",
+      "readSeconds": 75,
+      "questionIds": [
+        "coi-4",
+        "coi-1"
+      ]
+    },
+    {
+      "id": "maneka",
+      "title": "Maneka Gandhi v. Union of India",
+      "court": "Supreme Court of India",
+      "date": "25 Jan 1978",
+      "bench": "7-judge bench",
+      "citation": "(1978) 1 SCC 248",
+      "summary": "Any procedure that affects life or liberty must be fair, just and reasonable.",
+      "facts": "The Government impounded Maneka Gandhi's passport \"in the public interest\" without giving reasons or a hearing.",
+      "issue": "Does \"procedure established by law\" in Article 21 allow any procedure the legislature prescribes?",
+      "held": "No. The procedure must be fair, just and reasonable, and Articles 14, 19 and 21 must be read together. Natural justice applies.",
+      "whyItMatters": "It widened Article 21 from a narrow guarantee into the source of many new rights, such as speedy trial and legal aid.",
+      "outcome": "Unanimous result",
+      "readSeconds": 60,
+      "questionIds": [
+        "coi-11",
+        "coi-6"
+      ]
+    },
+    {
+      "id": "vishaka",
+      "title": "Vishaka v. State of Rajasthan",
+      "court": "Supreme Court of India",
+      "date": "13 Aug 1997",
+      "bench": "3-judge bench",
+      "citation": "(1997) 6 SCC 241",
+      "summary": "The Court laid down binding guidelines against sexual harassment at the workplace.",
+      "facts": "A social worker, Bhanwari Devi, was gang-raped after trying to stop a child marriage. Women's groups filed a petition for a law to protect working women.",
+      "issue": "In the absence of a law, how can women's rights under Articles 14, 15, 19 and 21 be protected at work?",
+      "held": "The Court laid down guidelines, to operate as law until Parliament legislated, defining sexual harassment and requiring a complaints committee.",
+      "whyItMatters": "It led to the Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013.",
+      "outcome": "Guidelines issued",
+      "readSeconds": 60,
+      "questionIds": [
+        "coi-2",
+        "coi-16"
+      ]
+    },
+    {
+      "id": "navtej",
+      "title": "Navtej Singh Johar v. Union of India",
+      "court": "Supreme Court of India",
+      "date": "6 Sep 2018",
+      "bench": "5-judge bench",
+      "citation": "(2018) 10 SCC 1",
+      "summary": "Section 377 IPC was read down so that consensual same-sex conduct between adults is not a crime.",
+      "facts": "Petitioners challenged Section 377 of the IPC, which criminalised \"carnal intercourse against the order of nature\".",
+      "issue": "Is Section 377, as applied to consenting adults, constitutional?",
+      "held": "No. The provision violated Articles 14, 15, 19 and 21 to the extent it criminalised consensual conduct between adults. Suresh Kumar Koushal (2013) was overruled.",
+      "whyItMatters": "It applied the privacy and dignity reasoning of Puttaswamy and is cited on constitutional morality.",
+      "outcome": "Unanimous",
+      "readSeconds": 70,
+      "questionIds": [
+        "coi-3",
+        "coi-2"
+      ]
+    },
+    {
+      "id": "dkbasu",
+      "title": "D.K. Basu v. State of West Bengal",
+      "court": "Supreme Court of India",
+      "date": "18 Dec 1996",
+      "bench": "2-judge bench",
+      "citation": "(1997) 1 SCC 416",
+      "summary": "The Court issued mandatory safeguards to be followed at every arrest.",
+      "facts": "A letter to the Chief Justice about custodial deaths was treated as a writ petition.",
+      "issue": "What safeguards are needed to prevent custodial torture and deaths?",
+      "held": "Police must wear clear name tags, prepare an arrest memo attested by a witness, inform a relative, allow the arrestee to meet a lawyer during interrogation, and get a medical check-up every 48 hours.",
+      "whyItMatters": "The D.K. Basu guidelines are still cited in bail and custody hearings, and many were reflected in later statutory provisions.",
+      "outcome": "Guidelines issued",
+      "readSeconds": 60,
+      "questionIds": [
+        "bnss-2",
+        "coi-6"
+      ]
+    }
+  ],
+  "dailyQuizzes": [
+    {
+      "id": "dq-default",
+      "date": "",
+      "title": "5 questions on BNS and Constitution",
+      "chip": "Daily quiz · BNS and Constitution",
+      "questionIds": [
+        "bns-5",
+        "coi-2",
+        "bns-1",
+        "coi-3",
+        "bns-8"
+      ],
+      "minutes": 4,
+      "xp": 50
+    }
+  ]
+}

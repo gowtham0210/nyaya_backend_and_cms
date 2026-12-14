@@ -350,7 +350,7 @@ class _MistakesState extends ConsumerState<MistakesScreen> {
     final bySubject = <String, List<MistakeEntry>>{};
     for (final m in shown) {
       final q = c.question(m.questionId);
-      if (q != null) bySubject.putIfAbsent(q.subjectId, () => []).add(m);
+      if (q != null && q.hasAnswer) bySubject.putIfAbsent(q.subjectId, () => []).add(m);
     }
     return PageScaffold(
       title: context.t('Mistakes notebook'),
@@ -403,7 +403,7 @@ class _MistakesState extends ConsumerState<MistakesScreen> {
   void _detail(BuildContext context, MistakeEntry m) {
     final c = ref.read(contentProvider);
     final q = c.question(m.questionId);
-    if (q == null) return;
+    if (q == null || !q.hasAnswer) return;
     showAppSheet<void>(
       context,
       builder: (ctx) => SingleChildScrollView(

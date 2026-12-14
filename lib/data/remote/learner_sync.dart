@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/app_state.dart';
+import '../../state/server_sync.dart';
+import 'backend_auth.dart';
 import 'cms_remote.dart';
 
 /// Registers this install's learner with the content server so the CMS can list
@@ -25,9 +27,9 @@ class _LearnerSyncState extends ConsumerState<LearnerSync> {
     _t = Timer(d, _send);
   }
 
-  void _send() {
+  Future<void> _send() async {
     final u = ref.read(userProvider);
-    const CmsRemote().registerUser({
+    final ok = await const CmsRemote().registerUser({
       'name': u.name,
       'handle': u.handle,
       'email': u.email,
@@ -47,23 +49,32 @@ class _LearnerSyncState extends ConsumerState<LearnerSync> {
       'battlesLost': u.battlesLost,
       'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
     });
+    // Once this install has an account, read its server-side data back (totals, saved/read items, settings).
+    if (ok && mounted) await ref.read(serverSyncProvider.notifier).pull();
+  }
+
+  void _authChanged() {
+    if (BackendAuth.instance.signedIn) _schedule(const Duration(milliseconds: 300));
   }
 
   @override
   void initState() {
     super.initState();
     _schedule(const Duration(seconds: 1));
+    BackendAuth.instance.changes.addListener(_authChanged);
   }
 
   @override
   void dispose() {
+    BackendAuth.instance.changes.removeListener(_authChanged);
     _t?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(userProvider, (_, _) => _schedule());
+    // Only profile edits trigger a send; server-synced totals changing must not (that would loop).
+    ref.listen(userProvider.select((u) => [u.name, u.handle, u.email, u.phone, u.city, u.college, u.bio, u.goalId].join('\u0000')), (_, _) => _schedule());
     return widget.child;
   }
 }

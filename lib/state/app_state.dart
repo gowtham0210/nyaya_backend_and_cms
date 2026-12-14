@@ -7,6 +7,7 @@ import '../data/models/user.dart';
 import '../data/repositories/content_source.dart';
 import 'achievement_state.dart';
 import 'coin_reward_state.dart';
+import 'server_sync.dart';
 
 /// Overridden in main.dart once content and preferences are loaded.
 final contentProvider = Provider<AppContent>((ref) => throw UnimplementedError('contentProvider must be overridden'));
@@ -164,8 +165,22 @@ class SettingsNotifier extends Notifier<AppSettings> {
     }
   }
 
+  /// Settings the backend stores. The rest (home demo, onboarding, sign-in flag) stay on the device.
+  static const synced = ['themeMode', 'lang', 'sound', 'haptics', 'streakReminder', 'leagueUpdates', 'judgmentOfDay', 'friendChallenges', 'examAlerts', 'hindiRights', 'reminderHour', 'reminderMinute', 'dailyGoalMin', 'examDays', 'explanation', 'goalId'];
+
   void update(AppSettings Function(AppSettings s) f) {
+    final before = state.toJson();
     state = f(state);
+    ref.read(prefsProvider).setString(_key, jsonEncode(state.toJson()));
+    final after = state.toJson();
+    final changed = {for (final k in synced) if (before[k] != after[k]) k: after[k]};
+    if (changed.isNotEmpty) ref.read(serverSyncProvider.notifier).pushSettings(changed);
+  }
+
+  /// Adopts the backend's copy (after sign-in, on another device).
+  void applyServer(Map<String, dynamic> j) {
+    final merged = {...state.toJson(), for (final k in synced) if (j[k] != null) k: j[k]};
+    state = AppSettings.fromJson(merged.cast<String, dynamic>());
     ref.read(prefsProvider).setString(_key, jsonEncode(state.toJson()));
   }
 }
@@ -220,6 +235,32 @@ class UserNotifier extends Notifier<UserProfile> {
   void rename(String name) => edit(name: name);
   void setPro(bool v) => state = state.copyWith(isPro: v);
   void addFollowing(int n) => state = state.copyWith(following: state.following + n);
+  /// Totals as the backend holds them. When the backend pays rewards they replace the local figures (no adding);
+  /// otherwise the local totals are left alone.
+  void syncFromServer(Map<String, dynamic> j, {bool announceCoins = false}) {
+    if (j['rewardsEnabled'] != true) return;
+    int? n(String k) => (j[k] as num?)?.toInt();
+    final before = state;
+    final coins = n('coins');
+    state = state.copyWith(
+      lifetimeXp: n('lifetimeXp'),
+      coins: coins,
+      streak: n('streak'),
+      bestStreak: n('bestStreak'),
+      questionsAnswered: n('questionsAnswered'),
+      accuracy: (j['accuracy'] as num?)?.toDouble(),
+      battlesWon: n('battlesWon'),
+      battlesLost: n('battlesLost'),
+      leagueIndex: n('leagueIndex'),
+    );
+    if (announceCoins && coins != null && coins > before.coins) {
+      ref.read(coinRewardProvider.notifier).publish(amount: coins - before.coins, balanceAfter: coins);
+    }
+  }
+
+  /// This week's points as the backend ranks them (league standings).
+  void setWeeklyXp(int v) => state = state.copyWith(weeklyXp: v);
+
   void applyProgress({int? xp, int? weeklyXp, int? streak, int? coins}) {
     final before = state;
     state = state.copyWith(

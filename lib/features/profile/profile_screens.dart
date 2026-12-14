@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,8 +20,10 @@ import '../../core/widgets/scaffolds.dart';
 import '../../core/widgets/surfaces.dart';
 import '../../core/widgets/sym.dart';
 import '../../data/mock/mock_user_arena.dart' show careerRanks;
+import '../../data/remote/backend_auth.dart';
 import '../../data/models/user.dart';
 import '../../state/app_state.dart';
+import '../../state/arena_server_state.dart';
 import '../../state/progress_state.dart';
 import '../onboarding/onboarding_screens.dart' show formatTime;
 
@@ -39,7 +43,8 @@ class ProfileScreen extends ConsumerWidget {
     final goal = c.goal(ref.watch(settingsProvider.select((s) => s.goalId)));
     final tier = LeagueTier.values[u.leagueIndex.clamp(0, 5)];
     final rank = careerRanks[(u.lifetimeXp ~/ 4000).clamp(0, careerRanks.length - 1)];
-    final earned = c.achievements.where((a) => a.earned).length;
+    final achs = ref.watch(achievementsProvider);
+    final earned = achs.where((a) => a.earned).length;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -116,7 +121,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   const Sym('star', size: 14, color: AppColors.coinGold, fill: true),
                   const SizedBox(width: 4),
-                  Text('$earned/${c.achievements.length}', style: AppText.caption(color: AppColors.ink)),
+                  Text('$earned/${achs.length}', style: AppText.caption(color: AppColors.ink)),
                 ]),
               ),
               const SizedBox(width: 6),
@@ -132,9 +137,9 @@ class ProfileScreen extends ConsumerWidget {
               height: 150,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: c.achievements.length,
+                itemCount: achs.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (_, i) => _AchievementTile(c.achievements[i]).animate(delay: (60 * i).ms).fadeIn(duration: 300.ms).slideX(begin: 0.15, curve: Curves.easeOutCubic),
+                itemBuilder: (_, i) => _AchievementTile(achs[i]).animate(delay: (60 * i).ms).fadeIn(duration: 300.ms).slideX(begin: 0.15, curve: Curves.easeOutCubic),
               ),
             ),
             const SizedBox(height: 18),
@@ -292,7 +297,7 @@ class _CollectionState extends ConsumerState<CollectionScreen> {
               ),
             ),
         ] else
-          for (final a in c.achievements)
+          for (final a in ref.watch(achievementsProvider))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: AppCard(
@@ -423,6 +428,15 @@ class SettingsScreen extends ConsumerWidget {
           ListRow(icon: 'restart_alt', title: 'Reset demo data', subtitle: 'Progress, mistakes and mock history', onTap: () async {
             final ok = await confirmDialog(context, title: 'Reset demo data?', message: 'Progress, mistakes, saved items and mock history return to their starting state.', confirm: 'Reset', danger: true);
             if (ok && context.mounted) {
+              if (BackendAuth.instance.signedIn) {
+                // The account lives on the server as well: delete it there first, and keep everything if that fails.
+                final err = await BackendAuth.instance.deleteAccount();
+                if (err != null) {
+                  if (context.mounted) showToast(context, "Couldn't delete your account: ${err.message}", icon: 'info');
+                  return;
+                }
+              }
+              if (!context.mounted) return;
               ref.read(progressProvider.notifier).resetAll();
               ref.read(attemptsProvider.notifier).clear();
               showToast(context, 'Demo data reset', icon: 'restart_alt');
@@ -439,6 +453,7 @@ class SettingsScreen extends ConsumerWidget {
           ListRow(icon: 'logout', title: 'Sign out', chevron: false, onTap: () async {
             final ok = await confirmDialog(context, title: 'Sign out?', message: 'Your progress stays on this device.', confirm: 'Sign out');
             if (ok && context.mounted) {
+              unawaited(BackendAuth.instance.signOut()); // ends the session on the server too
               n.update((x) => x.copyWith(signedIn: false));
               context.go(R.signIn);
             }

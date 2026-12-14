@@ -50,7 +50,7 @@ class CmsStore extends Notifier<CmsData> {
   /// Server copy wins. If the server is reachable but empty, seed it with ours.
   Future<void> _pull() async {
     final sync = ref.read(cmsSyncProvider.notifier);
-    final r = await _remote.fetch();
+    final r = await _remote.fetchFull();
     if (!ref.mounted) return;
     if (!r.reachable) return sync.set(SyncState.offline);
     if (r.data == null) return _push();

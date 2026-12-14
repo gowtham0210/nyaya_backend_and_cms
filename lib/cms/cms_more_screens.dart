@@ -658,7 +658,7 @@ class _LearnersScreenState extends State<LearnersScreen> {
           actions: [CmsButton('Refresh', kind: BtnKind.tint, height: 48, fontSize: 15, icon: 'restart_alt', onPressed: _load)],
         ),
         if (failed)
-          const CmsEmpty('Cannot reach the content server. Start it with: dart run tool/cms_server.dart')
+          const CmsEmpty('Cannot load learners. Check that the backend is running and that you are signed in as an admin.')
         else if (users == null)
           const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
         else ...[
