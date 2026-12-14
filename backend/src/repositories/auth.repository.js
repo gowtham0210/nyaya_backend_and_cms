@@ -35,6 +35,8 @@ const recordSuccessfulLogin = (userId, q = db) =>
 
 // ---- refresh tokens
 async function insertRefresh(q, { userId, tokenHash, familyId, device, ttlDays }) {
+  // The login session row (id = family id) is created with the first token of the family.
+  await q.query('insert into public.auth_sessions (id, user_id, device) values ($1, $2, $3) on conflict (id) do nothing', [familyId, userId, device || null]);
   return (await q.query(
     `insert into public.auth_refresh_tokens (user_id, token_hash, family_id, device, expires_at) values ($1, $2, $3, $4, now() + make_interval(days => $5)) returning id`,
     [userId, tokenHash, familyId, device || null, ttlDays])).rows[0].id;
@@ -47,14 +49,20 @@ const findRefreshForUpdate = async (q, tokenHash) =>
        extract(epoch from (now() - revoked_at)) as revoked_age_seconds
      from public.auth_refresh_tokens where token_hash = $1 for update`, [tokenHash])).rows[0] || null;
 
-const markRotated = (q, id, replacedBy) =>
-  q.query(`update public.auth_refresh_tokens set revoked_at = now(), revoked_reason = 'rotated', replaced_by = $2, last_used_at = now() where id = $1`, [id, replacedBy]);
+const markRotated = async (q, id, replacedBy) => {
+  await q.query(`update public.auth_refresh_tokens set revoked_at = now(), revoked_reason = 'rotated', replaced_by = $2, last_used_at = now() where id = $1`, [id, replacedBy]);
+  await q.query('update public.auth_sessions set last_used_at = now() where id = (select family_id from public.auth_refresh_tokens where id = $1)', [id]);
+};
 
-const revokeFamily = (q, familyId, reason) =>
-  q.query('update public.auth_refresh_tokens set revoked_at = now(), revoked_reason = $2 where family_id = $1 and revoked_at is null', [familyId, reason]);
+const revokeFamily = async (q, familyId, reason) => {
+  await q.query('update public.auth_refresh_tokens set revoked_at = now(), revoked_reason = $2 where family_id = $1 and revoked_at is null', [familyId, reason]);
+  await q.query('update public.auth_sessions set revoked_at = now(), revoked_reason = $2 where id = $1 and revoked_at is null', [familyId, reason]);
+};
 
-const revokeAllForUser = (userId, reason, q = db) =>
-  q.query('update public.auth_refresh_tokens set revoked_at = now(), revoked_reason = $2 where user_id = $1 and revoked_at is null', [userId, reason]);
+const revokeAllForUser = async (userId, reason, q = db) => {
+  await q.query('update public.auth_refresh_tokens set revoked_at = now(), revoked_reason = $2 where user_id = $1 and revoked_at is null', [userId, reason]);
+  await q.query('update public.auth_sessions set revoked_at = now(), revoked_reason = $2 where user_id = $1 and revoked_at is null', [userId, reason]);
+};
 
 /** True while the login session (refresh-token family) still has an unrevoked, unexpired refresh token. */
 const sessionActive = async (familyId, q = db) =>
@@ -65,6 +73,8 @@ async function deleteExpiredRefreshTokens(retentionDays, batch, q = db) {
   const r = await q.query(
     `delete from public.auth_refresh_tokens where id in (
        select id from public.auth_refresh_tokens where expires_at < now() - make_interval(days => $1) limit $2)`, [retentionDays, batch]);
+  // Sessions that no longer have any token carry no information any more.
+  await q.query('delete from public.auth_sessions s where not exists (select 1 from public.auth_refresh_tokens t where t.family_id = s.id) and s.created_at < now() - make_interval(days => $1)', [retentionDays]);
   return r.rowCount;
 }
 

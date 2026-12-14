@@ -24,13 +24,16 @@ test('real inconsistencies are detected', async () => {
   const id = crypto.randomUUID();
   await pg.query(`insert into public.user_profiles (user_id, email) values ($1, 'a@example.com')`, [id]); // no stats, no settings
   await pg.query(`insert into public.auth_accounts (user_id, email, password_hash) values ($1, 'b@example.com', '$2a$10$${'a'.repeat(53)}')`, [id]); // e-mail differs
+  // the database mirrors the login e-mail into the profile, so the mismatch has to be made behind its back
+  await pg.query(`update public.user_profiles set email = 'a@example.com' where user_id = $1`, [id]);
   await pg.query(`insert into public.cms_content (id, data, version) values (1, '{"a":1}', 3)`);
   await pg.query(`insert into public.cms_content_history (version, data) values (1, '{"a":0}'), (3, '{"a":2}')`);
   const bad = await failing();
   for (const expected of ['every live profile has a stats row', 'every active profile has a settings row', 'profile e-mail matches the login e-mail',
     'history has no gaps (versions 1..N)', 'live document equals the newest history entry']) assert.ok(bad.includes(expected), `not detected: ${expected}`);
   await pg.query(`update public.user_profiles set status = 'deactivated' where user_id = $1`, [id]);
-  await pg.query(`insert into public.auth_refresh_tokens (user_id, token_hash, family_id, expires_at) values ($1, $2, gen_random_uuid(), now() + interval '1 day')`, [id, 'a'.repeat(64)]);
+  await pg.query(`with f as (select gen_random_uuid() as id), s as (insert into public.auth_sessions (id, user_id) select f.id, $1 from f)
+    insert into public.auth_refresh_tokens (user_id, token_hash, family_id, expires_at) select $1, $2, f.id, now() + interval '1 day' from f`, [id, 'a'.repeat(64)]);
   assert.ok((await failing()).includes('no active session belongs to a deactivated or deleted profile'));
 });
 

@@ -20,6 +20,14 @@ function realRoutes() {
   };
   for (const m of index.matchAll(/router\.use\('([^']*)',\s*require\('\.\/([\w.-]+)'\)\)/g)) {
     const prefix = m[1] === '/' ? '' : m[1];
+    if (m[2] === 'cms-items.routes') {
+      // These routes are registered in loops over the resource list, so read them from the live router instead of the source text.
+      for (const layer of require('../src/routes/cms-items.routes').stack) {
+        if (!layer.route) continue;
+        for (const method of Object.keys(layer.route.methods)) out.set(`${method.toUpperCase()} ${(prefix + layer.route.path).replace(/:(\w+)/g, '{$1}')}`, { protectedRoute: true });
+      }
+      continue;
+    }
     const src = fs.readFileSync(path.join(ROUTES_DIR, `${m[2]}.js`), 'utf8');
     const fileGuarded = /^router\.use\((requireUser|auth)\b/m.test(src); // router.use(auth) guards the whole file
     for (const r of src.matchAll(/^\s*router\.(get|post|put|patch|delete)\('([^']*)'(.*)$/gm)) add(r[1], r[2], r[3], prefix, fileGuarded);

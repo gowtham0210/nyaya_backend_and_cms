@@ -94,8 +94,9 @@ test('clean-up removes only refresh tokens expired beyond the retention period',
   const ids = {};
   const insert = async (userId, label, expiresOffsetDays, revoked) => {
     const r = await pg.query(
-      `insert into public.auth_refresh_tokens (user_id, token_hash, family_id, expires_at, created_at, revoked_at)
-       values ($1, md5($2) || md5($2 || 'x'), gen_random_uuid(), now() + make_interval(days => $3), now() + make_interval(days => $3) - interval '30 days', ${revoked ? "now()" : 'null'}) returning id`,
+      `with f as (select gen_random_uuid() as id), s as (insert into public.auth_sessions (id, user_id) select f.id, $1 from f)
+       insert into public.auth_refresh_tokens (user_id, token_hash, family_id, expires_at, created_at, revoked_at)
+       select $1, md5($2) || md5($2 || 'x'), f.id, now() + make_interval(days => $3), now() + make_interval(days => $3) - interval '30 days', ${revoked ? "now()" : 'null'} from f returning id`,
       [userId, label, expiresOffsetDays]);
     ids[label] = r.rows[0].id;
   };

@@ -8,10 +8,17 @@ const toSession = (r) => ({
 });
 
 async function createSession(userId, { kind, refId, questionIds, ttlMinutes }) {
+  // One statement: the session and its ordered question rows (quiz_session_questions) are created together or not at all.
   const r = await db.query(
-    `insert into public.quiz_sessions (user_id, kind, ref_id, question_ids, expires_at, total)
-     values ($1, $2, $3, $4::jsonb, now() + ($5 || ' minutes')::interval, $6) returning ${SESSION_COLS}`,
-    [userId, kind, refId || null, JSON.stringify(questionIds), String(ttlMinutes), questionIds.length]);
+    `with s as (
+       insert into public.quiz_sessions (user_id, kind, ref_id, question_ids, expires_at, total)
+       values ($1, $2, $3, $4::jsonb, now() + ($5 || ' minutes')::interval, $6) returning ${SESSION_COLS}
+     ), q as (
+       insert into public.quiz_session_questions (session_id, position, question_id)
+       select s.id, u.ord::smallint, u.qid from s, unnest($7::text[]) with ordinality as u(qid, ord) on conflict do nothing
+     )
+     select * from s`,
+    [userId, kind, refId || null, JSON.stringify(questionIds), String(ttlMinutes), questionIds.length, questionIds]);
   return toSession(r.rows[0]);
 }
 

@@ -8,7 +8,6 @@ const { jwtVerify, createRemoteJWKSet } = require('jose');
 const config = require('../config/env');
 const AppError = require('../utils/AppError');
 const users = require('../repositories/users.repository');
-const authRepo = require('../repositories/auth.repository');
 const { verifyAccessToken, isOwnToken } = require('../auth/tokens');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,13 +44,15 @@ const requireUser = ({ allowDeactivated = false } = {}) => async (req, res, next
     if (!match) throw new AppError('Missing bearer token', 401, 'UNAUTHENTICATED');
     const token = match[1];
 
-    let id; let isAnonymous; let profile; let authSource; let sid;
+    let id; let isAnonymous; let profile; let authSource; let sid; let sidValid = false;
     if (isOwnToken(token)) {
       const claims = await verifyAccessToken(token);
       id = claims.sub; isAnonymous = claims.is_anonymous === true; authSource = 'backend'; sid = claims.sid;
       // Our tokens belong to accounts that already have a profile. Never create one here, so a deleted user's
       // still-unexpired token cannot bring the account back.
-      profile = await users.findProfile(id);
+      // One query returns the profile and whether the session (refresh-token family) is still active.
+      sidValid = typeof sid === 'string' && UUID.test(sid);
+      profile = await users.findProfileWithSession(id, sidValid ? sid : null);
       if (!profile) throw new AppError('Invalid access token', 401, 'INVALID_TOKEN');
     } else {
       if (!config.auth.allowSupabase) throw new AppError('Invalid access token', 401, 'INVALID_TOKEN');
@@ -65,8 +66,8 @@ const requireUser = ({ allowDeactivated = false } = {}) => async (req, res, next
       // An access token is only as good as the login session (refresh-token family) it was issued for. Logout, logout-all,
       // password change/reset, deactivation and reuse detection revoke the session, which ends its access tokens too.
       // Checked after the account-status checks so a deactivated or deleted account keeps its specific error.
-      if (typeof sid !== 'string' || !UUID.test(sid)) throw new AppError('Invalid access token', 401, 'INVALID_TOKEN');
-      if (!(await authRepo.sessionActive(sid))) throw new AppError('This session has ended. Please sign in again.', 401, 'SESSION_REVOKED');
+      if (!sidValid) throw new AppError('Invalid access token', 401, 'INVALID_TOKEN');
+      if (!profile.sessionActive) throw new AppError('This session has ended. Please sign in again.', 401, 'SESSION_REVOKED');
     }
     req.user = { id, isAnonymous, status: profile.status, isPro: profile.isPro, authSource };
     next();

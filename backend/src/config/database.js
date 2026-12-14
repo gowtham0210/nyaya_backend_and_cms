@@ -74,4 +74,7 @@ async function closePool() {
   }
 }
 
-module.exports = { isConfigured, getPool, checkConnection, closePool, query, transaction, setAdapter };
+/** True when a database can be queried: configured through the environment, or a test adapter is installed. */
+const isAvailable = () => Boolean(adapter) || isConfigured();
+
+module.exports = { isAvailable, isConfigured, getPool, checkConnection, closePool, query, transaction, setAdapter };

@@ -3,6 +3,11 @@ const db = require('../config/database');
 const ATTEMPT_COLS = `id, user_id, exam_id, exam_kind, title, status, sections, total_questions, duration_min, correct_marks::float8 as correct_marks,
   negative_marks::float8 as negative_marks, started_at, expires_at, submitted_at, timed_out, correct, wrong, skipped, score::float8 as score,
   max_score::float8 as max_score, time_taken_seconds, section_scores`;
+// List and analytics queries do not need the (large) `sections` snapshot; stats additionally need section_scores.
+const LIST_COLS = `id, user_id, exam_id, exam_kind, title, status, total_questions, duration_min, correct_marks::float8 as correct_marks,
+  negative_marks::float8 as negative_marks, started_at, expires_at, submitted_at, timed_out, correct, wrong, skipped, score::float8 as score,
+  max_score::float8 as max_score, time_taken_seconds`;
+const STATS_COLS = `${LIST_COLS}, section_scores`;
 const toAttempt = (r) => ({
   id: r.id, userId: r.user_id, examId: r.exam_id, kind: r.exam_kind, title: r.title, status: r.status, sections: r.sections,
   totalQuestions: r.total_questions, durationMin: r.duration_min, correctMarks: r.correct_marks, negativeMarks: r.negative_marks,
@@ -17,7 +22,25 @@ async function createAttempt(userId, a, q = db) {
      values ($1, $2, $3, $4, $5::jsonb, $6, $7::integer, $8, $9, now() + make_interval(mins => $7::integer))
      on conflict do nothing returning ${ATTEMPT_COLS}`,
     [userId, a.examId, a.kind, a.title, JSON.stringify(a.sections), a.totalQuestions, a.durationMin, a.correctMarks, a.negativeMarks]);
-  return r.rows[0] ? toAttempt(r.rows[0]) : null;
+  if (!r.rows[0]) return null;
+  // The snapshot of the structure is also stored as rows; answers are checked against exam_attempt_questions by a foreign key.
+  // A question that appears in two sections is kept once, at its first place.
+  const secs = a.sections || [];
+  const id = r.rows[0].id;
+  if (secs.length) {
+    await q.query('insert into public.exam_attempt_sections (attempt_id, position, name) select $1, u.ord::smallint - 1, u.name from unnest($2::text[]) with ordinality as u(name, ord) on conflict do nothing',
+      [id, secs.map((s) => s.name || '')]);
+    const seen = new Set();
+    const qs = [];
+    secs.forEach((s, si) => (s.questionIds || []).forEach((qid, qi) => { if (!seen.has(qid)) { seen.add(qid); qs.push({ qid, si, qi }); } }));
+    if (qs.length) {
+      await q.query(
+        `insert into public.exam_attempt_questions (attempt_id, question_id, section_position, position)
+         select $1, u.qid, u.si, u.qi from unnest($2::text[], $3::smallint[], $4::smallint[]) as u(qid, si, qi) on conflict do nothing`,
+        [id, qs.map((x) => x.qid), qs.map((x) => x.si), qs.map((x) => x.qi)]);
+    }
+  }
+  return toAttempt(r.rows[0]);
 }
 
 /** Attempts are always looked up by (id, user): another user's attempt is indistinguishable from a missing one. */
@@ -66,17 +89,17 @@ async function listAttempts(userId, { examId, kind, status, sort, order, limit, 
   const col = { startedAt: 'started_at', score: 'score', submittedAt: 'submitted_at' }[sort] || 'started_at';
   const dir = order === 'asc' ? 'asc' : 'desc';
   const total = (await db.query(`select count(*)::int as n from public.exam_attempts where ${where}`, args)).rows[0].n;
-  const rows = (await db.query(`select ${ATTEMPT_COLS} from public.exam_attempts where ${where} order by ${col} ${dir} nulls last, id limit ${limit} offset ${offset}`, args)).rows;
+  const rows = (await db.query(`select ${LIST_COLS} from public.exam_attempts where ${where} order by ${col} ${dir} nulls last, id limit ${limit} offset ${offset}`, args)).rows;
   return { total, items: rows.map(toAttempt) };
 }
 
 /** Submitted attempts, newest first (analytics are computed from these rows; capped at 1000). */
-async function listSubmitted(userId, { examId, kind } = {}, q = db) {
+async function listSubmitted(userId, { examId, kind, withSectionScores = false } = {}, q = db) {
   const args = [userId];
   let where = `user_id = $1 and status = 'submitted'`;
   if (examId) { args.push(examId); where += ` and exam_id = $${args.length}`; }
   if (kind) { args.push(kind); where += ` and exam_kind = $${args.length}`; }
-  const rows = (await q.query(`select ${ATTEMPT_COLS} from public.exam_attempts where ${where} order by submitted_at desc, id limit 1000`, args)).rows;
+  const rows = (await q.query(`select ${withSectionScores ? STATS_COLS : LIST_COLS} from public.exam_attempts where ${where} order by submitted_at desc, id limit 1000`, args)).rows;
   return rows.map(toAttempt);
 }
 

@@ -211,3 +211,44 @@ erDiagram
 ```
 
 Unchanged tables (not repeated): `user_profiles`, `user_settings` (minus `goal_id`), `user_stats`, `saved_items`, `read_items`, `streak_days`, `reward_transactions`, `user_achievements`, `league_memberships`, `battle_players`, `auth_accounts`, `auth_password_resets`.
+
+## 5. Implemented schema after Phase 9 Stage B (migrations 009 and 010)
+
+Sections 3 and 4 are the Stage A proposal. What was built differs in the points listed in [PHASE9_B2_CMS_NORMALIZATION_AND_CRUD.md](PHASE9_B2_CMS_NORMALIZATION_AND_CRUD.md) (column names follow the document field names; every content table has an `extra jsonb`; `subject_id` and `passage_id` are soft references, not foreign keys). Neither migration has been applied to the shared database.
+
+### 5.1 Content domain (migration 009)
+
+```mermaid
+erDiagram
+  cms_content_state ||--o{ cms_audit_log : "audited by"
+  cms_questions ||--o{ cms_judgment_questions : "used in"
+  cms_judgments ||--o{ cms_judgment_questions : has
+  cms_questions ||--o{ cms_exam_section_questions : "used in"
+  cms_exams ||--o{ cms_exam_sections : has
+  cms_exam_sections ||--o{ cms_exam_section_questions : has
+  cms_questions ||--o{ cms_daily_quiz_questions : "used in"
+  cms_daily_quizzes ||--o{ cms_daily_quiz_questions : has
+  cms_acts ||--o{ cms_act_sections : has
+  content_goals ||..o{ content_subjects : "seed data"
+  content_subjects ||..o{ cms_questions : "soft ref subject_id"
+  content_passages ||..o{ cms_questions : "soft ref passage_id"
+```
+
+Also in 009: `cms_flashcards`, `cms_tips`, `cms_old_new`, `cms_feed_items`, `cms_settings` (featured judgment), `cms_content_state` (version counter, unmanaged top-level keys). Link tables are keyed `(parent, position)`; their `question_id` foreign key is `ON DELETE RESTRICT`. `cms_content` and `cms_content_history` stay as legacy archives. `clat` is a seeded subject.
+
+### 5.2 Learner domain additions (migration 010, expand only, nothing dropped)
+
+```mermaid
+erDiagram
+  battles ||--o{ battle_questions : "served questions"
+  battles ||--o{ battle_answers : has
+  quiz_sessions ||--o{ quiz_session_questions : "served questions"
+  exam_attempts ||--o{ exam_attempt_sections : has
+  exam_attempts ||--o{ exam_attempt_questions : has
+  league_seasons ||--o{ league_season_tiers : has
+  league_season_tiers ||--o{ league_season_results : "composite FK (NOT VALID)"
+  auth_sessions ||--o{ auth_refresh_tokens : "FK session (NOT VALID)"
+  user_accounts ||--o{ auth_sessions : has
+```
+
+Composite foreign keys from answer tables to the served-question tables, `league_season_results` to tiers and `auth_refresh_tokens` to `auth_sessions` are created `NOT VALID` and must be validated after the verification SQL in [PHASE9_B3_LEARNER_NORMALIZATION.md](PHASE9_B3_LEARNER_NORMALIZATION.md) is clean. Old columns (`question_ids`, `battles.question_ids`, `exam_attempts.sections`, `auth_refresh_tokens.family_id`, ...) are retained and still written (dual-write).

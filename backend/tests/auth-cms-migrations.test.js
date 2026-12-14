@@ -182,7 +182,9 @@ test('failed_attempts cannot be negative', async () => {
 
 const addRefresh = (user, over = {}) => {
   const o = { hash: H('a'), family: uid(), expires: `now() + interval '30 days'`, ...over };
-  return pg.query(`insert into public.auth_refresh_tokens (user_id, token_hash, family_id, expires_at) values ($1, $2, $3, ${o.expires}) returning id`, [user, o.hash, o.family]);
+  // the login session of the family exists first (the application creates it together with the first token)
+  return pg.query(`with s as (insert into public.auth_sessions (id, user_id) values ($3, $1) on conflict (id) do nothing)
+    insert into public.auth_refresh_tokens (user_id, token_hash, family_id, expires_at) values ($1, $2, $3, ${o.expires}) returning id`, [user, o.hash, o.family]);
 };
 
 test('refresh tokens: hash only, unique, valid format', async () => {
@@ -356,7 +358,7 @@ test('a failed statement inside a transaction leaves no partial data (rolls back
 test('the new tables can be dropped in reverse order without touching the 18 existing tables (rollback path)', async () => {
   await pg.exec('begin');
   try {
-    await pg.exec('drop table public.cms_content_history, public.cms_content, public.auth_password_resets, public.auth_refresh_tokens, public.auth_accounts');
+    await pg.exec('drop table public.auth_sessions, public.cms_audit_log, public.cms_daily_quiz_questions, public.cms_daily_quizzes, public.cms_exam_section_questions, public.cms_exam_sections, public.cms_exams, public.cms_judgment_questions, public.cms_judgments, public.cms_feed_items, public.cms_act_sections, public.cms_acts, public.cms_old_new, public.cms_tips, public.cms_flashcards, public.cms_questions, public.cms_settings, public.cms_content_state, public.content_passages, public.content_subjects, public.content_goals, public.cms_content_history, public.cms_content, public.auth_password_resets, public.auth_refresh_tokens, public.auth_accounts');
     const have = new Set((await pg.query(`select table_name from information_schema.tables where table_schema='public'`)).rows.map((r) => r.table_name));
     for (const t of NEW_TABLES) assert.ok(!have.has(t), `${t} should be gone`);
     for (const t of OLD_TABLES) assert.ok(have.has(t), `${t} must survive`);

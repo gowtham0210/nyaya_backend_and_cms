@@ -21,6 +21,17 @@ async function findProfile(userId, q = db) {
   return r.rows[0] ? toProfile(r.rows[0]) : null;
 }
 
+/**
+ * Profile plus "is this login session still active?" in ONE round trip (used on every authenticated request).
+ * `sessionId` null -> sessionActive is false. Same predicate as auth.repository.sessionActive.
+ */
+async function findProfileWithSession(userId, sessionId, q = db) {
+  const r = await q.query(
+    `select ${PROFILE_COLS}, exists (select 1 from public.auth_refresh_tokens t where t.family_id = $2::uuid and t.revoked_at is null and t.expires_at > now()) as session_active
+       from public.user_profiles where user_id = $1`, [userId, sessionId]);
+  return r.rows[0] ? { ...toProfile(r.rows[0]), sessionActive: r.rows[0].session_active } : null;
+}
+
 /** Lazily creates the profile, settings and stats rows the first time a Supabase user calls the API. */
 async function ensureUser(userId, { email } = {}) {
   const existing = await findProfile(userId);
@@ -71,7 +82,13 @@ async function updateSettings(userId, patch) {
   for (const [k, col] of Object.entries(SETTINGS_MAP)) {
     if (k in patch) { vals.push(patch[k]); sets.push(`${col} = $${vals.length}`); }
   }
-  if (sets.length) await db.query(`update public.user_settings set ${sets.join(', ')}, updated_at = now() where user_id = $1`, vals);
+  if (sets.length) {
+    await db.transaction(async (tx) => {
+      // The goal lives on the profile; the settings copy is kept equal by a database trigger. Writing the profile first makes the change stick.
+      if ('goalId' in patch) await tx.query('update public.user_profiles set goal_id = $2, updated_at = now() where user_id = $1', [userId, patch.goalId]);
+      await tx.query(`update public.user_settings set ${sets.join(', ')}, updated_at = now() where user_id = $1`, vals);
+    });
+  }
   return getSettings(userId);
 }
 
@@ -87,4 +104,5 @@ async function isAdmin(userId) {
   }
 }
 
-module.exports = { findProfile, ensureUser, updateProfile, setStatus, scrubAccount, getSettings, updateSettings, isAdmin, SETTINGS_MAP };
+module.exports = {
+  findProfileWithSession, findProfile, ensureUser, updateProfile, setStatus, scrubAccount, getSettings, updateSettings, isAdmin, SETTINGS_MAP };

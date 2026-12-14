@@ -16,6 +16,11 @@ async function createBattle(tx, { userId, topic, visibility, inviteCode, questio
      values ($1, $2, $3, $4, $5::jsonb, $6::smallint, $7::smallint, now() + make_interval(mins => $8::integer)) returning ${COLS}`,
     [topic, visibility, inviteCode, userId, JSON.stringify(questionIds), rounds, roundSeconds, openMinutes]);
   await tx.query('insert into public.battle_players (battle_id, user_id) values ($1, $2)', [r.rows[0].id, userId]);
+  // The ordered question list is also stored as rows (battle_questions); battle_answers is checked against it by a foreign key.
+  await tx.query(
+    `insert into public.battle_questions (battle_id, round, question_id)
+     select $1, u.ord::smallint, u.qid from unnest($2::text[]) with ordinality as u(qid, ord) on conflict do nothing`,
+    [r.rows[0].id, questionIds]);
   return toBattle(r.rows[0]);
 }
 

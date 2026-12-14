@@ -3,7 +3,7 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
-const { setupDatabase } = require('./helpers/db');
+const { setupDatabase, CMS_RESET_SQL } = require('./helpers/db');
 const { resetState, uniqueEmail, PASSWORD } = require('./helpers/backend-auth');
 const app = require('../src/app');
 
@@ -69,7 +69,7 @@ test('DELETE /me with the confirmation word is what the app calls to delete the 
 });
 
 test('published CMS content: the shape CmsRemote.fetch reads, readable without a token', async () => {
-  await pg.query('delete from public.cms_content_history'); await pg.query('delete from public.cms_content');
+  await pg.exec(CMS_RESET_SQL);
   const empty = await call('get', '/cms/content');
   assert.deepStrictEqual(Object.keys(empty.body.data).sort(), ['data', 'updatedAt', 'version']);
   const email = uniqueEmail();

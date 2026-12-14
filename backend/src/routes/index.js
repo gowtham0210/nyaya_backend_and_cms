@@ -27,4 +27,7 @@ router.use('/', require('./arena.routes'));
 // CMS: published content (public read), publish and learner administration (admin only).
 router.use('/', require('./cms.routes'));
 
+// CMS: individual content APIs per resource (admin only), on the normalized content tables. Phase 9 / B2.
+router.use('/', require('./cms-items.routes'));
+
 module.exports = router;

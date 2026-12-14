@@ -1,0 +1,67 @@
+meta {
+  name: Bulk upsert flashcards (D)
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{baseUrl}}/admin/cms/flashcards/bulk
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "items": [
+      {
+        "id": "bru-{{runId}}-fc",
+        "front": "Front 2",
+        "back": "Back 2"
+      },
+      {
+        "id": "bru-{{runId}}-fc2",
+        "front": "F",
+        "back": "B"
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  if (!bru.getVar('adminToken') || bru.getEnvVar('allowDestructive') !== 'true') {
+    bru.runner.skipRequest();
+  } else {
+    // an existing item is changed only with the rowVersion that was read first
+    const axios = require('axios');
+    const id = 'bru-' + bru.getVar('runId') + '-fc';
+    const g = await axios.get(bru.interpolate('{{baseUrl}}') + '/admin/cms/flashcards/' + id, { headers: { Authorization: 'Bearer ' + bru.getVar('adminToken') }, validateStatus: () => true });
+    const body = req.getBody();
+    if (g.status === 200) body.items[0].rowVersion = g.data.data.rowVersion;
+    req.setBody(body);
+  }
+}
+
+tests {
+  const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  test('envelope', function () {
+    if (res.status < 400) { expect(res.body.success).to.equal(true); expect(res.body).to.have.property('data'); }
+    else { expect(res.body.success).to.equal(false); expect(res.body.error).to.have.property('code'); expect(res.body.error).to.have.property('message'); }
+  });
+    test('one updated, one created', function () { expect(res.body.data.updated).to.equal(1); expect(res.body.data.created).to.equal(1); });
+}
+
+docs {
+  Bulk upsert flashcards (D). Auth: admin. Expected: 200. Runs only when allowDestructive=true (creates and then removes its own throw-away content, ids start with bru-<runId>).
+}

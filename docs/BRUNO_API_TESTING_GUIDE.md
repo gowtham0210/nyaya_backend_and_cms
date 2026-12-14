@@ -95,3 +95,13 @@ The `.bru` files are plain text; edit them by hand. When a route is added or cha
 - **Expired access token (`TOKEN_EXPIRED`)**: needs a token signed with the server's secret; the collection cannot create one without that secret. Covered by the automated Node tests instead.
 - **Real e-mail delivery** (forgot-password happy path, reset with a real token): needs SMTP. The collection accepts `503 EMAIL_NOT_CONFIGURED` or `202`.
 - **Time-dependent paths** (season close with finished seasons, battle timeouts, exam timeouts): covered by the Node tests with a controllable clock, not by Bruno.
+
+## 9. Folder 12: individual CMS content APIs (Phase 9, B2)
+
+`12-cms-content-items` has 66 requests for the per-item admin APIs (`/admin/cms/questions`, `flashcards`, `tips`, `old-new`, `acts` and sections, `feed`, `judgments`, `exams`, `daily-quizzes`, `settings/featured-judgment`, `audit`).
+
+- Four requests check authorisation (no token, learner token) and are always run.
+- Read-only requests (list, filter, search, pagination, 404) run with an admin token.
+- Requests marked **(D)** create, change or delete content. They run only with `allowDestructive=true`, only on an isolated or local database, use ids `bru-<runId>-...` and remove everything again in the cleanup requests at the end. They cover create, replace, patch, `If-Match` and stale `If-Match` (409), validation errors, usage lookup, delete protection (`409 REFERENCED`, `?force=detach`), bulk, featured judgment, the whole-document API still returning the new items, the public document never carrying answer fields, and the audit trail.
+- Run it alone: `bru run 12-cms-content-items --env Local --env-var adminEmail=... --env-var adminPassword=... --env-var allowDestructive=true` (the folder needs the admin token set by `01-authentication`, so run `01-authentication` first, or run the whole collection).
+- `environments/Local.bru` still contains no credentials or tokens.

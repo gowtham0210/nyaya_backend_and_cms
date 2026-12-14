@@ -1,0 +1,40 @@
+meta {
+  name: Update profile: same sign-in e-mail is accepted
+  type: http
+  seq: 30
+}
+
+patch {
+  url: {{baseUrl}}/me
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  { "email": "{{emailA}}", "city": "Bruno City" }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  test('envelope', function () {
+    if (res.status < 400) { expect(res.body.success).to.equal(true); expect(res.body).to.have.property('data'); }
+    else { expect(res.body.success).to.equal(false); expect(res.body.error).to.have.property('code'); expect(res.body.error).to.have.property('message'); }
+  });
+  test('city applied, e-mail unchanged', function () { expect(res.body.data.city).to.equal('Bruno City'); expect(res.body.data.email).to.equal(bru.getVar('emailA')); });
+}
+
+docs {
+  Extra check: PATCH /me with the learner's own sign-in e-mail is treated as unchanged. Auth: user. Expected: 200.
+}

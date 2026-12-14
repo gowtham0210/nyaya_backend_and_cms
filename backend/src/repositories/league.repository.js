@@ -113,24 +113,47 @@ function rankedSql(source, tier) {
   return { sql, args, windowed: source !== 'global' };
 }
 
+/**
+ * One statement returns the total, the requested page and (optionally) the caller's own row. The `ranked` CTE is referenced
+ * three times, so PostgreSQL computes it once (it is materialized) instead of the previous three separate ranking passes.
+ */
 async function leaderboard({ source, start, end, tier }, { limit, offset, meId }, q = db) {
   const b = rankedSql(source, tier);
   const args = b.args.map((v, i) => (b.windowed && i === 0 ? start : b.windowed && i === 1 ? end : v));
-  const total = (await q.query(`${b.sql} select count(*)::int as n from ranked`, args)).rows[0].n;
-  const rows = (await q.query(`${b.sql} select user_id, points, name, city, avatar_url, tier_index, rank::int as rank, position::int as position from ranked order by position limit ${limit} offset ${offset}`, args)).rows;
+  const cols = `user_id, points, name, city, avatar_url, tier_index::int as tier_index, rank::int as rank, position::int as position`;
+  const nulls = `null::uuid as user_id, null::int as points, null::text as name, null::text as city, null::text as avatar_url, null::int as tier_index, null::int as rank, null::int as position`;
+  const parts = [
+    `select 'total' as k, ${nulls}, count(*)::int as n from ranked`,
+    `(select 'page' as k, ${cols}, 0 as n from ranked order by position limit ${Number(limit)} offset ${Number(offset)})`,
+  ];
+  const params = [...args];
+  if (meId) {
+    params.push(meId);
+    parts.push(`select 'me' as k, ${cols}, 0 as n from ranked where user_id = $${params.length}`);
+  }
+  const all = (await q.query(`${b.sql} ${parts.join(' union all ')}`, params)).rows;
+  const total = all.find((r) => r.k === 'total').n;
+  const rows = all.filter((r) => r.k === 'page').sort((x, y) => x.position - y.position);
   let me = null;
   if (meId) {
-    const m = (await q.query(`${b.sql} select user_id, points, rank::int as rank, position::int as position from ranked where user_id = $${args.length + 1}`, [...args, meId])).rows[0];
+    const m = all.find((r) => r.k === 'me');
     me = m ? { rank: m.rank, position: m.position, points: m.points } : { rank: null, position: null, points: 0 };
   }
   return { total, rows: rows.map((r) => ({ userId: r.user_id, rank: r.rank, position: r.position, points: r.points, name: r.name, city: r.city, avatarUrl: r.avatar_url, tierIndex: r.tier_index })), me };
 }
 
-/** Every ranked participant (points > 0) of one tier for a window, best first. Used when closing a season. */
-async function seasonStandings(tier, start, end, q) {
-  const b = rankedSql('ledger', tier);
-  const rows = (await q.query(`${b.sql} select user_id, points, rank::int as rank from ranked order by position`, [start, end, ...b.args.slice(2)])).rows;
-  return rows.map((r) => ({ userId: r.user_id, points: r.points, rank: r.rank }));
+/**
+ * Every ranked participant (points > 0) of EVERY tier for a window, in one pass. Ranks and participant counts are per tier
+ * (competition ranking, ties share a rank). Used when closing a season.
+ */
+async function seasonStandingsAll(start, end, q) {
+  const b = rankedSql('ledger', undefined);
+  const rows = (await q.query(
+    `${b.sql} select user_id, tier_index::int as tier_index, points,
+        rank() over (partition by tier_index order by points desc)::int as tier_rank,
+        count(*) over (partition by tier_index)::int as participants
+       from ranked order by tier_index, points desc, user_id`, [start, end])).rows;
+  return rows.map((r) => ({ userId: r.user_id, tierIndex: r.tier_index, points: r.points, rank: r.tier_rank, participants: r.participants }));
 }
 
 /** Gives a membership row (tier 0) to everyone who earned XP in the window but never opened the league. */
@@ -140,14 +163,26 @@ const backfillMemberships = (q, start, end) =>
      select distinct r.user_id from public.reward_transactions r join public.user_profiles u on u.user_id = r.user_id and u.status = 'active'
       where r.kind = 'xp' and r.created_at >= $1 and r.created_at < $2 on conflict (user_id) do nothing`, [start, end]);
 
-const insertResult = (q, r) =>
-  q.query(
-    `insert into public.league_season_results (season_id, user_id, tier_index, points, final_rank, participants, zone, applied, new_tier_index)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict (season_id, user_id) do nothing`,
-    [r.seasonId, r.userId, r.tierIndex, r.points, r.finalRank, r.participants, r.zone, r.applied, r.newTierIndex]);
+/** The ranked-user count of each tier for a season (the fact `participants` of every result of that tier refers to). */
+const insertTiers = (q, seasonId, tiers) => (tiers.length === 0 ? Promise.resolve() : q.query(
+  `insert into public.league_season_tiers (season_id, tier_index, participants)
+   select $1::uuid, u.tier_index, u.participants from unnest($2::int[], $3::int[]) as u(tier_index, participants) on conflict (season_id, tier_index) do nothing`,
+  [seasonId, tiers.map((t) => t.tierIndex), tiers.map((t) => t.participants)]));
 
-const setTier = (q, userId, tierIndex) =>
-  q.query('update public.league_memberships set tier_index = $2, updated_at = now() where user_id = $1', [userId, tierIndex]);
+/** Inserts many season results in one statement. rows = [{seasonId,userId,tierIndex,points,finalRank,participants,zone,applied,newTierIndex}] */
+const insertResults = (q, rows) => (rows.length === 0 ? Promise.resolve() : q.query(
+  `insert into public.league_season_results (season_id, user_id, tier_index, points, final_rank, participants, zone, applied, new_tier_index)
+   select $1::uuid, u.user_id, u.tier_index, u.points, u.final_rank, u.participants, u.zone, $2::boolean, u.new_tier_index
+     from unnest($3::uuid[], $4::int[], $5::int[], $6::int[], $7::int[], $8::text[], $9::int[]) as u(user_id, tier_index, points, final_rank, participants, zone, new_tier_index)
+   on conflict (season_id, user_id) do nothing`,
+  [rows[0].seasonId, rows[0].applied, rows.map((r) => r.userId), rows.map((r) => r.tierIndex), rows.map((r) => r.points), rows.map((r) => r.finalRank),
+    rows.map((r) => r.participants), rows.map((r) => r.zone), rows.map((r) => r.newTierIndex)]));
+
+/** Moves many users between tiers in one statement. moves = [{userId, tierIndex}] */
+const setTiers = (q, moves) => (moves.length === 0 ? Promise.resolve() : q.query(
+  `update public.league_memberships m set tier_index = v.tier_index, updated_at = now()
+     from unnest($1::uuid[], $2::int[]) as v(user_id, tier_index) where m.user_id = v.user_id`,
+  [moves.map((x) => x.userId), moves.map((x) => x.tierIndex)]));
 
 const toResult = (r) => ({
   seasonId: r.season_id, startsAt: r.starts_at, endsAt: r.ends_at, tierIndex: r.tier_index, points: r.points, finalRank: r.final_rank,
@@ -186,5 +221,5 @@ async function seasonSummary(userId) {
 
 module.exports = {
   currentWindow, ensureMembership, currentTier, tierCounts, ensureSeasons, dueSeasonIds, lockSeason, markSeasonClosed, findSeason, listClosedSeasons,
-  leaderboard, seasonStandings, backfillMemberships, insertResult, setTier, userHistory, seasonResults, seasonSummary,
+  leaderboard, seasonStandingsAll, backfillMemberships, insertTiers, insertResults, setTiers, userHistory, seasonResults, seasonSummary,
 };

@@ -25,4 +25,11 @@ async function setupDatabase() {
   return pg;
 }
 
-module.exports = { setupDatabase };
+/** Empties every CMS content table (legacy document tables and the normalized ones), children first. For test isolation only. */
+const CMS_RESET_SQL = `delete from public.cms_audit_log; delete from public.cms_daily_quiz_questions; delete from public.cms_daily_quizzes;
+  delete from public.cms_exam_section_questions; delete from public.cms_exam_sections; delete from public.cms_exams; delete from public.cms_judgment_questions;
+  delete from public.cms_judgments; delete from public.cms_feed_items; delete from public.cms_act_sections; delete from public.cms_acts; delete from public.cms_old_new;
+  delete from public.cms_tips; delete from public.cms_flashcards; delete from public.cms_questions; delete from public.cms_settings; delete from public.cms_content_state;
+  delete from public.cms_content_history; delete from public.cms_content;`;
+
+module.exports = { setupDatabase, CMS_RESET_SQL };

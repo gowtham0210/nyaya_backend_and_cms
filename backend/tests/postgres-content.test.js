@@ -3,7 +3,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
-const { setupDatabase } = require('./helpers/db');
+const { setupDatabase, CMS_RESET_SQL } = require('./helpers/db');
 const { newUser } = require('./helpers/auth');
 const db = require('../src/config/database');
 const app = require('../src/app');
@@ -21,7 +21,7 @@ after(async () => { await pg.close(); });
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const one = async (sql, p) => (await pg.query(sql, p)).rows[0];
-const reset = async () => { await pg.exec('delete from public.cms_content_history; delete from public.cms_content;'); };
+const reset = async () => { await pg.exec(CMS_RESET_SQL); };
 const repo = (cacheSeconds = 0) => createPostgresContentRepository({ db, cacheSeconds });
 
 // ------------------------------------------------------------------ validator
@@ -108,10 +108,10 @@ test('result is cached for the TTL; invalidate() and a zero TTL see changes', as
 });
 
 test('database failure becomes 503 CONTENT_SOURCE_UNAVAILABLE; a missing database keeps its own error code', async () => {
-  const failing = createPostgresContentRepository({ db: { query: async () => { throw new Error('connection refused'); } }, cacheSeconds: 0 });
+  const failing = createPostgresContentRepository({ db: { query: async () => { throw new Error('connection refused'); }, transaction: async () => { throw new Error('connection refused'); } }, cacheSeconds: 0 });
   await assert.rejects(failing.getSnapshot(), { code: 'CONTENT_SOURCE_UNAVAILABLE', statusCode: 503 });
   const AppError = require('../src/utils/AppError');
-  const unconfigured = createPostgresContentRepository({ db: { query: async () => { throw new AppError('PostgreSQL is not configured', 503, 'DATABASE_NOT_CONFIGURED'); } }, cacheSeconds: 0 });
+  const unconfigured = createPostgresContentRepository({ db: { query: async () => { throw new AppError('PostgreSQL is not configured', 503, 'DATABASE_NOT_CONFIGURED'); }, transaction: async () => { throw new AppError('PostgreSQL is not configured', 503, 'DATABASE_NOT_CONFIGURED'); } }, cacheSeconds: 0 });
   await assert.rejects(unconfigured.getSnapshot(), { code: 'DATABASE_NOT_CONFIGURED' });
 });
 

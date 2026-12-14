@@ -24,6 +24,18 @@ async function getMe(userId) {
 }
 
 async function updateMe(userId, patch) {
+  // The sign-in e-mail is a credential and changes only through a verified flow, never through the profile. For a learner who has a login
+  // account, the same address is accepted as "unchanged"; a different one is refused and nothing else in the request is applied.
+  if (patch.email !== undefined) {
+    const account = await authRepo.findById(userId);
+    if (account && account.email) {
+      if (String(patch.email).trim().toLowerCase() !== account.email) {
+        throw new AppError('The sign-in e-mail cannot be changed here. It needs a verified e-mail change.', 409, 'EMAIL_CHANGE_REQUIRES_VERIFICATION');
+      }
+      patch = { ...patch };
+      delete patch.email;
+    }
+  }
   if (patch.goalId) {
     const { goals } = await contentRepository.getSnapshot();
     if (!goals.some((g) => g.id === patch.goalId)) throw new AppError('Unknown goal', 400, 'VALIDATION_ERROR', [{ field: 'goalId', message: 'Unknown goal id' }]);

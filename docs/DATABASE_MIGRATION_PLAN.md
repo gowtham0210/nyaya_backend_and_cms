@@ -95,3 +95,43 @@ Query rewrites R1/R3/R4 (no schema). Index I1 only after reading production stat
 3. L1, L2, L3 (self-contained learner fixes), then L5 (sessions), L4, L6, L7.
 4. Index I1 after reading production statistics.
 5. Contract steps and weekly-points aggregate only if still justified.
+
+## Implementation status (end of Phase 9 Stage B)
+
+| Step | Status |
+|---|---|
+| 009 expand content tables + seed reference data | Written and tested on a clean in-memory PostgreSQL (PGlite). **Not applied to the shared database.** |
+| Backfill of `cms_content` into tables | Implemented two ways: lazily inside the first admin write, and by `npm run backfill:cms` (dry-run by default, `--apply` needs the confirmation variables). Verified equal to the legacy document in tests. Not run against real data. |
+| 010 expand learner tables, triggers, NOT VALID constraints | Written and tested on a populated legacy-shaped database (counts unchanged, backfills correct, repeatable, all six constraints validate). **Not applied to the shared database.** |
+| Switch | Content reads come from tables once imported. Learner reads still use the old columns; learner writes are dual-written. |
+| Contract (drop old columns/arrays) | **Not done.** Needs a stable period, verification SQL on real data, a backup and explicit approval. |
+
+Required before applying 009/010 to a shared or production database: backup, dry-run on a copy of that database, run the verification SQL, approval. Rollback for each migration is the commented block at the end of the migration file and is described in the B2 and B3 documents.
+
+Deviations from the Stage A design that were implemented are listed in [PHASE9_B2_CMS_NORMALIZATION_AND_CRUD.md](PHASE9_B2_CMS_NORMALIZATION_AND_CRUD.md) (document field names, `extra` columns, soft references, `DELETE` returns 200 with a body, `If-Match` optional).
+
+## Migration runbook (after the pre-migration remediation)
+
+Everything below is for a COPY first, then for the shared database only after your written approval. Nothing in this section has been run against the shared database.
+
+### Order
+
+**Order actually used by the runner (rehearsed 2026-12-14 on a restore of the real backup):** `npm run migrate -- --apply` applies 009 and then 010 in one run (each in its own transaction); the content move `npm run backfill:cms -- --apply` follows after both. 010 does not read the CMS tables, so this order is safe: post-009 and post-010 checks all 0, export `ok`, six constraints validated, original tables unchanged, rollback returns them identical. **Startup safeguard:** release 0.2.0 (`src/db/schema-check.js`) refuses to start unless 009 and 010 are recorded and their tables, constraints and triggers exist, and `/health` reports `schema.status`; `scripts/migrate.js` does not use it, so migrations can always run.
+1. **Backup:** `pg_dump -Fc -f nyaya-<date>.dump`; restore it into a scratch database and run step 2 there (the copy). Record `count(*)` of every table.
+2. **Pre-checks (read-only):** `backend/verification/pre-009-verify.sql` and `pre-010-verify.sql`. Every `BLOCKER` must be 0. Compare `WILL_CHANGE` numbers with what you expect.
+3. **Migration 009:** `MIGRATE_CONFIRM_HOST=<host> MIGRATE_CONFIRM_DATABASE=<database> npm run migrate -- --apply` (dry run without `--apply`) runs pending files in order, each in its own transaction. Then `npm run backfill:cms` (dry run), read the report, then `--apply` with the confirmation variables (or let the first admin write do it). Then `post-009-verify.sql` (all `BLOCKER` 0) and `npm run export:cms` (`ok: true`).
+4. **Migration 010** only after step 2 was clean. Then `post-010-verify.sql`; the archive counts must equal the `WILL_CHANGE` numbers of step 2.
+5. **VALIDATE** the six constraints one by one.
+6. **Application:** deploy the new build; smoke test; Bruno (non-destructive) against the copy; React CMS and Flutter manual checks.
+7. Keep old columns and dual writes; the contract step needs a separate approval.
+
+### Rollback (reverse order, each step independent)
+| Step | How | Data protection |
+|---|---|---|
+| 010 | rollback block at the end of the migration (triggers, restore from `migration_archive_010`, constraints, functions/tables) | originals restored; later learner edits kept; archive kept |
+| 009 | `npm run export:cms` until `ok: true`, optional `--out` file, `--restore-legacy` if needed, then the `DROP TABLE` statement | `cms_content` and `cms_content_history` hold the complete document and all versions |
+| Whole database | restore the dump from step 1 | everything as at the backup; activity since is lost |
+
+### Data integrity checks
+`post-009-verify.sql`, `post-010-verify.sql`, `npm run check:integrity` (existing), the backfill report, `export:cms`. Row counts of every pre-existing table must be unchanged by 009 and 010 (they only add rows to new tables and modify the three columns listed in the 010 header).
+

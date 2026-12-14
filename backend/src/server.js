@@ -1,14 +1,22 @@
 const app = require('./app');
 const { port, apiPrefix } = require('./config/env');
-const { closePool, isConfigured } = require('./config/database');
+const { closePool, isConfigured, query } = require('./config/database');
 const { startTokenCleanup } = require('./jobs/token-cleanup');
+const { verifyStartupSchema } = require('./db/schema-check');
 
-const server = app.listen(port, () => {
-  console.log(`Nyaya Kural API listening on http://localhost:${port}${apiPrefix}`);
-});
+async function main() {
+  // This release needs migrations 009 and 010. Refuse to listen on an older (or half-migrated) schema; see src/db/schema-check.js.
+  await verifyStartupSchema({ db: { query }, configured: isConfigured() });
 
-if (isConfigured()) startTokenCleanup();
+  const server = app.listen(port, () => {
+    console.log(`Nyaya Kural API listening on http://localhost:${port}${apiPrefix}`);
+  });
 
-const shutdown = () => server.close(async () => { await closePool(); process.exit(0); });
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+  if (isConfigured()) startTokenCleanup();
+
+  const shutdown = () => server.close(async () => { await closePool(); process.exit(0); });
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+main().catch((e) => { console.error(`Startup failed (${e.code || 'error'}).`); process.exit(1); });

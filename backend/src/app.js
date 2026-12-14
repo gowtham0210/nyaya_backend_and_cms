@@ -21,6 +21,8 @@ app.use(
     },
   })
 );
+// The CMS document and bulk imports may be larger than ordinary bodies (the document validator allows 5 MB). Matched first, so it wins.
+app.use(`${config.apiPrefix}/admin/cms`, express.json({ limit: '5mb' }));
 app.use(express.json({ limit: '1mb' }));
 
 app.use(config.apiPrefix, routes);

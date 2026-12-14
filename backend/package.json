@@ -1,6 +1,6 @@
 {
   "name": "nyaya-kural-backend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "REST API backend for Nyaya Kural (Express + PostgreSQL)",
   "main": "src/server.js",
@@ -13,6 +13,8 @@
     "test": "node --require ./tests/setup-env.js --test \"tests/**/*.test.js\"",
     "migrate": "node scripts/migrate.js",
     "seed:content": "node scripts/seed-content.js",
+    "backfill:cms": "node scripts/backfill-cms-content.js",
+    "export:cms": "node scripts/cms-document-export.js",
     "import:supabase-users": "node scripts/import-supabase-users.js",
     "check:integrity": "node scripts/check-integrity.js"
   },

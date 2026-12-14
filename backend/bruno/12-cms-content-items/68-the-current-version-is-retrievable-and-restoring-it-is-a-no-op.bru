@@ -1,0 +1,44 @@
+meta {
+  name: The current version is retrievable and restoring it is a no-op
+  type: http
+  seq: 68
+}
+
+post {
+  url: {{baseUrl}}/admin/cms/content/restore
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "version": {{curHist}}
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  if (!bru.getVar('adminToken') || !bru.getVar('curHist')) {
+    bru.runner.skipRequest();
+  }
+}
+
+tests {
+  test('envelope', function () { expect(res.body.success).to.equal(true); });
+  test('nothing changed, no new version', function () { expect(res.body.data.changed).to.equal(false); expect(String(res.body.data.version)).to.equal(bru.getVar('curHist')); });
+}
+
+docs {
+  The current version is retrievable and restoring it is a no-op. Auth: admin. Expected: 200 with changed=false (restoring the current content creates no version).
+}

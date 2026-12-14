@@ -2,14 +2,14 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
-const { setupDatabase } = require('./helpers/db');
+const { setupDatabase, CMS_RESET_SQL } = require('./helpers/db');
 const { resetState, uniqueEmail, PASSWORD } = require('./helpers/backend-auth');
 const app = require('../src/app');
 
 let pg;
 before(async () => { pg = await setupDatabase(); });
 after(async () => { await pg.close(); });
-beforeEach(async () => { resetState(); await pg.query('delete from public.cms_content_history'); await pg.query('delete from public.cms_content'); });
+beforeEach(async () => { resetState(); await pg.exec(CMS_RESET_SQL); });
 
 const call = (m, p, body, tok) => { let r = request(app)[m](`/api/v1${p}`); if (tok) r = r.set('Authorization', `Bearer ${tok}`); return body === undefined ? r : r.send(body); };
 const make = async (role = 'learner', name = 'Test Person', extra = {}) => {

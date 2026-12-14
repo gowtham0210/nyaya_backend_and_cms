@@ -2,7 +2,7 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
-const { setupDatabase } = require('./helpers/db');
+const { setupDatabase, CMS_RESET_SQL } = require('./helpers/db');
 const { resetState, uniqueEmail, PASSWORD } = require('./helpers/backend-auth');
 const app = require('../src/app');
 const seed = require('../src/data/seed/cms-content.json');
@@ -10,7 +10,7 @@ const seed = require('../src/data/seed/cms-content.json');
 let pg;
 before(async () => { pg = await setupDatabase(); });
 after(async () => { await pg.close(); });
-beforeEach(async () => { resetState(); await pg.query('delete from public.cms_content_history'); await pg.query('delete from public.cms_content'); });
+beforeEach(async () => { resetState(); await pg.exec(CMS_RESET_SQL); });
 
 const call = (method, path, body, token) => {
   let r = request(app)[method](`/api/v1${path}`);
@@ -30,7 +30,7 @@ const one = async (sql, p) => (await pg.query(sql, p)).rows[0];
 const small = (extra = {}) => ({ tips: [{ id: 'tip-1', text: 'Read the section twice' }], ...extra });
 
 test('the published document is public; before the first publish it is empty and nothing is invented', async () => {
-  await pg.query('delete from public.cms_content_history'); await pg.query('delete from public.cms_content');
+  await pg.exec(CMS_RESET_SQL);
   const res = await call('get', '/cms/content');
   assert.strictEqual(res.status, 200);
   assert.deepStrictEqual(res.body.data, { version: 0, updatedAt: null, data: null });

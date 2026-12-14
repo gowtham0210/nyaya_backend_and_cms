@@ -380,7 +380,7 @@ async function history(userId, f) {
 }
 
 async function examStats(userId, f) {
-  const rows = await examRepo.listSubmitted(userId, f); // newest first
+  const rows = await examRepo.listSubmitted(userId, { ...f, withSectionScores: true }); // newest first
   const sum = (arr, fn) => arr.reduce((t, x) => t + fn(x), 0);
   const agg = (arr) => {
     const percentages = arr.map((x) => pct(x.score, x.maxScore));

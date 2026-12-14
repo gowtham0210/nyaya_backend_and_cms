@@ -1,0 +1,39 @@
+meta {
+  name: History lists the current version after item edits
+  type: http
+  seq: 67
+}
+
+get {
+  url: {{baseUrl}}/admin/cms/content/history?limit=5
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  if (!bru.getVar('adminToken')) {
+    bru.runner.skipRequest();
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body.data && res.body.data[0]) bru.setVar('curHist', String(res.body.data[0].version));
+}
+
+tests {
+  test('envelope', function () { expect(res.body.success).to.equal(true); expect(res.body.data).to.be.an('array'); });
+  test('the newest history row is the current version', function () { expect(res.body.data[0].isCurrent).to.equal(true); });
+  test('versions are strictly descending', function () { const v = res.body.data.map((r) => r.version); for (let i = 1; i < v.length; i++) expect(v[i]).to.be.below(v[i - 1]); });
+}
+
+docs {
+  History lists the current version after item edits. Auth: admin. Expected: 200. Read-only. Every content change, whole-document or single item, is one history version.
+}

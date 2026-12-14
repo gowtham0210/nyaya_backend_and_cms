@@ -12,7 +12,7 @@ paths:
   /health:
     get:
       summary: Service health check
-      description: Liveness check including PostgreSQL connectivity state.
+      description: "Liveness check including PostgreSQL connectivity and the state of the migrations this release requires (009 and 010). status is `degraded` when a required migration is missing or incomplete. Release 0.2.0 refuses to start on such a schema; the previous release reports 0.1.0 and has no schema field. Contains migration, table, constraint and trigger names only, never connection details."
       operationId: getHealth
       tags: [System]
       security: []
@@ -28,16 +28,28 @@ paths:
                   success: { type: boolean, example: true }
                   data:
                     type: object
-                    required: [status, service, version, uptime, timestamp, database]
+                    required: [status, service, version, uptime, timestamp, database, schema]
                     properties:
-                      status: { type: string, example: ok }
+                      status: { type: string, enum: [ok, degraded], example: ok }
                       service: { type: string, example: nyaya-kural-backend }
-                      version: { type: string, example: 0.1.0 }
+                      version: { type: string, description: Backend release (package.json), example: 0.2.0 }
                       uptime: { type: integer, description: Seconds, example: 12 }
                       timestamp: { type: string, format: date-time }
                       database:
                         type: string
                         enum: [not_configured, up, down]
+                      schema:
+                        type: object
+                        required: [status, required]
+                        properties:
+                          status: { type: string, enum: [ok, outdated, incomplete, unknown, not_configured] }
+                          required: { type: array, items: { type: string }, example: ['009_cms_content_tables.sql', '010_learner_normalization.sql'] }
+                          latestApplied: { type: string, nullable: true }
+                          missingMigrations: { type: array, items: { type: string } }
+                          missingTables: { type: array, items: { type: string } }
+                          missingConstraints: { type: array, items: { type: string } }
+                          missingTriggers: { type: array, items: { type: string } }
+                          notValidated: { type: array, items: { type: string }, description: Required constraints that exist but are not validated yet }
         '403':
           $ref: '#/components/responses/Error'
         '500':
@@ -486,7 +498,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
     patch:
       summary: Update my profile
-      description: "Edit profile. Server-owned fields (`isPro`, `coins`, `lifetimeXp`, `streak`, `status`, `id`) are rejected with 400, never silently ignored."
+      description: "Edit profile. Server-owned fields (`isPro`, `coins`, `lifetimeXp`, `streak`, `status`, `id`) are rejected with 400, never silently ignored. The sign-in e-mail is not a profile field for learners who have a login: sending their own address (any letter case) is accepted as unchanged; sending a different one (or an empty string) is refused with 409 EMAIL_CHANGE_REQUIRES_VERIFICATION and nothing in the request is applied. Guests without a login e-mail can still set a contact e-mail."
       operationId: updateMyProfile
       tags: ["Account and profile"]
       security:
@@ -516,6 +528,7 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
         '400': { $ref: '#/components/responses/Error' }
     delete:
       summary: Delete account
@@ -2128,7 +2141,7 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
     put:
       summary: Publish a new version of the CMS document (admin)
-      description: "Admin only. Validates the document (max 5 MB, unique ids) and stores it as the next version. Send `baseVersion` to detect concurrent edits. Errors: 400 VALIDATION_ERROR / INVALID_CONTENT (`details.errors`, up to 50), 401, 403, 409 VERSION_CONFLICT (`details.currentVersion`) or ADMIN_EMAIL_REQUIRED, 413 PAYLOAD_TOO_LARGE for bodies over the 1 MB request limit."
+      description: "Admin only. Validates the document (max 5 MB, unique ids) and stores it as the next version. Send `baseVersion` to detect concurrent edits. Errors: 400 VALIDATION_ERROR / INVALID_CONTENT (`details.errors`, up to 50), 401, 403, 409 VERSION_CONFLICT (`details.currentVersion`) or ADMIN_EMAIL_REQUIRED, 413 PAYLOAD_TOO_LARGE for bodies over the 5 MB limit of the admin CMS routes. Since Phase 9 the document is stored in normalized tables and rebuilt on read; the request and response shapes are unchanged (items missing from the document are removed, as before)."
       operationId: adminPublishContent
       tags: ["CMS admin"]
       security:
@@ -2152,7 +2165,7 @@ paths:
   /admin/cms/content/history:
     get:
       summary: List published versions (admin)
-      description: "Admin only. Newest first, without the document bodies. Items: `version, updatedBy, updatedByEmail, note, createdAt, sizeBytes, isCurrent`. Pagination is `limit` (1-200, default 50) and `offset`; meta is `{ total, limit, offset }`. Errors: 400, 401, 403."
+      description: "Admin only. Newest first, without the document bodies. Every content change is one version: a whole-document publish, a restore, and each single-item create, update, delete or bulk (the `note` says which). Each version holds the complete document. Items: `version, updatedBy, updatedByEmail, note, createdAt, sizeBytes, isCurrent`. Pagination is `limit` (1-200, default 50) and `offset`; meta is `{ total, limit, offset }`. Errors: 400, 401, 403."
       operationId: adminListContentHistory
       tags: ["CMS admin"]
       security:
@@ -2303,6 +2316,1859 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
 
+  /admin/cms/questions:
+    get:
+      summary: List questions (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `id`, `subjectId`, `topic`, `stem`, `options` (2-10 strings), `answer` (index into options), `explanation`, `refs`, `passageId`, `section`, `difficulty`, `chosenPct`, `memoryTrick`. Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: subjectId, in: query, schema: { type: string }, description: Exact-match filter. }
+        - { name: passageId, in: query, schema: { type: string }, description: Exact-match filter. }
+        - { name: section, in: query, schema: { type: string }, description: Exact-match filter. }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a question (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `id`, `subjectId`, `topic`, `stem`, `options` (2-10 strings), `answer` (index into options), `explanation`, `refs`, `passageId`, `section`, `difficulty`, `chosenPct`, `memoryTrick`). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/questions/bulk:
+    post:
+      summary: Create or replace many questions (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/questions/{id}:
+    get:
+      summary: Get one question (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = question id (text slug such as `bns-103`). Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a question (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a question (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a question (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+        - { name: force, in: query, schema: { type: string, enum: [detach] } }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/questions/{id}/usage:
+    get:
+      summary: Where a question is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/flashcards:
+    get:
+      summary: List flashcards (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `id`, `front`, `back`, `subjectId`, `ref`. Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: subjectId, in: query, schema: { type: string }, description: Exact-match filter. }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a flashcard (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `id`, `front`, `back`, `subjectId`, `ref`). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/flashcards/bulk:
+    post:
+      summary: Create or replace many flashcards (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/flashcards/{id}:
+    get:
+      summary: Get one flashcard (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = flashcard id. Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a flashcard (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a flashcard (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a flashcard (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/flashcards/{id}/usage:
+    get:
+      summary: Where a flashcard is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/tips:
+    get:
+      summary: List daily tips (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `id`, `title`, `body`, `ref`, `category`, `date` (display text), `example`. Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: category, in: query, schema: { type: string }, description: Exact-match filter. }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a tip (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `id`, `title`, `body`, `ref`, `category`, `date` (display text), `example`). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/tips/bulk:
+    post:
+      summary: Create or replace many daily tips (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/tips/{id}:
+    get:
+      summary: Get one tip (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = tip id. Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a tip (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a tip (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a tip (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/tips/{id}/usage:
+    get:
+      summary: Where a tip is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/old-new:
+    get:
+      summary: List old and new law pairs (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `oldRef`, `newRef`, `topic`, `change`. Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a old-new pair (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `oldRef`, `newRef`, `topic`, `change`). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/old-new/bulk:
+    post:
+      summary: Create or replace many old and new law pairs (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/old-new/{id}:
+    get:
+      summary: Get one old-new pair (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = numeric row id generated by the server (the document items have no id; the API adds it). Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a old-new pair (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a old-new pair (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a old-new pair (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/old-new/{id}/usage:
+    get:
+      summary: Where a old-new pair is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/acts:
+    get:
+      summary: List acts (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `id`, `code`, `title`, `subtitle`, `year`, `replaces`, `kind`, `sections[]` (`id`, `number`, `title`, `plain`, `part`, `text`, `oldRef`, `example`, `keywords`). Lists omit `sections`; read one act to get them. Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListActs
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: kind, in: query, schema: { type: string }, description: Exact-match filter. }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `id`, `code`, `title`, `subtitle`, `year`, `replaces`, `kind`, `sections[]` (`id`, `number`, `title`, `plain`, `part`, `text`, `oldRef`, `example`, `keywords`). Lists omit `sections`; read one act to get them). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateActs
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/acts/bulk:
+    post:
+      summary: Create or replace many acts (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkActs
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/acts/{id}:
+    get:
+      summary: Get one act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = act id. Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetActs
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceActs
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateActs
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteActs
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/acts/{id}/usage:
+    get:
+      summary: Where a act is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageActs
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/acts/{id}/sections:
+    get:
+      summary: List the sections of an act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Errors: 404 NOT_FOUND."
+      operationId: adminCmsListActSections
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Sections in order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Add a section to an act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the section (`id`, `number`, `title`, `plain`, `part`, `text`, `oldRef`, `example`, `keywords`). A section edit is an edit of the act: `If-Match` is the act's rowVersion, and the response is the updated act. 409 ALREADY_EXISTS for a duplicate section id."
+      operationId: adminCmsAddActSection
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '201':
+          description: The updated act.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/acts/{id}/sections/{sectionId}:
+    get:
+      summary: Get one section of an act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetActSection
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: sectionId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The section.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a section of an act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Same concurrency as adding a section. Response is the updated act."
+      operationId: adminCmsReplaceActSection
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: sectionId, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated act.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a section (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; `null` removes an optional field."
+      operationId: adminCmsUpdateActSection
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: sectionId, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated act.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a section of an act (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Response is the updated act."
+      operationId: adminCmsDeleteActSection
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: sectionId, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated act.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/feed:
+    get:
+      summary: List legal feed (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `id`, `kind`, `title`, `summary`, `body` (list of paragraphs), `date`, `readMin`, `source`, `court`, `tags`, `takeaway`. Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: kind, in: query, schema: { type: string }, description: Exact-match filter. }
+        - { name: court, in: query, schema: { type: string }, description: Exact-match filter. }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a feed item (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `id`, `kind`, `title`, `summary`, `body` (list of paragraphs), `date`, `readMin`, `source`, `court`, `tags`, `takeaway`). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/feed/bulk:
+    post:
+      summary: Create or replace many legal feed (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/feed/{id}:
+    get:
+      summary: Get one feed item (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = feed item id. Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a feed item (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a feed item (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a feed item (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/feed/{id}/usage:
+    get:
+      summary: Where a feed item is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/judgments:
+    get:
+      summary: List judgments (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `id`, `title`, `court`, `date`, `bench`, `citation`, `summary`, `facts`, `issue`, `held`, `whyItMatters`, `outcome`, `readSeconds`, `questionIds` (existing questions, order kept). Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: court, in: query, schema: { type: string }, description: Exact-match filter. }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a judgment (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `id`, `title`, `court`, `date`, `bench`, `citation`, `summary`, `facts`, `issue`, `held`, `whyItMatters`, `outcome`, `readSeconds`, `questionIds` (existing questions, order kept)). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/judgments/bulk:
+    post:
+      summary: Create or replace many judgments (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/judgments/{id}:
+    get:
+      summary: Get one judgment (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = judgment id. Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a judgment (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a judgment (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a judgment (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/judgments/{id}/usage:
+    get:
+      summary: Where a judgment is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/exams:
+    get:
+      summary: List mock exams (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `id`, `kind`, `title`, `subtitle`, `durationMin`, `instructions`, `correctMarks`, `negativeMarks`, `freeToAttempt`, `pastPaper`, `participants`, `sections[]` (`name`, `questionIds`). Lists omit `sections`; read one exam to get them. Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: kind, in: query, schema: { type: string }, description: Exact-match filter. }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a exam (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `id`, `kind`, `title`, `subtitle`, `durationMin`, `instructions`, `correctMarks`, `negativeMarks`, `freeToAttempt`, `pastPaper`, `participants`, `sections[]` (`name`, `questionIds`). Lists omit `sections`; read one exam to get them). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/exams/bulk:
+    post:
+      summary: Create or replace many mock exams (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/exams/{id}:
+    get:
+      summary: Get one exam (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = exam id. Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a exam (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a exam (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a exam (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/exams/{id}/usage:
+    get:
+      summary: Where a exam is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/daily-quizzes:
+    get:
+      summary: List daily quizzes (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Fields of each item: `id`, `date`, `title`, `chip`, `minutes`, `xp`, `questionIds` (existing questions, order kept). Items have the same shape as in the whole-document API plus `rowVersion`, `updatedAt`, `updatedBy`. `data` is the page, `meta` is `{ total, limit, offset }`."
+      operationId: adminCmsListDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: Case-insensitive text search over the main text fields. }
+        - { name: sort, in: query, schema: { type: string, enum: [position, id, updatedAt], default: position } }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: date, in: query, schema: { type: string }, description: Exact-match filter. }
+      responses:
+        '200':
+          description: A page of items in document order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a daily quiz (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body = the item (fields: `id`, `date`, `title`, `chip`, `minutes`, `xp`, `questionIds` (existing questions, order kept)). Unknown fields, wrong types and missing required fields give 400 VALIDATION_ERROR (`details[]` with `field` and `message`); references to missing questions/subjects/passages give 400 UNKNOWN_REFERENCE; an existing id gives 409 ALREADY_EXISTS."
+      operationId: adminCmsCreateDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201':
+          description: Created. Response has `ETag` (the rowVersion) and `Location`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/daily-quizzes/bulk:
+    post:
+      summary: Create or replace many daily quizzes (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      operationId: adminCmsBulkDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/daily-quizzes/{id}:
+    get:
+      summary: Get one daily quiz (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Path id = daily quiz id. Includes the correct answer where the item has one. Errors: 404 NOT_FOUND."
+      operationId: adminCmsGetDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The item with `rowVersion`. Response has an `ETag`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a daily quiz (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Full replacement: fields you leave out are removed. Concurrency (required): `If-Match` header or body `rowVersion` (428 if missing, 409 if stale). Errors: 400 VALIDATION_ERROR / UNKNOWN_REFERENCE, 404 NOT_FOUND, 409 VERSION_CONFLICT (`details.currentRowVersion`, `details.current`)."
+      operationId: adminCmsReplaceDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item (`rowVersion` increased).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change fields of a daily quiz (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Only the fields you send change; send `null` to remove an optional field. Same concurrency and errors as PUT."
+      operationId: adminCmsUpdateDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a daily quiz (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Refused with 409 REFERENCED (`details.usedBy[]`) while other content uses it, and with 409 HAS_LEARNER_HISTORY when learners have answered, saved, read or attempted it. For questions `?force=detach` removes them from judgments and daily quizzes first (never from exams, never when learner history exists). 404 NOT_FOUND, 409 VERSION_CONFLICT with If-Match."
+      operationId: adminCmsDeleteDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string }, description: "REQUIRED. The rowVersion of the item you last read (plain number, quoted or weak ETag form). Missing: 428 PRECONDITION_REQUIRED and nothing is changed. A different current version: 409 VERSION_CONFLICT with the current item in `error.details.current`. For PUT and PATCH the body field `rowVersion` works the same." }
+      responses:
+        '428': { $ref: '#/components/responses/Error' }
+        '200':
+          description: "`{ id, deleted: true, version }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/daily-quizzes/{id}/usage:
+    get:
+      summary: Where a daily quiz is used (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ id, content[], learner[], deletable }`: other content that uses it and learner history that blocks deletion."
+      operationId: adminCmsUsageDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Usage report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/settings/featured-judgment:
+    get:
+      summary: Get the featured judgment (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. `data` is `{ judgmentId }` (null when none)."
+      operationId: adminCmsGetFeaturedJudgment
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current setting.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Set the featured judgment (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ judgmentId }` (an existing judgment, or null to clear). 400 UNKNOWN_REFERENCE otherwise. The judgment that is featured cannot be deleted (409 REFERENCED)."
+      operationId: adminCmsSetFeaturedJudgment
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: The new setting and content version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/audit:
+    get:
+      summary: CMS audit trail (admin)
+      description: "Admin only. Errors use the standard envelope: 401, 403. Newest first. Each row: `entity`, `entityId`, `action` (create, update, delete, import, setting), `actorEmail`, `version`, `before`, `after`, `at`. Filters: `entity`, `entityId`."
+      operationId: adminCmsListAudit
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: entity, in: query, schema: { type: string } }
+        - { name: entityId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: A page of audit rows (`meta` is `{ total, limit, offset }`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
     supabaseAuth:

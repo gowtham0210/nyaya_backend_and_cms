@@ -37,17 +37,21 @@ async function closeSeason(seasonId) {
     if (!s || s.status === 'closed' || new Date(s.endsAt) > new Date()) return false;
     await repo.backfillMemberships(tx, s.startsAt, s.endsAt);
     const apply = config.arena.league.promotionEnabled;
-    // Read every tier's standings BEFORE anyone moves, otherwise a promoted user would be ranked again in the tier above.
-    const board = [];
-    for (const t of TIERS) board.push({ t, standings: await repo.seasonStandings(t.index, s.startsAt, s.endsAt, tx) });
-    for (const { t, standings } of board) {
-      for (const r of standings) {
-        const zone = zoneFor(r.rank, standings.length);
-        const target = apply ? Math.min(5, Math.max(0, t.index + (zone === 'promotion' ? 1 : zone === 'demotion' ? -1 : 0))) : t.index;
-        await repo.insertResult(tx, { seasonId: s.id, userId: r.userId, tierIndex: t.index, points: r.points, finalRank: r.rank, participants: standings.length, zone, applied: apply, newTierIndex: target });
-        if (target !== t.index) await repo.setTier(tx, r.userId, target);
-      }
+    // Standings of every tier are read in ONE pass BEFORE anyone moves (a promoted user must not be ranked again in the tier above),
+    // then results and tier moves are written as two set-based statements instead of one statement per participant.
+    const standings = await repo.seasonStandingsAll(s.startsAt, s.endsAt, tx);
+    const results = [];
+    const moves = [];
+    for (const r of standings) {
+      const zone = zoneFor(r.rank, r.participants);
+      const target = apply ? Math.min(5, Math.max(0, r.tierIndex + (zone === 'promotion' ? 1 : zone === 'demotion' ? -1 : 0))) : r.tierIndex;
+      results.push({ seasonId: s.id, userId: r.userId, tierIndex: r.tierIndex, points: r.points, finalRank: r.rank, participants: r.participants, zone, applied: apply, newTierIndex: target });
+      if (target !== r.tierIndex) moves.push({ userId: r.userId, tierIndex: target });
     }
+    const tiers = [...new Map(results.map((r) => [r.tierIndex, { tierIndex: r.tierIndex, participants: r.participants }])).values()];
+    await repo.insertTiers(tx, s.id, tiers); // before the results: results reference their tier's participant count
+    await repo.insertResults(tx, results);
+    await repo.setTiers(tx, moves);
     await repo.markSeasonClosed(tx, s.id);
     return true;
   });

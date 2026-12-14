@@ -170,3 +170,16 @@ All rows were executed in the full run. Auth: `none` = public, `user` = learner 
 | 108 | other-backend-apis | `GET /flashcards` | none | 200 | 200 | PASS | List flashcards |
 | 109 | other-backend-apis | `GET /old-new` | none | 200 | 200 | PASS | Old-to-new section map (IPC to BNS) |
 
+## Phase 9 (Stage B) addendum: run of 2026-12-14
+
+Target: the isolated in-memory backend (`scripts/isolated-dev-server.js`, port 5058, stopped afterwards). The shared development database was not used. Run with admin credentials and `allowDestructive=true`.
+
+| | |
+|---|---|
+| Requests in the collection | 328 (262 earlier + 66 new in folder 12) |
+| First full run | 325 passed, 3 failed (tests 787/790) |
+| Cause of the 3 failures | Defects in the new Bruno tests, not in the API: two scripts used `{{runId}}` inside JavaScript (it is only substituted in URLs and bodies; fixed with `bru.getVar('runId')`) and one PUT body wrongly still sent `topic` while asserting it was omitted. |
+| After the fix | Folders `01-authentication` + `12-cms-content-items` re-run: 104/104 requests, 210/210 tests, 0 failures |
+| Not re-run after the fix | The other folders (unchanged by the fix; they passed in the first full run). A second full run was not made. |
+
+The new folder was run only with an admin and `allowDestructive=true`; the no-admin and admin-without-destructive variants were not re-run in this stage.

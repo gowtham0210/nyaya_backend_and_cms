@@ -1,0 +1,63 @@
+meta {
+  name: Create an act with a section (D)
+  type: http
+  seq: 35
+}
+
+post {
+  url: {{baseUrl}}/admin/cms/acts
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "id": "bru-{{runId}}-act",
+    "code": "BRU",
+    "title": "Bruno Act",
+    "sections": [
+      {
+        "id": "bru-{{runId}}-act-1",
+        "number": "1",
+        "title": "First"
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  if (!bru.getVar('adminToken') || bru.getEnvVar('allowDestructive') !== 'true') {
+    bru.runner.skipRequest();
+  } else {
+
+  }
+}
+
+script:post-response {
+  if (res.status < 300) bru.setVar('rva', String(res.body.data.rowVersion));
+}
+
+tests {
+  const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  test('envelope', function () {
+    if (res.status < 400) { expect(res.body.success).to.equal(true); expect(res.body).to.have.property('data'); }
+    else { expect(res.body.success).to.equal(false); expect(res.body.error).to.have.property('code'); expect(res.body.error).to.have.property('message'); }
+  });
+
+}
+
+docs {
+  Create an act with a section (D). Auth: admin. Expected: 201. Runs only when allowDestructive=true (creates and then removes its own throw-away content, ids start with bru-<runId>).
+}

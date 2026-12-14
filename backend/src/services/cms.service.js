@@ -5,6 +5,7 @@ const db = require('../config/database');
 const AppError = require('../utils/AppError');
 const builtin = require('../data/seed/builtin.json');
 const { validateContentDocument } = require('../content/content-document');
+const store = require('../content/cms-store');
 const profileService = require('./profile.service');
 const authRepo = require('../repositories/auth.repository');
 const { audit } = require('../utils/audit');
@@ -13,12 +14,24 @@ const invalidate = () => {
   try { const r = require('../repositories').contentRepository; if (r && typeof r.invalidate === 'function') r.invalidate(); } catch { /* cache only */ }
 };
 
-/** The CMS document as published. `data` is null until the first publish (the app then uses its built-in content). */
+/**
+ * The CMS document as published. `data` is null until the first publish (the app then uses its built-in content).
+ * Once the content has been imported into the normalized tables (first publish, first item edit or the backfill script) the document is
+ * rebuilt from them; before that the legacy document row is served unchanged.
+ */
 async function getPublished() {
+  const assembled = await readSnapshot((q) => store.assembleDocument(q));
+  if (assembled) return { version: assembled.version, updatedAt: assembled.updatedAt, data: assembled.data };
   const { rows } = await db.query('select data, version, updated_at from public.cms_content where id = 1');
   if (!rows[0]) return { version: 0, updatedAt: null, data: null };
   return { version: rows[0].version, updatedAt: rows[0].updated_at, data: rows[0].data };
 }
+
+/** Runs `fn` on one consistent snapshot of the database (a repeatable-read transaction), so a document is never assembled half old, half new. */
+const readSnapshot = (fn) => db.transaction(async (tx) => {
+  await tx.query('set transaction isolation level repeatable read');
+  return fn(tx);
+});
 
 // Fields that reveal or explain the right answer. The public document never carries them: learners get them from the
 // quiz/exam session APIs, one question at a time and only after answering.
@@ -48,19 +61,31 @@ async function publish(admin, { data, baseVersion, note }) {
   const check = validateContentDocument(data, builtin);
   if (check.errors.length) throw new AppError('The content document is not valid', 400, 'INVALID_CONTENT', { errors: check.errors.slice(0, 50), errorCount: check.errors.length });
   const result = await db.transaction(async (tx) => {
-    // One publisher at a time, including the very first publish when there is no row to lock yet.
+    // One publisher at a time (also against item edits), including the very first publish when there is no row to lock yet.
     await tx.query("select pg_advisory_xact_lock(hashtext('nyaya.cms_content'))");
-    const cur = (await tx.query('select data, version from public.cms_content where id = 1 for update')).rows[0];
-    if (baseVersion !== undefined && (cur ? cur.version : 0) !== baseVersion) {
-      throw new AppError('Someone else published a newer version. Reload before saving.', 409, 'VERSION_CONFLICT', { currentVersion: cur ? cur.version : 0 });
+    const state = await store.getState(tx);
+    const legacy = (await tx.query('select data, version from public.cms_content where id = 1 for update')).rows[0];
+    const curVersion = state ? state.version : (legacy ? legacy.version : 0);
+    if (baseVersion !== undefined && curVersion !== baseVersion) {
+      throw new AppError('Someone else published a newer version. Reload before saving.', 409, 'VERSION_CONFLICT', { currentVersion: curVersion });
     }
     const who = (await tx.query('select email from public.auth_accounts where user_id = $1', [admin.id])).rows[0];
     if (!who || !who.email) throw new AppError('Admin account has no e-mail', 409, 'ADMIN_EMAIL_REQUIRED');
-    if (cur && JSON.stringify(cur.data) === JSON.stringify(data)) return { version: cur.version, changed: false };
-    const version = cur ? cur.version + 1 : 1;
-    if (cur) await tx.query('update public.cms_content set data = $1::jsonb, version = $2, updated_by = $3, updated_at = now() where id = 1', [JSON.stringify(data), version, admin.id]);
+    const curData = state ? (await store.assembleDocument(tx)).data : (legacy ? legacy.data : null);
+    if (curData && store.canon(curData) === store.canon(data)) return { version: curVersion, changed: false };
+    const version = curVersion + 1;
+    const imported = await store.importDocument(tx, data, admin.id);
+    await tx.query(
+      `insert into public.cms_content_state (id, version, present_keys, extra, updated_by) values (1, $1, $2::text[], $3::jsonb, $4)
+       on conflict (id) do update set version = excluded.version, present_keys = excluded.present_keys, extra = excluded.extra, updated_by = excluded.updated_by, updated_at = now()`,
+      [version, imported.present, JSON.stringify(imported.extra), admin.id]);
+    // The legacy document row stays the whole-document archive (and keeps history/restore working).
+    if (legacy) await tx.query('update public.cms_content set data = $1::jsonb, version = $2, updated_by = $3, updated_at = now() where id = 1', [JSON.stringify(data), version, admin.id]);
     else await tx.query('insert into public.cms_content (id, data, version, updated_by) values (1, $1::jsonb, $2, $3)', [JSON.stringify(data), version, admin.id]);
     await tx.query('insert into public.cms_content_history (version, data, updated_by, updated_by_email, note) values ($1, $2::jsonb, $3, $4, $5)', [version, JSON.stringify(data), admin.id, who.email, note || null]);
+    await tx.query(
+      'insert into public.cms_audit_log (entity, entity_id, action, actor_id, actor_email, content_version, after) values ($1, $2, $3, $4, $5, $6, $7::jsonb)',
+      ['content', 'document', 'import', admin.id, who.email, version, JSON.stringify({ stats: imported.stats, note: note || null })]);
     return { version, changed: true };
   });
   if (result.changed) invalidate(); // the public APIs show the new content at once
@@ -141,15 +166,14 @@ async function loadLearner(id) {
 /** One learner with activity counts. Only profile and progress: never credentials, tokens or hashes. */
 async function getLearner(id) {
   const row = await loadLearner(id);
-  const n = async (sql) => (await db.query(sql, [id])).rows[0].n;
+  const c = (await db.query(
+    `select (select count(*)::int from public.saved_items where user_id = $1) as saved_items,
+            (select count(*)::int from public.read_items where user_id = $1) as read_items,
+            (select count(*)::int from public.quiz_sessions where user_id = $1) as quiz_sessions,
+            (select count(*)::int from public.exam_attempts where user_id = $1) as exam_attempts`, [id])).rows[0];
   return {
     ...learnerRow(row),
-    activity: {
-      savedItems: await n('select count(*)::int n from public.saved_items where user_id = $1'),
-      readItems: await n('select count(*)::int n from public.read_items where user_id = $1'),
-      quizSessions: await n('select count(*)::int n from public.quiz_sessions where user_id = $1'),
-      examAttempts: await n('select count(*)::int n from public.exam_attempts where user_id = $1'),
-    },
+    activity: { savedItems: c.saved_items, readItems: c.read_items, quizSessions: c.quiz_sessions, examAttempts: c.exam_attempts },
   };
 }
 

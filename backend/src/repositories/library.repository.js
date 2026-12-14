@@ -14,11 +14,13 @@ async function remove(kind, userId, type, id) {
   return r.rowCount > 0;
 }
 
+/** One statement for the whole batch (duplicates and already-saved items are ignored, as before). */
 async function addMany(kind, userId, items) {
+  if (!items.length) return;
   const { table } = t(kind);
-  await db.transaction(async (tx) => {
-    for (const it of items) await tx.query(`insert into ${table} (user_id, item_type, item_id) values ($1, $2, $3) on conflict do nothing`, [userId, it.type, it.id]);
-  });
+  await db.query(
+    `insert into ${table} (user_id, item_type, item_id) select $1, u.item_type, u.item_id from unnest($2::text[], $3::text[]) as u(item_type, item_id) on conflict do nothing`,
+    [userId, items.map((i) => i.type), items.map((i) => i.id)]);
 }
 
 async function list(kind, userId, { type, limit, offset }) {

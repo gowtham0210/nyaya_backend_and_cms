@@ -293,7 +293,7 @@ Observations, most important first (none verified under load; the dev database h
 1. **Per-request auth cost.** `requireUser` runs a profile query on every authenticated request; admin routes add an
    `auth_accounts.role` query and, if that is not an admin, a second query on the legacy `public.admins` table. That is
    2 to 3 queries before the handler starts. A short-lived cache of profile/role (or putting status in the token) would cut this.
-2. **Connection pool equals the role limit.** `DB_POOL_MAX` defaults to 10 and the dev role `v3_keerthana` is capped at 10
+2. **Connection pool equals the role limit.** `DB_POOL_MAX` defaults to 10 and the dev role `<personal login role>` is capped at 10
    connections. One backend plus one pgAdmin session already exhausted it (seen in this project). Set the pool to
    well below the role limit and avoid running two instances against one role.
 3. **League and leaderboard windows scan the ledger.** Weekly/monthly points come from `reward_transactions` filtered by
