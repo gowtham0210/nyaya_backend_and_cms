@@ -1,0 +1,32 @@
+meta {
+  name: Save: invalid item type
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/me/saved/zzz/1
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  test('envelope', function () {
+    if (res.status < 400) { expect(res.body.success).to.equal(true); expect(res.body).to.have.property('data'); }
+    else { expect(res.body.success).to.equal(false); expect(res.body.error).to.have.property('code'); expect(res.body.error).to.have.property('message'); }
+  });
+  test('error code is VALIDATION_ERROR', function () { expect(res.body.error.code).to.equal('VALIDATION_ERROR'); });
+}
+
+docs {
+  Extra check: PUT /me/saved/zzz/1. Auth: user. Expected: 400 VALIDATION_ERROR.
+}

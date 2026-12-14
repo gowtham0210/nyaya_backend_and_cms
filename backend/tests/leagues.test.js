@@ -148,11 +148,18 @@ test('zone rule: promotion for the top ranks, demotion for the bottom ranks, sha
   });
 });
 
-/** Moves the current season (and its ledger rows) into last week so it has finished. */
+/**
+ * Moves the current season (and its ledger rows) into last week so it has finished.
+ * Seasons are Monday-aligned weeks in the app timezone (Asia/Kolkata). The finished season must be the previous such
+ * week, ending exactly at this week's Monday 00:00; a rolling "now minus N days" is not week-aligned and breaks the
+ * lookup of the current season on Mondays.
+ */
 async function endCurrentSeason() {
+  const tz = config.app.timezone;
+  const monday = `(date_trunc('week', now() at time zone $1::text) at time zone $1::text)`;
   const s = (await pg.query(`select id from public.league_seasons where status = 'open' order by starts_at limit 1`)).rows[0];
-  await pg.query(`update public.reward_transactions set created_at = now() - interval '2 days'`);
-  await pg.query(`update public.league_seasons set starts_at = now() - interval '3 days', ends_at = now() - interval '1 day' where id = $1`, [s.id]);
+  await pg.query(`update public.reward_transactions set created_at = ${monday} - interval '2 days'`, [tz]);
+  await pg.query(`update public.league_seasons set starts_at = ${monday} - interval '7 days', ends_at = ${monday} where id = $2`, [tz, s.id]);
   return s.id;
 }
 const tierOfUser = async (id) => (await pg.query('select tier_index from public.league_memberships where user_id = $1', [id])).rows[0].tier_index;

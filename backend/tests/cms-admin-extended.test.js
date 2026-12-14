@@ -34,7 +34,7 @@ test('EVERY admin route: no token 401, learner 403 (even with a forged admin cla
   const learner = await make();
   const guest = (await call('post', '/auth/guest', {})).body.data;
   const { SignJWT } = require('jose'); const config = require('../src/config/env');
-  const forged = await new SignJWT({ role: 'admin', is_anonymous: false, sid: require('node:crypto').randomUUID() }).setProtectedHeader({ alg: 'HS256' })
+  const forged = await new SignJWT({ role: 'admin', is_anonymous: false, sid: require('jose').decodeJwt(learner.accessToken).sid }).setProtectedHeader({ alg: 'HS256' })
     .setSubject(learner.user.id).setIssuer(config.jwt.issuer).setAudience(config.jwt.audience).setIssuedAt().setExpirationTime('5m').sign(new TextEncoder().encode(config.jwt.secret));
   for (const [m, p, b] of ADMIN_ROUTES) {
     assert.strictEqual((await call(m, p, b)).status, 401, `${m} ${p} without token`);

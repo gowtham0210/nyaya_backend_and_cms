@@ -1,0 +1,14 @@
+meta {
+  name: Nyaya Kural Backend API
+}
+
+script:pre-request {
+  if (!bru.getVar('runId')) {
+    bru.setVar('runId', Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  }
+}
+
+docs {
+  Independent API tests for the Express backend (no React CMS, no Flutter app). See docs/BRUNO_API_TESTING_GUIDE.md.
+  Run against a LOCAL or ISOLATED backend. Accounts are created per run with random e-mails; no credentials are stored here.
+}

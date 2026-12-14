@@ -8,7 +8,7 @@ module.exports = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: parseInt(process.env.PORT, 10) || 5000,
   apiPrefix: '/api/v1',
-  corsOrigins: list(process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5173,http://localhost:5174'),
+  corsOrigins: list(process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5173,http://localhost:5174,http://localhost:8100'),
   // Where public content (the CMS-published document) is read from.
   //   mock     -> src/data/seed/*.json (temporary, generated from the Flutter mock data)
   //   postgres -> public.cms_content in this application's PostgreSQL database (the target; seed it with scripts/seed-content.js)
@@ -45,6 +45,12 @@ module.exports = {
     // A just-rotated refresh token that is presented again within this many seconds is treated as a client retry
     // (rejected, but the session is kept). After that it is treated as theft and the whole session family is revoked.
     refreshReuseGraceSeconds: parseInt(process.env.REFRESH_REUSE_GRACE_SECONDS, 10) || 10,
+    // Expired refresh tokens are deleted by a background job (never per request) once they are this many days past expiry.
+    refreshCleanup: {
+      intervalHours: parseFloat(process.env.REFRESH_CLEANUP_INTERVAL_HOURS) || 6,
+      retentionDays: parseInt(process.env.REFRESH_CLEANUP_RETENTION_DAYS, 10) || 7,
+      batchSize: 1000,
+    },
     resetTtlMinutes: parseInt(process.env.PASSWORD_RESET_TTL_MINUTES, 10) || 30,
     // Per client IP (and per e-mail for forgot-password), in-memory per server process.
     rateLimits: {

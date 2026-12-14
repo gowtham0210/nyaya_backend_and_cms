@@ -56,6 +56,18 @@ const revokeFamily = (q, familyId, reason) =>
 const revokeAllForUser = (userId, reason, q = db) =>
   q.query('update public.auth_refresh_tokens set revoked_at = now(), revoked_reason = $2 where user_id = $1 and revoked_at is null', [userId, reason]);
 
+/** True while the login session (refresh-token family) still has an unrevoked, unexpired refresh token. */
+const sessionActive = async (familyId, q = db) =>
+  (await q.query('select 1 from public.auth_refresh_tokens where family_id = $1 and revoked_at is null and expires_at > now() limit 1', [familyId])).rowCount > 0;
+
+/** Deletes refresh tokens that expired more than `retentionDays` ago, at most `batch` rows. Never touches unexpired tokens. Returns rows deleted. */
+async function deleteExpiredRefreshTokens(retentionDays, batch, q = db) {
+  const r = await q.query(
+    `delete from public.auth_refresh_tokens where id in (
+       select id from public.auth_refresh_tokens where expires_at < now() - make_interval(days => $1) limit $2)`, [retentionDays, batch]);
+  return r.rowCount;
+}
+
 const familyOfToken = async (tokenHash, q = db) =>
   (await q.query('select family_id from public.auth_refresh_tokens where token_hash = $1', [tokenHash])).rows[0] || null;
 
@@ -94,6 +106,6 @@ const isAdmin = async (userId, q = db) =>
 
 module.exports = {
   findByEmail, findById, createUser, clearExpiredLock, recordFailedLogin, recordSuccessfulLogin,
-  insertRefresh, findRefreshForUpdate, markRotated, revokeFamily, revokeAllForUser, familyOfToken,
+  insertRefresh, findRefreshForUpdate, markRotated, revokeFamily, revokeAllForUser, familyOfToken, sessionActive, deleteExpiredRefreshTokens,
   supersedeResets, insertReset, redeemReset, setPassword, rehashPassword, upgradeGuest, deleteAccount, isAdmin,
 };

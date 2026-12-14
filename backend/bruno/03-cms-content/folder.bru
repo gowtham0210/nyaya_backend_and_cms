@@ -1,0 +1,8 @@
+meta {
+  name: 03 CMS Content
+  seq: 3
+}
+
+docs {
+  Published content document. Public read strips answers; admin read/publish/history/restore need an admin account. Publishing the unchanged document is a no-op (changed:false), so these are safe on shared data. Real content changes are gated by allowDestructive=true.
+}

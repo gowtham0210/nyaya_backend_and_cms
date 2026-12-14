@@ -1,0 +1,36 @@
+meta {
+  name: List open battles: invalid topic
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/battles?topic=zzz
+  body: none
+  auth: bearer
+}
+
+params:query {
+  topic: zzz
+}
+
+auth:bearer {
+  token: {{tokenB}}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  test('envelope', function () {
+    if (res.status < 400) { expect(res.body.success).to.equal(true); expect(res.body).to.have.property('data'); }
+    else { expect(res.body.success).to.equal(false); expect(res.body.error).to.have.property('code'); expect(res.body.error).to.have.property('message'); }
+  });
+  test('error code is VALIDATION_ERROR', function () { expect(res.body.error.code).to.equal('VALIDATION_ERROR'); });
+}
+
+docs {
+  Extra check: GET /battles. Auth: b. Expected: 400 VALIDATION_ERROR.
+}

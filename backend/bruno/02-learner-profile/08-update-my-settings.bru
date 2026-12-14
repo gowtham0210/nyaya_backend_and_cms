@@ -1,0 +1,45 @@
+meta {
+  name: Update my settings
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/me/settings
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "themeMode": 1,
+    "lang": "hi",
+    "reminderHour": 8
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  test('envelope', function () {
+    if (res.status < 400) { expect(res.body.success).to.equal(true); expect(res.body).to.have.property('data'); }
+    else { expect(res.body.success).to.equal(false); expect(res.body.error).to.have.property('code'); expect(res.body.error).to.have.property('message'); }
+  });
+  test('data.themeMode is 1', function () { expect(get(res.body, 'data.themeMode')).to.equal(1); });
+  test('data.lang is "hi"', function () { expect(get(res.body, 'data.lang')).to.equal("hi"); });
+}
+
+docs {
+  Registered operation: PATCH /me/settings. Auth: user. Expected: 200.
+}

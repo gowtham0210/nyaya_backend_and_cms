@@ -29,3 +29,12 @@ test('allowed CORS origin is accepted', async () => {
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.headers['access-control-allow-origin'], 'http://localhost:5173');
 });
+
+test('the React CMS origin (http://localhost:8100) is allowed, including the preflight for authenticated writes', async () => {
+  const pre = await request(app).options('/api/v1/admin/cms/content').set('Origin', 'http://localhost:8100')
+    .set('Access-Control-Request-Method', 'PUT').set('Access-Control-Request-Headers', 'content-type,authorization');
+  assert.strictEqual(pre.status, 204);
+  assert.strictEqual(pre.headers['access-control-allow-origin'], 'http://localhost:8100');
+  assert.match(pre.headers['access-control-allow-methods'], /PUT/);
+  assert.match(pre.headers['access-control-allow-headers'].toLowerCase(), /authorization/);
+});

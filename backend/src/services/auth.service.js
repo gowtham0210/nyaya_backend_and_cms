@@ -73,6 +73,18 @@ async function login({ email, password, device }) {
 }
 const lockedError = () => new AppError('Too many failed attempts. Try again later or reset your password.', 429, 'ACCOUNT_LOCKED', { retryAfterMinutes: config.security.lockout.minutes });
 
+/** Deletes refresh tokens expired for longer than the retention period, in small batches. Active tokens are never deleted. */
+async function purgeExpiredRefreshTokens() {
+  const { retentionDays, batchSize } = config.security.refreshCleanup;
+  let total = 0;
+  for (let i = 0; i < 100; i++) { // hard cap per run
+    const n = await repo.deleteExpiredRefreshTokens(retentionDays, batchSize);
+    total += n;
+    if (n < batchSize) break;
+  }
+  return total;
+}
+
 /** Rotates the refresh token. A rotated token shown again after the grace window means theft: the whole session is revoked. */
 async function refresh({ refreshToken, device }) {
   requireConfigured();
@@ -178,4 +190,4 @@ async function resetPassword({ token, newPassword }) {
   return { reset: true };
 }
 
-module.exports = { register, guest, login, refresh, logout, logoutAll, changePassword, upgrade, forgotPassword, resetPassword };
+module.exports = { register, guest, login, refresh, logout, logoutAll, changePassword, upgrade, forgotPassword, resetPassword, purgeExpiredRefreshTokens };

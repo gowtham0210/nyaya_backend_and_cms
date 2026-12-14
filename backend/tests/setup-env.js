@@ -8,4 +8,4 @@ for (const k of ['DATABASE_URL', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB
 // Same for content and auth: tests use the bundled seed data and their own test secrets, never a developer's
 // real Supabase project from .env.
 process.env.CONTENT_SOURCE = 'mock';
-for (const k of ['SUPABASE_URL', 'SUPABASE_KEY', 'SUPABASE_JWT_SECRET']) process.env[k] = '';
+for (const k of ['SUPABASE_URL', 'SUPABASE_KEY', 'SUPABASE_JWT_SECRET', 'CORS_ORIGINS']) process.env[k] = '';

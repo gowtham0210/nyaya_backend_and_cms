@@ -8,7 +8,7 @@ test('nothing set: no database configured, defaults only', () => {
   assert.strictEqual(c.connectionString, undefined);
   assert.strictEqual(c.port, 5432);
   assert.strictEqual(c.ssl, false);
-  assert.strictEqual(c.max, 10);
+  assert.strictEqual(c.max, 5); // below the shared role's 10-connection limit
 });
 
 test('DB_* names are read', () => {

@@ -6,7 +6,9 @@
 //   3. PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD, PGSSL      (older names, still supported)
 // Individual variables are resolved one by one: a DB_* value wins over the matching PG* value, and a
 // PG* value fills in anything DB_* leaves unset. Empty strings count as unset.
-// DB_POOL_MAX / PGPOOL_MAX set the pool size (default 10).
+// DB_POOL_MAX / PGPOOL_MAX set the pool size (default 5: the shared development role allows 10 connections, so a
+// default of 10 could use them all and lock out pgAdmin, scripts and a second server).
+const DEFAULT_POOL_MAX = 5;
 
 const pick = (...values) => values.find((v) => v !== undefined && v !== null && String(v).trim() !== '');
 
@@ -22,7 +24,7 @@ function resolveDbConfig(env = process.env) {
     user: connectionString ? undefined : pick(env.DB_USER, env.PGUSER),
     password: connectionString ? undefined : pick(env.DB_PASSWORD, env.PGPASSWORD),
     ssl: ssl ? { rejectUnauthorized: false } : false,
-    max: parseInt(pick(env.DB_POOL_MAX, env.PGPOOL_MAX), 10) || 10,
+    max: parseInt(pick(env.DB_POOL_MAX, env.PGPOOL_MAX), 10) || DEFAULT_POOL_MAX,
   };
 }
 

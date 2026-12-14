@@ -2,7 +2,7 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
-const { SignJWT } = require('jose');
+const { SignJWT, decodeJwt } = require('jose');
 const { setupDatabase } = require('./helpers/db');
 const legacy = require('./helpers/auth');
 const { sent, tokenOf, enableMail, disableMail, resetState, uniqueEmail, PASSWORD } = require('./helpers/backend-auth');
@@ -126,7 +126,7 @@ test('admin rights come from the database: an promoted account passes, learners 
   assert.strictEqual((await call('post', url, {}, admin.accessToken)).status, 200);
   assert.strictEqual((await call('post', url, {}, learner.accessToken)).status, 403);
   // a hand-made token claiming admin for the learner, signed with the right secret
-  const forged = await new SignJWT({ role: 'admin', is_anonymous: false, sid: crypto.randomUUID() })
+  const forged = await new SignJWT({ role: 'admin', is_anonymous: false, sid: decodeJwt(learner.accessToken).sid })
     .setProtectedHeader({ alg: 'HS256' }).setSubject(learner.user.id).setIssuer(config.jwt.issuer).setAudience(config.jwt.audience)
     .setIssuedAt().setExpirationTime('10m').sign(new TextEncoder().encode(config.jwt.secret));
   assert.strictEqual((await call('post', url, {}, forged)).status, 403);
@@ -172,7 +172,7 @@ test('a backend token for a profile that no longer exists is refused and never r
 
 test('tokens signed with the wrong secret, issuer or audience are refused', async () => {
   const r = await register();
-  const make = (o = {}) => new SignJWT({ role: 'learner', is_anonymous: false, sid: crypto.randomUUID() })
+  const make = (o = {}) => new SignJWT({ role: 'learner', is_anonymous: false, sid: decodeJwt(r.accessToken).sid })
     .setProtectedHeader({ alg: 'HS256' }).setSubject(r.user.id).setIssuer(o.iss || config.jwt.issuer).setAudience(o.aud || config.jwt.audience)
     .setIssuedAt().setExpirationTime('10m').sign(new TextEncoder().encode(o.secret || config.jwt.secret));
   assert.strictEqual((await call('get', '/me', undefined, await make())).status, 200);

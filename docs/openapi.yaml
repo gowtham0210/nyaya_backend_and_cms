@@ -1887,13 +1887,434 @@ paths:
         '503': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
 
+  /auth/register:
+    post:
+      summary: Register a learner account
+      description: "Creates an e-mail + password account and signs it in. Password policy applies (see schema). Rate limited per client IP. Errors: 400 VALIDATION_ERROR, 409 EMAIL_ALREADY_REGISTERED, 429 RATE_LIMITED, 503 AUTH_NOT_CONFIGURED."
+      operationId: authRegister
+      tags: ["Authentication"]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthRegisterRequest' }
+      responses:
+        '201':
+          description: Account created. `data` is an AuthTokens object.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      summary: Sign in with e-mail and password
+      description: "Returns a 15-minute access token and a rotating refresh token. Rate limited per IP and per e-mail; repeated failures lock the account temporarily. Errors: 400 VALIDATION_ERROR, 401 INVALID_CREDENTIALS (or another auth failure code), 429 ACCOUNT_LOCKED / RATE_LIMITED, 503 AUTH_NOT_CONFIGURED."
+      operationId: authLogin
+      tags: ["Authentication"]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthLoginRequest' }
+      responses:
+        '200':
+          description: Signed in. `data` is an AuthTokens object.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /auth/guest:
+    post:
+      summary: Start a guest (anonymous) session
+      description: "Creates an anonymous account so the learner can use the app without registering. Guests cannot use battles (403 ACCOUNT_REQUIRED) until they upgrade. Errors: 400, 429, 503."
+      operationId: authGuest
+      tags: ["Authentication"]
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthGuestRequest' }
+      responses:
+        '201':
+          description: Guest session created. `data` is an AuthTokens object with `user.isAnonymous = true`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      summary: Exchange a refresh token for new tokens
+      description: "Rotates the refresh token: the submitted token is consumed and a new pair is returned. Reusing a consumed token is rejected with 401. Errors: 400, 401, 429, 503."
+      operationId: authRefresh
+      tags: ["Authentication"]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthRefreshRequest' }
+      responses:
+        '200':
+          description: New token pair. `data` is an AuthTokens object.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      summary: Sign out this device
+      description: "Revokes the supplied refresh token. Needs no access token. Already-issued access tokens stay valid until they expire (max 15 minutes). Errors: 400, 429."
+      operationId: authLogout
+      tags: ["Authentication"]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthLogoutRequest' }
+      responses:
+        '200':
+          description: "`data` is `{ loggedOut: boolean }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/forgot-password:
+    post:
+      summary: Request a password-reset e-mail
+      description: "Answers the same way whether or not the e-mail exists (no account enumeration). Returns 503 EMAIL_NOT_CONFIGURED when no SMTP provider is configured. Rate limited per IP and per e-mail. Errors: 400, 429, 503."
+      operationId: authForgotPassword
+      tags: ["Authentication"]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthForgotPasswordRequest' }
+      responses:
+        '202':
+          description: "Accepted. `data` is `{ requested: true }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /auth/reset-password:
+    post:
+      summary: Set a new password using a reset token
+      description: "Redeems the one-time token from the reset e-mail, sets the password and revokes every session of that account. Errors: 400 VALIDATION_ERROR or INVALID_OR_EXPIRED_RESET_TOKEN, 429."
+      operationId: authResetPassword
+      tags: ["Authentication"]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthResetPasswordRequest' }
+      responses:
+        '200':
+          description: "`data` is `{ reset: true }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/logout-all:
+    post:
+      summary: Sign out every device
+      description: "Revokes all refresh tokens of the signed-in account. No request body. Access tokens already issued remain valid until they expire. Errors: 401."
+      operationId: authLogoutAll
+      tags: ["Authentication"]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: "`data` is `{ loggedOut: boolean }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+  /auth/change-password:
+    post:
+      summary: Change my password
+      description: "Verifies the current password, sets the new one, revokes all other sessions and returns a fresh token pair. Errors: 400, 401 (UNAUTHENTICATED or INVALID_CREDENTIALS for a wrong current password), 409 NO_PASSWORD_ACCOUNT, 429."
+      operationId: authChangePassword
+      tags: ["Authentication"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthChangePasswordRequest' }
+      responses:
+        '200':
+          description: Password changed. `data` is an AuthTokens object.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/upgrade:
+    post:
+      summary: Turn a guest account into a registered account
+      description: "Attaches an e-mail and password to the signed-in guest account, keeping its progress. Errors: 400, 401, 409 (ALREADY_REGISTERED, EMAIL_ALREADY_REGISTERED, NO_BACKEND_ACCOUNT), 429."
+      operationId: authUpgrade
+      tags: ["Authentication"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AuthUpgradeRequest' }
+      responses:
+        '200':
+          description: Upgraded. `data` is an AuthTokens object with `user.isAnonymous = false`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokensResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /cms/content:
+    get:
+      summary: Get the published learner content
+      description: "Public, no authentication. Returns the published CMS document with answer-revealing question fields (`answer`, `explanation`, `refs`, `memoryTrick`, `chosenPct`) removed. Errors: 503 when the content store is unavailable."
+      operationId: getPublishedContent
+      tags: ["CMS"]
+      security: []
+      responses:
+        '200':
+          description: "`data` is `{ version, data }` style content document for learners (no answers)."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '503': { $ref: '#/components/responses/Error' }
+  /admin/cms/content:
+    get:
+      summary: Get the full CMS document (admin)
+      description: "Admin only. Returns the complete document including correct answers, with `Cache-Control: no-store`. Errors: 401, 403."
+      operationId: adminGetContent
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Full content document and its version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Publish a new version of the CMS document (admin)
+      description: "Admin only. Validates the document (max 5 MB, unique ids) and stores it as the next version. Send `baseVersion` to detect concurrent edits. Errors: 400 VALIDATION_ERROR / INVALID_CONTENT (`details.errors`, up to 50), 401, 403, 409 VERSION_CONFLICT (`details.currentVersion`) or ADMIN_EMAIL_REQUIRED, 413 PAYLOAD_TOO_LARGE for bodies over the 1 MB request limit."
+      operationId: adminPublishContent
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CmsPublishRequest' }
+      responses:
+        '200':
+          description: "`data` is `{ version, changed, warnings[] }`. `changed` is false when the document is identical to the current one."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/content/history:
+    get:
+      summary: List published versions (admin)
+      description: "Admin only. Newest first, without the document bodies. Items: `version, updatedBy, updatedByEmail, note, createdAt, sizeBytes, isCurrent`. Pagination is `limit` (1-200, default 50) and `offset`; meta is `{ total, limit, offset }`. Errors: 400, 401, 403."
+      operationId: adminListContentHistory
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Version list with `meta`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/content/history/{version}:
+    get:
+      summary: Get one historical version (admin)
+      description: "Admin only. Same fields as a history item plus the full `data` document. Errors: 400 (version not an integer >= 1), 401, 403, 404 NOT_FOUND."
+      operationId: adminGetContentVersion
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: version, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: The version with its document.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /admin/cms/content/restore:
+    post:
+      summary: Restore an earlier version as a new version (admin)
+      description: "Admin only. Re-publishes the chosen version's document as a new version (history is kept, nothing is overwritten). Errors: 400, 401, 403, 404 NOT_FOUND, 409 ADMIN_EMAIL_REQUIRED."
+      operationId: adminRestoreContent
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CmsRestoreRequest' }
+      responses:
+        '200':
+          description: "`data` is `{ version, changed, warnings[], restoredFrom }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/learners:
+    get:
+      summary: List learners (admin)
+      description: "Admin only. Learner accounts only (admins are never listed). Items: `id, name, handle, email, phone, city, college, bio, goalId, isPro, status, isAnonymous, lifetimeXp, coins, streak, bestStreak, questionsAnswered, accuracy, registeredAt, lastSeen`. Guests are excluded unless `includeGuests=true`. Meta is `{ total, limit, offset }`. Errors: 400, 401, 403."
+      operationId: adminListLearners
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+        - { name: offset, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: includeGuests, in: query, required: false, schema: { type: string, enum: ['true', 'false'] } }
+        - { name: q, in: query, required: false, description: Search text, schema: { type: string, maxLength: 100 } }
+        - { name: status, in: query, required: false, schema: { type: string, enum: [active, deactivated] } }
+        - { name: sort, in: query, required: false, schema: { type: string, enum: [lastSeen, registered, name, xp] } }
+      responses:
+        '200':
+          description: Learner list with `meta`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPaginatedSuccess' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/learners/{id}:
+    get:
+      summary: Get one learner (admin)
+      description: "Admin only. Same fields as the list plus an `activity` object of counts. Errors: 400 (id not a UUID), 401, 403, 404 NOT_FOUND."
+      operationId: adminGetLearner
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Learner detail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Remove a learner (admin)
+      description: "Admin only. Removes a learner account and its data. Admins cannot be removed and an admin cannot remove themselves. Errors: 400, 401, 403, 404 NOT_FOUND, 409 CANNOT_REMOVE_SELF / CANNOT_REMOVE_ADMIN."
+      operationId: adminDeleteLearner
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: "`data` is `{ status }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/learners/{id}/status:
+    patch:
+      summary: Activate or deactivate a learner (admin)
+      description: "Admin only. Deactivated learners cannot sign in or use the API. Errors: 400, 401, 403, 404 NOT_FOUND."
+      operationId: adminSetLearnerStatus
+      tags: ["CMS admin"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminLearnerStatusRequest' }
+      responses:
+        '200':
+          description: "`data` is `{ id, status }`."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
 components:
   securitySchemes:
     supabaseAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Supabase Auth access token (anonymous sessions accepted).
+      description: Supabase Auth access token (anonymous sessions accepted). This is the legacy scheme kept on the earlier operations. Those operations also accept access tokens issued by this backend (see bearerAuth); both go in the same Authorization Bearer header. Backend tokens stop working (401 SESSION_REVOKED) as soon as their login session is ended by logout, logout-all, a password change or reset, or account deactivation.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token issued by this backend (`/auth/login`, `/auth/register`, `/auth/guest`, `/auth/refresh`). Valid 15 minutes. Admin routes additionally require the account's role in the database to be `admin`.
   responses:
     Error:
       description: Error response
@@ -1921,6 +2342,128 @@ components:
             limit: { type: integer }
             total: { type: integer }
             totalPages: { type: integer }
+    AdminPaginatedSuccess:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, example: true }
+        data: { type: array, items: {} }
+        meta:
+          type: object
+          properties:
+            total: { type: integer }
+            limit: { type: integer }
+            offset: { type: integer }
+    AuthUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email, nullable: true }
+        role: { type: string, enum: [learner, admin] }
+        isAnonymous: { type: boolean }
+    AuthTokens:
+      type: object
+      properties:
+        user: { $ref: '#/components/schemas/AuthUser' }
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        tokenType: { type: string, example: Bearer }
+        expiresIn: { type: integer, description: Access token lifetime in seconds }
+        refreshExpiresIn: { type: integer, description: Refresh token lifetime in seconds }
+    AuthTokensResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, example: true }
+        data: { $ref: '#/components/schemas/AuthTokens' }
+    AuthDevice:
+      type: object
+      description: Optional device label stored with the session.
+    AuthRegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, description: Must satisfy the password policy (length and character mix) enforced by the server. }
+        name: { type: string, minLength: 2, maxLength: 60 }
+        device: { $ref: '#/components/schemas/AuthDevice' }
+    AuthLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+        device: { $ref: '#/components/schemas/AuthDevice' }
+    AuthGuestRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        device: { $ref: '#/components/schemas/AuthDevice' }
+    AuthRefreshRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string, minLength: 20, maxLength: 200 }
+        device: { $ref: '#/components/schemas/AuthDevice' }
+    AuthLogoutRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string, minLength: 20, maxLength: 200 }
+    AuthForgotPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+    AuthResetPasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [token, newPassword]
+      properties:
+        token: { type: string, minLength: 20, maxLength: 200 }
+        newPassword: { type: string, description: Must satisfy the password policy. }
+    AuthChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword: { type: string, description: Must satisfy the password policy. }
+        device: { $ref: '#/components/schemas/AuthDevice' }
+    AuthUpgradeRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, description: Must satisfy the password policy. }
+        device: { $ref: '#/components/schemas/AuthDevice' }
+    CmsPublishRequest:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data: { type: object, description: "The whole CMS content document (max 5 MB, ids unique)." }
+        baseVersion: { type: integer, minimum: 0, description: "Version the editor loaded; a mismatch returns 409 VERSION_CONFLICT." }
+        note: { type: string, description: Optional change note stored in history. }
+    CmsRestoreRequest:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        note: { type: string }
+    AdminLearnerStatusRequest:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string, enum: [active, deactivated] }
     Error:
       type: object
       required: [success, error]
