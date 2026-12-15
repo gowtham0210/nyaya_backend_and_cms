@@ -228,6 +228,57 @@ describe('React CMS client against the real backend', () => {
     expect(reuse.status).toBe(401);
   });
 
+  it('bulk upload end to end: Excel template -> parse -> backend bulk API -> PostgreSQL -> the real result, retry-safe', async () => {
+    const { api } = await browser();
+    await api.auth.signIn(admin.email, PASSWORD);
+    const imp = await import('../src/bulkImport');
+    const bulk = await import('../src/bulk');
+    let doc = (await api.fetchDoc()).data!;
+
+    // flashcards: the downloadable template, filled with its own example rows
+    const empty = { ...doc, flashcards: [] }; // the template example rows are new to an empty list
+    const parsed = bulk.parse('flashcards', bulk.template('flashcards', empty), empty);
+    expect(parsed.errors).toEqual([]);
+    const n = parsed.items.length;
+    expect(n).toBeGreaterThan(0);
+    const before = Number((await q('select count(*)::int as n from public.cms_flashcards'))[0].n);
+    const r = await imp.runImport('flashcards', parsed);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect([r.result.success, r.result.created, r.result.failed]).toEqual([true, n, 0]);
+    expect(r.result.results).toHaveLength(n);
+    expect(Number((await q('select count(*)::int as n from public.cms_flashcards'))[0].n)).toBe(before + n);
+    // the content the CMS reloads is what the server holds
+    doc = (await api.fetchDoc()).data!;
+    for (const it of parsed.items) expect(doc.flashcards.some((f: any) => f.id === it.id)).toBe(true);
+
+    // sending the same file again is safe: everything is reported as skipped, nothing is written
+    const hist = Number((await q('select count(*)::int as n from public.cms_content_history'))[0].n);
+    const again = await imp.runImport('flashcards', parsed);
+    expect(again.ok && [again.result.created, again.result.updated, again.result.skipped]).toEqual([0, 0, n]);
+    expect(Number((await q('select count(*)::int as n from public.cms_content_history'))[0].n)).toBe(hist);
+
+    // laws (act sections): needs the act's rowVersion, which the client reads itself
+    const act = doc.acts[0];
+    const sec = { id: `${act.id}-bulk-1`, number: 'B1', title: 'Bulk section', plain: 'p', part: '', text: 't', oldRef: '', example: '', keywords: [] };
+    const laws = await imp.runImport('laws', { items: [{ actId: act.id, section: sec }], updated: 0, skipped: [], errors: [], examQuestions: [] } as any);
+    expect(laws.ok && [laws.result.created, laws.result.failed]).toEqual([1, 0]);
+    doc = (await api.fetchDoc()).data!;
+    expect(doc.acts.find((a: any) => a.id === act.id).sections.some((x: any) => x.id === sec.id)).toBe(true);
+
+    // opponents live in the document: the content version read by fetchDoc is the concurrency token
+    const opp = await imp.runImport('opponents', { items: [{ name: 'Bulk Rival', city: 'Pune', xp: 10, won: 1, lost: 0 }], updated: 0, skipped: [], errors: [], examQuestions: [] } as any);
+    expect(opp.ok && opp.result.created).toBe(1);
+    doc = (await api.fetchDoc()).data!;
+    expect(doc.opponents[0].name).toBe('Bulk Rival');
+
+    // a refused request is shown as refused: bad data in atomic mode saves nothing
+    const bad = await imp.runImport('flashcards', { items: [{ id: 'bad-1', front: 5, back: 'x' }], updated: 0, skipped: [], errors: [], examQuestions: [] } as any);
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect([bad.kind, bad.errors.length]).toEqual(['validation', 1]);
+    expect(await q(`select 1 from public.cms_flashcards where id = 'bad-1'`)).toHaveLength(0);
+  });
+
   it('an unreachable server is reported, not thrown', async () => {
     const { api } = await browser();
     await api.auth.signIn(admin.email, PASSWORD);

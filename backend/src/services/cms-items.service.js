@@ -155,6 +155,7 @@ async function inWrite(admin, fn) {
       st = await store.getState(tx);
     }
     const out = await fn(tx, who.email);
+    if (out && out.noop) return { ...out, version: (await store.getState(tx)).version }; // nothing was written: no new version, no history row
     const v = (await tx.query('update public.cms_content_state set version = version + 1, updated_by = $1, updated_at = now() where id = 1 returning version', [admin.id])).rows[0].version;
     if (out && out.audit) await auditRow(tx, admin, who.email, out.audit.entity, out.audit.entityId, out.audit.action, v, out.audit.before, out.audit.after);
     await snapshot(tx, admin, who.email, v, out && out.audit);
@@ -376,46 +377,249 @@ async function getUsage(name, id) {
 }
 
 // ---------------------------------------------------------------- bulk upsert
-async function bulk(admin, name, body, { partial = false } = {}) {
-  const res = resourceOf(name);
-  if (!isObj(body) || !Array.isArray(body.items) || !body.items.length || body.items.length > 500) throw invalid([{ field: 'items', message: 'needs 1 to 500 items' }]);
-  const results = { created: 0, updated: 0, skipped: 0, errors: [] };
+// One request = one transaction = one content version (or none when nothing was written). Modes:
+//   atomic (default): any invalid or refused item fails the whole request, nothing is saved.
+//   partial (?partial=true): valid items are saved, every other item is reported with its reason.
+// Response (all modes): { success, mode, total, created, updated, skipped, failed, errors, results, version }.
+// `results` has one entry per submitted item: { index, id, status: created|updated|skipped|failed, reason?, code?, errors? }.
+const MAX_BULK = 500;
+const itemsOf = (body, key = 'items') => {
+  if (!isObj(body) || !Array.isArray(body[key]) || !body[key].length || body[key].length > MAX_BULK) throw invalid([{ field: key, message: `needs 1 to ${MAX_BULK} items` }]);
+  return body[key];
+};
+const newAcc = () => ({ created: 0, updated: 0, skipped: 0, errors: [], results: [] });
+const refuse = (acc, code = 'VALIDATION_ERROR') => new AppError('Some items are not valid; nothing was saved', 400, code, { errors: acc.errors.slice(0, 50), errorCount: acc.errors.length });
+function fail(acc, index, id, errors, code) {
+  const entry = { index, ...(id !== undefined ? { id } : {}), errors: errors.slice(0, 10), ...(code ? { code } : {}) };
+  acc.errors.push(entry);
+  acc.results.push({ ...entry, status: 'failed', reason: errors[0] ? `${errors[0].field ? `${errors[0].field}: ` : ''}${errors[0].message}` : 'invalid' });
+}
+const skip = (acc, index, id, reason) => { acc.skipped++; acc.results.push({ index, ...(id !== undefined ? { id } : {}), status: 'skipped', reason }); };
+const summary = (acc, total, version, mode) => {
+  acc.results.sort((a, b) => a.index - b.index);
+  return { success: acc.errors.length === 0, mode, total, created: acc.created, updated: acc.updated, skipped: acc.skipped, failed: acc.errors.length, errors: acc.errors, results: acc.results, version };
+};
+
+/** Shape checks that need no database. Fills acc with failures; returns the items that may go on. */
+function prepareItems(res, raw, acc) {
   const prepared = [];
   const ids = new Set();
-  body.items.forEach((raw, index) => {
-    const { item, baseVersion } = cleanBody(raw);
+  raw.forEach((r, index) => {
+    const { item: cleaned, baseVersion } = cleanBody(r);
+    // null = "not set" (the CMS document carries nulls such as passageId: null); the item is stored without the field
+    const item = isObj(cleaned) ? Object.fromEntries(Object.entries(cleaned).filter(([, v]) => v !== null)) : cleaned;
     const errs = isObj(item) && !res.spec.noId && item.id === undefined ? [{ field: 'id', message: 'is required' }] : shapeErrors(res, item, { full: true });
-    if (!errs.length && !res.spec.noId) { if (ids.has(item.id)) errs.push({ field: 'id', message: `duplicate id "${item.id}" in this request` }); ids.add(item.id); }
-    if (errs.length) results.errors.push({ index, id: isObj(item) ? item.id : undefined, errors: errs.slice(0, 10) }); else prepared.push({ index, item, baseVersion });
+    if (!errs.length) {
+      const key = res.spec.noId ? canon(item) : item.id;
+      if (ids.has(key)) errs.push(res.spec.noId ? { field: '', message: 'duplicate record in this request' } : { field: 'id', message: `duplicate id "${item.id}" in this request` });
+      ids.add(key);
+    }
+    if (errs.length) fail(acc, index, isObj(item) ? item.id : undefined, errs); else prepared.push({ index, item, baseVersion });
   });
-  if (results.errors.length && !partial) throw new AppError('Some items are not valid; nothing was saved', 400, 'VALIDATION_ERROR', { errors: results.errors.slice(0, 50), errorCount: results.errors.length });
+  return prepared;
+}
+
+/** Writes the prepared items inside the caller's transaction. Atomic: throws on the first refusal. Partial: records it and goes on. */
+async function applyItems(tx, admin, res, prepared, acc, partial, trust = false) {
+  const good = [];
+  for (const p of prepared) {
+    const refs = await referenceErrors(tx, res, p.item);
+    if (refs.length) fail(acc, p.index, p.item.id, refs, 'UNKNOWN_REFERENCE'); else good.push(p);
+  }
+  if (acc.errors.length && !partial) throw refuse(acc, 'UNKNOWN_REFERENCE');
+  const existingNoId = res.spec.noId ? new Set((await store.readList(tx, res.spec)).map((e) => canon(e.item))) : null;
+  for (const p of good) {
+    if (res.spec.noId) {
+      if (existingNoId.has(canon(p.item))) { skip(acc, p.index, undefined, 'duplicate: the same record already exists'); continue; }
+      await insertItem(tx, res, p.item, admin);
+      acc.created++; acc.results.push({ index: p.index, status: 'created' });
+      continue;
+    }
+    const exists = (await tx.query(`select 1 from public.${res.spec.table} where id = $1 for update`, [p.item.id])).rowCount > 0;
+    if (!exists) { await insertItem(tx, res, p.item, admin); acc.created++; acc.results.push({ index: p.index, id: p.item.id, status: 'created' }); continue; }
+    const cur = (await store.readList(tx, res.spec, [p.item.id]))[0];
+    // identical content = nothing to do (a retried import after a lost response lands here, whatever rowVersion it carries)
+    if (canon(cur.item) === canon(p.item)) { skip(acc, p.index, p.item.id, 'unchanged: identical to the stored item'); continue; }
+    // an item that already exists is changed only with the rowVersion the caller saw (428 if missing, 409 if stale)
+    const verr = trust ? null : versionError(cur, p.baseVersion);
+    if (verr) {
+      if (!partial) throw new AppError(`${verr.message} (item ${p.item.id}); nothing was saved`, verr.statusCode, verr.code, { index: p.index, id: p.item.id, ...(verr.details || {}) });
+      fail(acc, p.index, p.item.id, [{ field: 'rowVersion', message: verr.message }], verr.code);
+      continue;
+    }
+    await store.writeParent(tx, res.spec, p.item, cur.position, admin.id, 'update');
+    if (res.spec.link || res.spec.children) await store.writeChildren(tx, res.spec, p.item.id, p.item);
+    acc.updated++; acc.results.push({ index: p.index, id: p.item.id, status: 'updated' });
+  }
+}
+
+// trust = true is for file uploads: an Excel file carries no rowVersions, so rows with an existing id replace the stored item as it is now (inside the transaction).
+async function bulk(admin, name, body, { partial = false, trust = false } = {}) {
+  const res = resourceOf(name);
+  const raw = itemsOf(body);
+  const acc = newAcc();
+  let qAcc = null;
+  let qRaw = [];
+  let qPrepared = [];
+  // An exam import may bring the questions it uses: they are created in the same transaction, before the exams.
+  if (name === 'exams' && body.questions !== undefined) {
+    qRaw = itemsOf(body, 'questions');
+    qAcc = newAcc();
+    qPrepared = prepareItems(RESOURCES.questions, qRaw, qAcc);
+  }
+  const prepared = prepareItems(res, raw, acc);
+  if ((acc.errors.length || (qAcc && qAcc.errors.length)) && !partial) {
+    const all = { errors: [...(qAcc ? qAcc.errors.map((e) => ({ ...e, resource: 'questions' })) : []), ...acc.errors] };
+    throw refuse(all);
+  }
   const done = await inWrite(admin, async (tx) => {
-    const good = [];
-    for (const p of prepared) {
-      const refs = await referenceErrors(tx, res, p.item);
-      if (refs.length) results.errors.push({ index: p.index, id: p.item.id, errors: refs.slice(0, 10) }); else good.push(p);
-    }
-    if (results.errors.length && !partial) throw new AppError('Some items are not valid; nothing was saved', 400, 'UNKNOWN_REFERENCE', { errors: results.errors.slice(0, 50), errorCount: results.errors.length });
-    for (const p of good) {
-      const exists = res.spec.noId ? false : (await tx.query(`select 1 from public.${res.spec.table} where id = $1 for update`, [p.item.id])).rowCount > 0;
-      if (exists) {
-        // an item that already exists is changed only with the rowVersion the caller saw (428 if missing, 409 if stale)
-        const verr = versionError((await store.readList(tx, res.spec, [p.item.id]))[0], p.baseVersion);
-        if (verr) {
-          if (!partial) throw new AppError(`${verr.message} (item ${p.item.id}); nothing was saved`, verr.statusCode, verr.code, { index: p.index, id: p.item.id, ...(verr.details || {}) });
-          results.errors.push({ index: p.index, id: p.item.id, code: verr.code, errors: [{ field: 'rowVersion', message: verr.message }] });
-          continue;
-        }
-        await store.writeParent(tx, res.spec, p.item, (await tx.query(`select position from public.${res.spec.table} where id = $1`, [p.item.id])).rows[0].position, admin.id, 'update');
-        if (res.spec.link || res.spec.children) await store.writeChildren(tx, res.spec, p.item.id, p.item);
-        results.updated++;
-      } else { await insertItem(tx, res, p.item, admin); results.created++; }
-    }
-    results.skipped = body.items.length - results.created - results.updated;
-    return { audit: { entity: res.spec.entity, entityId: 'bulk', action: 'import', before: null, after: { created: results.created, updated: results.updated, skipped: results.skipped } } };
+    if (qAcc) await applyItems(tx, admin, RESOURCES.questions, qPrepared, qAcc, partial, trust);
+    await applyItems(tx, admin, res, prepared, acc, partial, trust);
+    const written = acc.created + acc.updated + (qAcc ? qAcc.created + qAcc.updated : 0);
+    if (!written) return { noop: true };
+    return { audit: { entity: res.spec.entity, entityId: 'bulk', action: 'import', before: null, after: { created: acc.created, updated: acc.updated, skipped: acc.skipped, failed: acc.errors.length, ...(qAcc ? { questionsCreated: qAcc.created, questionsUpdated: qAcc.updated } : {}) } } };
   });
-  audit(`cms.${res.spec.entity}.bulk`, admin.id, null, { created: results.created, updated: results.updated });
-  return { ...results, version: done.version };
+  audit(`cms.${res.spec.entity}.bulk`, admin.id, null, { created: acc.created, updated: acc.updated });
+  const out = summary(acc, raw.length, done.version, partial ? 'partial' : 'atomic');
+  if (qAcc) {
+    const q = summary(qAcc, qRaw.length, done.version, partial ? 'partial' : 'atomic');
+    out.questions = { total: q.total, created: q.created, updated: q.updated, skipped: q.skipped, failed: q.failed, errors: q.errors, results: q.results };
+    out.success = out.success && q.success;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- bulk act sections ("laws")
+// Items: { actId, rowVersion?, section: { id, number, title, ... } }. A section edit is an edit of its act, so existing sections are changed
+// only with the act's rowVersion; new sections of an existing act need it too (the act changes). Several items may target one act.
+async function bulkActSections(admin, body, { partial = false, trust = false } = {}) {
+  const raw = itemsOf(body);
+  const acts = RESOURCES.acts;
+  const acc = newAcc();
+  const prepared = [];
+  const seen = new Set();
+  raw.forEach((r, index) => {
+    const { item, baseVersion } = cleanBody(r);
+    const errs = [];
+    if (!isObj(item)) errs.push({ field: '', message: 'item must be a JSON object' });
+    else {
+      if (typeof item.actId !== 'string' || !item.actId) errs.push({ field: 'actId', message: 'is required' });
+      if (!isObj(item.section)) errs.push({ field: 'section', message: 'is required' });
+      else {
+        for (const e of shapeErrors(acts, { sections: [item.section] }, { full: false })) errs.push({ ...e, field: e.field.replace(/^sections\[0\]/, 'section') });
+        const k = `${item.actId}#${item.section.id}`;
+        if (!errs.length) { if (seen.has(k)) errs.push({ field: 'section.id', message: `duplicate section "${item.section.id}" for act "${item.actId}" in this request` }); seen.add(k); }
+      }
+      for (const k of Object.keys(item)) if (!['actId', 'section'].includes(k)) errs.push({ field: k, message: 'unknown field' });
+    }
+    const id = isObj(item) && isObj(item.section) ? item.section.id : undefined;
+    if (errs.length) fail(acc, index, id, errs); else prepared.push({ index, actId: item.actId, section: item.section, baseVersion, id });
+  });
+  if (acc.errors.length && !partial) throw refuse(acc);
+  const done = await inWrite(admin, async (tx) => {
+    const byAct = new Map();
+    for (const p of prepared) { if (!byAct.has(p.actId)) byAct.set(p.actId, []); byAct.get(p.actId).push(p); }
+    for (const [actId, list] of byAct) {
+      const locked = (await tx.query('select 1 from public.cms_acts where id = $1 for update', [actId])).rowCount > 0;
+      if (!locked) { for (const p of list) fail(acc, p.index, p.id, [{ field: 'actId', message: `unknown act "${actId}"` }], 'UNKNOWN_REFERENCE'); continue; }
+      const cur = (await store.readList(tx, acts.spec, [actId]))[0];
+      const sections = cur.item.sections.map((s) => ({ ...s }));
+      const plan = [];
+      for (const p of list) {
+        const i = sections.findIndex((s) => s.id === p.section.id);
+        if (i >= 0 && canon(sections[i]) === canon(p.section)) skip(acc, p.index, p.id, 'unchanged: identical to the stored section');
+        else plan.push({ p, i });
+      }
+      if (!plan.length) continue;
+      const bases = [...new Set(plan.map((x) => x.p.baseVersion).filter((v) => v !== undefined))];
+      const base = bases.length === 1 ? bases[0] : undefined;
+      const verr = trust ? null : bases.length > 1 ? new AppError('Items of one act carry different rowVersions', 400, 'VALIDATION_ERROR') : versionError(cur, base);
+      if (verr) {
+        if (!partial) throw new AppError(`${verr.message} (act ${actId}); nothing was saved`, verr.statusCode, verr.code, { actId, ...(verr.details || {}) });
+        for (const { p } of plan) fail(acc, p.index, p.id, [{ field: 'rowVersion', message: verr.message }], verr.code);
+        continue;
+      }
+      for (const { p, i } of plan) { if (i >= 0) sections[i] = p.section; else sections.push(p.section); }
+      const next = { ...cur.item, id: actId, sections };
+      await store.writeParent(tx, acts.spec, next, cur.position, admin.id, 'update');
+      await store.writeChildren(tx, acts.spec, actId, next);
+      for (const { p, i } of plan) { if (i >= 0) acc.updated++; else acc.created++; acc.results.push({ index: p.index, id: p.id, actId, status: i >= 0 ? 'updated' : 'created' }); }
+    }
+    if (acc.errors.length && !partial) throw refuse(acc, 'UNKNOWN_REFERENCE');
+    if (!acc.created && !acc.updated) return { noop: true };
+    return { audit: { entity: 'act-section', entityId: 'bulk', action: 'import', before: null, after: { created: acc.created, updated: acc.updated, skipped: acc.skipped, failed: acc.errors.length } } };
+  });
+  audit('cms.act-section.bulk', admin.id, null, { created: acc.created, updated: acc.updated });
+  return summary(acc, raw.length, done.version, partial ? 'partial' : 'atomic');
+}
+
+// ---------------------------------------------------------------- bulk document lists (battle opponents, weekly league)
+// These two lists have no table of their own: they live in the content document next to the managed lists, so their concurrency token is the
+// content version (`baseVersion` in the body). Existing entries are matched by name + city (case-insensitive).
+const LISTS = {
+  opponents: { fields: ['name', 'city', 'xp', 'won', 'lost'], required: ['name', 'xp'], append: 'front' },
+  league: { fields: ['name', 'city', 'xp'], required: ['name', 'xp'], append: 'back', sortBy: 'xp' },
+};
+const listKey = (e) => `${String(e.name).trim().toLowerCase()}|${String(e.city || '').trim().toLowerCase()}`;
+function listErrors(kind, item) {
+  const cfg = LISTS[kind];
+  const errs = [];
+  if (!isObj(item)) return [{ field: '', message: 'item must be a JSON object' }];
+  for (const k of Object.keys(item)) if (!cfg.fields.includes(k)) errs.push({ field: k, message: 'unknown field' });
+  for (const k of cfg.required) if (item[k] === undefined) errs.push({ field: k, message: 'is required' });
+  for (const k of ['name', 'city']) if (item[k] !== undefined && (typeof item[k] !== 'string' || item[k].length > 200)) errs.push({ field: k, message: 'must be a string of 200 characters at most' });
+  if (typeof item.name === 'string' && !item.name.trim()) errs.push({ field: 'name', message: 'must not be empty' });
+  for (const k of ['xp', 'won', 'lost']) if (item[k] !== undefined && (!Number.isInteger(item[k]) || item[k] < 0 || item[k] > 1000000000)) errs.push({ field: k, message: 'must be a whole number, 0 or more' });
+  return errs;
+}
+async function bulkList(admin, kind, body, { partial = false, trust = false } = {}) {
+  const cfg = LISTS[kind];
+  const raw = itemsOf(body);
+  if (body.baseVersion !== undefined && !Number.isInteger(body.baseVersion)) throw invalid([{ field: 'baseVersion', message: 'must be a whole number' }]);
+  const acc = newAcc();
+  const prepared = [];
+  const seen = new Set();
+  raw.forEach((item, index) => {
+    const errs = listErrors(kind, item);
+    if (!errs.length) { const k = listKey(item); if (seen.has(k)) errs.push({ field: 'name', message: `duplicate entry "${item.name}" in this request` }); seen.add(k); }
+    if (errs.length) fail(acc, index, isObj(item) ? item.name : undefined, errs); else prepared.push({ index, item });
+  });
+  if (acc.errors.length && !partial) throw refuse(acc);
+  const done = await inWrite(admin, async (tx) => {
+    const st = await store.getState(tx);
+    const current = Array.isArray((st.extra || {})[kind]) ? st.extra[kind] : [];
+    const next = current.map((e) => ({ ...e }));
+    const plan = [];
+    for (const p of prepared) {
+      const i = next.findIndex((e) => isObj(e) && listKey(e) === listKey(p.item));
+      if (i >= 0 && canon({ ...next[i], ...p.item }) === canon(next[i])) skip(acc, p.index, p.item.name, 'duplicate: the same entry already exists');
+      else plan.push({ p, i });
+    }
+    if (!plan.length) return { noop: true };
+    if (!trust && plan.some((x) => x.i >= 0)) {
+      // changing an existing entry needs the content version the caller saw; adding new entries does not
+      const v = Number(st.version);
+      const verr = body.baseVersion === undefined ? new AppError('Send baseVersion (the content version you last saw) to change existing entries.', 428, 'PRECONDITION_REQUIRED')
+        : body.baseVersion !== v ? conflict('The content changed since you loaded it. Reload and try again.', 'VERSION_CONFLICT', { currentVersion: v }) : null;
+      if (verr) {
+        if (!partial) throw new AppError(`${verr.message}; nothing was saved`, verr.statusCode, verr.code, verr.details);
+        for (const x of plan.filter((y) => y.i >= 0)) fail(acc, x.p.index, x.p.item.name, [{ field: 'baseVersion', message: verr.message }], verr.code);
+      }
+    }
+    const adds = [];
+    for (const x of plan) {
+      if (acc.results.some((r) => r.index === x.p.index && r.status === 'failed')) continue;
+      if (x.i >= 0) { next[x.i] = { ...next[x.i], ...x.p.item }; acc.updated++; acc.results.push({ index: x.p.index, id: x.p.item.name, status: 'updated' }); }
+      else { adds.push(x.p.item); acc.created++; acc.results.push({ index: x.p.index, id: x.p.item.name, status: 'created' }); }
+    }
+    if (!acc.created && !acc.updated) return { noop: true };
+    let merged = cfg.append === 'front' ? [...adds, ...next] : [...next, ...adds];
+    if (cfg.sortBy) merged = merged.map((e, n) => ({ e, n })).sort((a, b) => (b.e[cfg.sortBy] || 0) - (a.e[cfg.sortBy] || 0) || a.n - b.n).map((x) => x.e);
+    await tx.query("update public.cms_content_state set extra = jsonb_set(coalesce(extra, '{}'::jsonb), array[$1::text], $2::jsonb, true) where id = 1", [kind, JSON.stringify(merged)]);
+    return { audit: { entity: kind, entityId: 'bulk', action: 'import', before: { count: current.length }, after: { count: merged.length, created: acc.created, updated: acc.updated } } };
+  });
+  audit(`cms.${kind}.bulk`, admin.id, null, { created: acc.created, updated: acc.updated });
+  return summary(acc, raw.length, done.version, partial ? 'partial' : 'atomic');
 }
 
 // ---------------------------------------------------------------- act sections (children of an act)
@@ -488,5 +692,5 @@ async function listAudit({ limit, offset, entity, entityId }) {
   };
 }
 
-module.exports = { RESOURCES, resourceOf, list, get, create, replace, remove, getUsage, bulk, actSections, getSection, addSection, putSection, deleteSection,
+module.exports = { RESOURCES, resourceOf, list, get, create, replace, remove, getUsage, bulk, bulkActSections, bulkList, MAX_BULK, actSections, getSection, addSection, putSection, deleteSection,
   getFeaturedJudgment, setFeaturedJudgment, listAudit, canon, shapeErrors };

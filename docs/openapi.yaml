@@ -2364,10 +2364,407 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/act-sections/bulk:
+    post:
+      summary: Create or replace many act sections - the CMS "laws" upload (admin)
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Items: `{ actId, rowVersion, section: { id, number, title, plain, part, text, oldRef, example, keywords } }`. A section edit is an edit of its act: the act's `rowVersion` (from GET /admin/cms/acts/{id}) is required whenever sections of that act are added or changed (428 / 409), and all items of one act must carry the same rowVersion. A section that is identical to the stored one is skipped. Unknown act: failed (UNKNOWN_REFERENCE). One act = one rowVersion bump per request."
+      operationId: adminCmsBulkActSections
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+  /admin/cms/opponents/bulk:
+    post:
+      summary: Add or update many battle opponents (admin)
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Items: `{ name, xp, city?, won?, lost? }` (whole numbers, 0 or more). This list has no table of its own, so entries are matched by name + city (case-insensitive) and the concurrency token is the CONTENT version: body `baseVersion` (the `version` from GET /admin/cms/content) is required only when an existing entry would change (428 / 409). New entries are added at the front. An identical entry already stored is skipped as a duplicate."
+      operationId: adminCmsBulkOpponents
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+  /admin/cms/league/bulk:
+    post:
+      summary: Add or update many weekly-league players (admin)
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Items: `{ name, xp, city? }`. Same matching and `baseVersion` rules as opponents; the list is kept sorted by xp, highest first."
+      operationId: adminCmsBulkLeague
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200':
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+  /admin/cms/questions/bulk-file:
+    post:
+      summary: Upload an Excel file of Questions (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Question ID, Subject (code or id), Topic, Question, Option A-D, Correct (A-D), Explanation, Difficulty (1-3), References, Memory trick."
+      operationId: adminCmsBulkFileQuestions
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/flashcards/bulk-file:
+    post:
+      summary: Upload an Excel file of Flashcards (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Flashcard ID, Subject, Front, Back, Reference."
+      operationId: adminCmsBulkFileFlashcards
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/tips/bulk-file:
+    post:
+      summary: Upload an Excel file of Daily tips (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Tip ID, Title, Text, Reference, Category, Date shown, Example."
+      operationId: adminCmsBulkFileTips
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/old-new/bulk-file:
+    post:
+      summary: Upload an Excel file of Old -> New law rows (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Old reference, New reference, Topic, What changed."
+      operationId: adminCmsBulkFileOldNew
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/act-sections/bulk-file:
+    post:
+      summary: Upload an Excel file of Law sections (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Act code (or id), Section number, Title, Plain-language summary, Part, Full text, Old reference, Example, Keywords. The act must already exist."
+      operationId: adminCmsBulkFileActSections
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/judgments/bulk-file:
+    post:
+      summary: Upload an Excel file of Judgments (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Judgment ID, Case title, Court, Date, Bench, Citation, Outcome, Summary, Facts, Issue, Held, Why it matters, Read time, Quiz question IDs (comma separated; must exist)."
+      operationId: adminCmsBulkFileJudgments
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/feed/bulk-file:
+    post:
+      summary: Upload an Excel file of Updates (feed) (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Update ID, Type, Headline, Summary, Full text, Court, Date, Read time, Source, Tags, Takeaway."
+      operationId: adminCmsBulkFileFeed
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/daily-quizzes/bulk-file:
+    post:
+      summary: Upload an Excel file of Daily quizzes (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Quiz ID, Date (yyyy-mm-dd), Title, Label, Question IDs (must exist), Minutes, XP."
+      operationId: adminCmsBulkFileDailyQuizzes
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/opponents/bulk-file:
+    post:
+      summary: Upload an Excel file of Battle opponents (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Name, City, XP, Won, Lost."
+      operationId: adminCmsBulkFileOpponents
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/league/bulk-file:
+    post:
+      summary: Upload an Excel file of Weekly league players (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Columns: Name, City, Weekly XP."
+      operationId: adminCmsBulkFileLeague
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /admin/cms/exams/bulk-file:
+    post:
+      summary: Upload an Excel file of A mock exam with its new questions (admin)
+      description: "Admin only (401 / 403). Same Excel templates, columns and duplicate rule as the CMS Bulk upload (download the template there): the first sheet, header row kept, rows read from row 2. Multipart form-data with ONE file in the field `file` (.xlsx only, 5 MB at most: 400 INVALID_FILE for another type or an unreadable file, 413 PAYLOAD_TOO_LARGE). Rows that match a stored item (or an earlier row) on 2 or more key fields are duplicates: skipped and listed, never imported twice, so uploading the same file again is safe. A row whose id already exists replaces that item as it is at that moment (an Excel file carries no rowVersion). Modes: ATOMIC (default): any row that cannot be imported refuses the whole file (400 VALIDATION_ERROR, `error.details.errors[] = { row, errors[] }` with the Excel row numbers) and nothing is saved; PARTIAL (`?partial=true`): good rows are saved and the others reported. The rules, transaction and result are those of the JSON bulk endpoint (`data` = `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version, file }`; every result also has the Excel `row`; `file` = `{ name, kind, duplicates[], parseErrors[] }`). Maximum 500 importable rows per file. Two sheets: \"Exam\" (Field/Value rows) and \"Questions\" (Section + the question columns); one exam per file. Questions without an id are created in the same transaction."
+      operationId: adminCmsBulkFileExams
+      tags: ["CMS content items"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .xlsx file" }
+      responses:
+        '200':
+          description: Result (see description).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkResult' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
   /admin/cms/questions/bulk:
     post:
       summary: Create or replace many questions (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Each item is created, or fully replaced when its id exists; an existing item needs its `rowVersion` in the item (a new item needs none). Duplicate ids in one request fail."
       operationId: adminCmsBulkQuestions
       tags: ["CMS content items"]
       security:
@@ -2381,13 +2778,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/questions/{id}:
     get:
       summary: Get one question (admin)
@@ -2551,7 +2950,7 @@ paths:
   /admin/cms/flashcards/bulk:
     post:
       summary: Create or replace many flashcards (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Each item is created, or fully replaced when its id exists; an existing item needs its `rowVersion` in the item."
       operationId: adminCmsBulkFlashcards
       tags: ["CMS content items"]
       security:
@@ -2565,13 +2964,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/flashcards/{id}:
     get:
       summary: Get one flashcard (admin)
@@ -2734,7 +3135,7 @@ paths:
   /admin/cms/tips/bulk:
     post:
       summary: Create or replace many daily tips (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Each item is created, or fully replaced when its id exists; an existing item needs its `rowVersion` in the item."
       operationId: adminCmsBulkTips
       tags: ["CMS content items"]
       security:
@@ -2748,13 +3149,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/tips/{id}:
     get:
       summary: Get one tip (admin)
@@ -2916,7 +3319,7 @@ paths:
   /admin/cms/old-new/bulk:
     post:
       summary: Create or replace many old and new law pairs (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Rows have no id: a row identical to a stored row (or repeated in the request) is a duplicate (skipped / failed). Rows cannot be updated in bulk; use PUT on the row."
       operationId: adminCmsBulkOldNew
       tags: ["CMS content items"]
       security:
@@ -2930,13 +3333,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/old-new/{id}:
     get:
       summary: Get one old-new pair (admin)
@@ -3099,7 +3504,7 @@ paths:
   /admin/cms/acts/bulk:
     post:
       summary: Create or replace many acts (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Each item is a whole act (with its `sections`), created or fully replaced; an existing act needs its `rowVersion`."
       operationId: adminCmsBulkActs
       tags: ["CMS content items"]
       security:
@@ -3113,13 +3518,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/acts/{id}:
     get:
       summary: Get one act (admin)
@@ -3427,7 +3834,7 @@ paths:
   /admin/cms/feed/bulk:
     post:
       summary: Create or replace many legal feed (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Each item is created, or fully replaced when its id exists; an existing item needs its `rowVersion`. These are the CMS \"updates\" (news, articles, court updates, bills)."
       operationId: adminCmsBulkFeed
       tags: ["CMS content items"]
       security:
@@ -3441,13 +3848,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/feed/{id}:
     get:
       summary: Get one feed item (admin)
@@ -3610,7 +4019,7 @@ paths:
   /admin/cms/judgments/bulk:
     post:
       summary: Create or replace many judgments (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Each item is created, or fully replaced when its id exists; `quizQuestionIds` must name existing questions (400 UNKNOWN_REFERENCE); an existing item needs its `rowVersion`."
       operationId: adminCmsBulkJudgments
       tags: ["CMS content items"]
       security:
@@ -3624,13 +4033,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/judgments/{id}:
     get:
       summary: Get one judgment (admin)
@@ -3793,7 +4204,7 @@ paths:
   /admin/cms/exams/bulk:
     post:
       summary: Create or replace many mock exams (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Each item is an exam created or fully replaced (existing needs `rowVersion`); every id in `sections[].questionIds` must exist. Optional `questions: [...]` (1-500 full question items, same rules as the questions bulk) are created or updated in the SAME transaction before the exams, so an exam can be imported together with its new questions; the response then also carries `data.questions` (counts and results of those questions)."
       operationId: adminCmsBulkExams
       tags: ["CMS content items"]
       security:
@@ -3807,13 +4218,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/exams/{id}:
     get:
       summary: Get one exam (admin)
@@ -3976,7 +4389,7 @@ paths:
   /admin/cms/daily-quizzes/bulk:
     post:
       summary: Create or replace many daily quizzes (admin)
-      description: "Admin only. Errors use the standard envelope: 401, 403. Body `{ items: [...] }` (1-500 full items). Each item is created, or fully replaced when its id exists; replacing an existing item REQUIRES that item's `rowVersion` in the item (428 PRECONDITION_REQUIRED if missing, 409 VERSION_CONFLICT if stale; all-or-nothing, or reported per item in `data.errors[].code` with `?partial=true`). New items need no version. All-or-nothing by default (400 with `details.errors[]` = `{ index, id, errors[] }`); with `?partial=true` valid items are applied and the rest are reported in `data.errors`. `data` is `{ created, updated, skipped, errors[], version }`."
+      description: "Admin only (401 without a token, 403 for a learner). JSON only: the React CMS reads the Excel file and sends JSON. Body `{ items: [...] }`, 1 to 500 items (400 VALIDATION_ERROR otherwise; split larger imports into several requests of 500). Modes: ATOMIC (default): any invalid or refused item fails the whole request and nothing is saved (400 VALIDATION_ERROR / UNKNOWN_REFERENCE with `error.details = { errors[], errorCount }`, 409 VERSION_CONFLICT, 428 PRECONDITION_REQUIRED). PARTIAL (`?partial=true`): valid items are saved, every other item is reported with its reason. One request is one transaction and one content version (no version, no history row when nothing was written). Response `data`: `{ success, mode, total, created, updated, skipped, failed, errors[], results[], version }`; `results[]` has one entry per submitted item `{ index, id, status: created|updated|skipped|failed, reason, code, errors[] }`. skipped = nothing written and not an error (identical to the stored item, or an already existing duplicate); failed = refused. Retrying a request is safe: items that were already saved come back as skipped (identical content). Each item is created, or fully replaced when its id exists; `questionIds` must name existing questions; an existing item needs its `rowVersion`."
       operationId: adminCmsBulkDailyQuizzes
       tags: ["CMS content items"]
       security:
@@ -3990,13 +4403,15 @@ paths:
             schema: { type: object }
       responses:
         '200':
-          description: Result counts.
+          description: Result (see description). `data.success` is false when partial mode reported failed items.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Success' }
+              schema: { $ref: '#/components/schemas/BulkResult' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
   /admin/cms/daily-quizzes/{id}:
     get:
       summary: Get one daily quiz (admin)
@@ -4189,6 +4604,37 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    BulkResult:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          required: [success, mode, total, created, updated, skipped, failed, errors, results, version]
+          properties:
+            success: { type: boolean, description: "true when no item failed" }
+            mode: { type: string, enum: [atomic, partial] }
+            total: { type: integer }
+            created: { type: integer }
+            updated: { type: integer }
+            skipped: { type: integer, description: "nothing written and not an error (unchanged or duplicate)" }
+            failed: { type: integer }
+            errors:
+              type: array
+              items: { type: object, properties: { index: { type: integer }, id: { type: string }, code: { type: string }, errors: { type: array, items: { type: object, properties: { field: { type: string }, message: { type: string } } } } } }
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  index: { type: integer }
+                  id: { type: string }
+                  status: { type: string, enum: [created, updated, skipped, failed] }
+                  reason: { type: string }
+                  code: { type: string }
+                  errors: { type: array, items: { type: object } }
+            version: { type: integer, description: "content version after the request (unchanged when nothing was written)" }
     Success:
       type: object
       required: [success, data]

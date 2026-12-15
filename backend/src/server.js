@@ -12,7 +12,11 @@ async function main() {
     console.log(`Nyaya Kural API listening on http://localhost:${port}${apiPrefix}`);
   });
 
-  if (isConfigured()) startTokenCleanup();
+  if (isConfigured()) {
+    startTokenCleanup();
+    // Warm the published-content copy now, so the first app start-up request after a restart is not the slow one.
+    require('./services/cms.service').getPublished().catch(() => {});
+  }
 
   const shutdown = () => server.close(async () => { await closePool(); process.exit(0); });
   process.on('SIGINT', shutdown);

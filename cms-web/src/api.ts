@@ -5,6 +5,7 @@
 //   admin check         GET  /me/account                    (roles come from the database)
 //   content             GET  /admin/cms/content             (whole document, with answers)
 //                       PUT  /admin/cms/content             ({data, baseVersion}: optimistic version check)
+//   bulk upload         POST /admin/cms/<resource>/bulk (JSON; the Excel file is read in the browser)
 //   learners            GET  /admin/learners · DELETE /admin/learners/:id
 export const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
 const SESSION_KEY = 'nk_cms_session_v1';
@@ -160,6 +161,59 @@ export async function pushDoc(doc: Doc): Promise<PushResult> {
   if (r.status === 401) return { ok: false, message: 'Your session has ended. Sign in again.' };
   if (r.status === 413) return { ok: false, message: 'The content is too large for the server to accept.' };
   return { ok: false, message: r.error?.message || `Save failed (${r.status})` };
+}
+
+// ───────────── bulk upload ─────────────
+
+export type BulkRecord = { index: number; id?: string; status: 'created' | 'updated' | 'skipped' | 'failed'; reason?: string; code?: string; errors?: { field?: string; message: string }[] };
+export type BulkResult = {
+  success: boolean;
+  mode: 'atomic' | 'partial';
+  total: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  errors: any[];
+  results: BulkRecord[];
+  version: number;
+  questions?: { total: number; created: number; updated: number; skipped: number; failed: number; errors: any[]; results: BulkRecord[] };
+};
+export type BulkFailure = 'validation' | 'unauthorized' | 'forbidden' | 'conflict' | 'precondition' | 'server' | 'network' | 'other';
+export type BulkReply = { ok: true; result: BulkResult } | { ok: false; kind: BulkFailure; status: number; message: string; errors: any[] };
+
+/** The content version we last saw (needed by the document-level lists: opponents and league). */
+export const contentVersion = () => version;
+
+/** POST /admin/cms/<path>/bulk. Never throws; the caller shows exactly what the server answered. */
+export async function bulkPost(path: string, body: Json, partial: boolean): Promise<BulkReply> {
+  const r = await call('POST', `/admin/cms/${path}/bulk${partial ? '?partial=true' : ''}`, body);
+  if (r.status === 200 && r.data && typeof r.data.created === 'number') {
+    if (typeof r.data.version === 'number' && r.data.version > 0) version = r.data.version;
+    return { ok: true, result: r.data as BulkResult };
+  }
+  const errors: any[] = r.error?.details?.errors ?? [];
+  const m = r.error?.message || `The server answered ${r.status}`;
+  const fail = (kind: BulkFailure, message: string): BulkReply => ({ ok: false, kind, status: r.status, message, errors });
+  if (r.status === 0) return fail('network', 'Cannot reach the Nyaya Kural server. Nothing was imported. Check the connection and try again.');
+  if (r.status === 401) return fail('unauthorized', 'Your session has ended. Sign in again, then repeat the import. Nothing was imported.');
+  if (r.status === 403) return fail('forbidden', 'This account is not allowed to import content. Nothing was imported.');
+  if (r.status === 409) return fail('conflict', `${m} Someone changed this content after you opened it. Nothing was imported; the content was reloaded, upload the file again.`);
+  if (r.status === 428) return fail('precondition', `${m} Nothing was imported.`);
+  if (r.status === 400) return fail('validation', `${m}`);
+  if (r.status >= 500) return fail('server', 'The server could not complete the import. Nothing was confirmed as saved; reload the content to check, then try again.');
+  return fail('other', m);
+}
+
+/** id -> rowVersion of every item of one resource, read from the server (the source of truth for what already exists). null = could not be read. */
+export async function fetchRowVersions(resource: string): Promise<Map<string, number> | null> {
+  const out = new Map<string, number>();
+  for (let offset = 0; ; offset += 200) {
+    const r = await call('GET', `/admin/cms/${resource}?limit=200&offset=${offset}`);
+    if (r.status !== 200 || !Array.isArray(r.data)) return null;
+    for (const it of r.data) if (typeof it?.id === 'string' && Number.isInteger(it.rowVersion)) out.set(it.id, it.rowVersion);
+    if (r.data.length < 200) return out;
+  }
 }
 
 // ───────────── learners ─────────────

@@ -35,7 +35,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Modal({ title, onClose, onSave, saveLabel = 'Save', children, wide }: { title: string; onClose: () => void; onSave?: () => void; saveLabel?: string; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, onSave, saveLabel = 'Save', saveDisabled, children, wide }: { title: string; onClose: () => void; onSave?: () => void; saveLabel?: string; saveDisabled?: boolean; children: ReactNode; wide?: boolean }) {
   return (
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" style={wide ? { maxWidth: 860 } : undefined}>
@@ -45,7 +45,7 @@ export function Modal({ title, onClose, onSave, saveLabel = 'Save', children, wi
           <Btn kind="outline" onClick={onClose}>
             {onSave ? 'Cancel' : 'Close'}
           </Btn>
-          {onSave && <Btn onClick={onSave}>{saveLabel}</Btn>}
+          {onSave && <Btn onClick={onSave} disabled={saveDisabled}>{saveLabel}</Btn>}
         </div>
       </div>
     </div>

@@ -11,6 +11,7 @@ const authRepo = require('../repositories/auth.repository');
 const { audit } = require('../utils/audit');
 
 const invalidate = () => {
+  publishedCache = null;
   try { const r = require('../repositories').contentRepository; if (r && typeof r.invalidate === 'function') r.invalidate(); } catch { /* cache only */ }
 };
 
@@ -19,12 +20,40 @@ const invalidate = () => {
  * Once the content has been imported into the normalized tables (first publish, first item edit or the backfill script) the document is
  * rebuilt from them; before that the legacy document row is served unchanged.
  */
-async function getPublished() {
+// The assembled document is rebuilt from about twenty tables, which costs many database round trips (about 2.3 s through the
+// SSH tunnel to the shared database, more than the Flutter app's 2 s start-up timeout). So a copy is kept and reused while the content
+// version in the database is unchanged: one primary-key lookup per request. Any content change bumps the version, so every instance sees it at
+// once. The copy is current for as long as the version is unchanged; if the version lookup fails, it is served for at most CONTENT_CACHE_SECONDS.
+let publishedCache = null; // { at, version, value }
+let versionCheck = null;
+const contentVersion = () => {
+  if (!versionCheck) {
+    versionCheck = Promise.resolve(db.query('select coalesce((select version from public.cms_content_state where id = 1), (select version from public.cms_content where id = 1), 0) as v'))
+      .then((r) => (r && r.rows && r.rows[0] && Number.isInteger(r.rows[0].v) ? r.rows[0].v : null))
+      .catch(() => null)
+      .finally(() => { versionCheck = null; });
+  }
+  return versionCheck;
+};
+
+async function loadPublished() {
   const assembled = await readSnapshot((q) => store.assembleDocument(q));
   if (assembled) return { version: assembled.version, updatedAt: assembled.updatedAt, data: assembled.data };
   const { rows } = await db.query('select data, version, updated_at from public.cms_content where id = 1');
   if (!rows[0]) return { version: 0, updatedAt: null, data: null };
   return { version: rows[0].version, updatedAt: rows[0].updated_at, data: rows[0].data };
+}
+
+async function getPublished() {
+  const maxAge = Math.max(1, require('../config/env').content.cacheSeconds) * 1000;
+  if (publishedCache) {
+    // The version in the database decides: unchanged -> the copy is current, however old it is. Only when the lookup itself fails is the age limit used.
+    const v = await contentVersion();
+    if (v === publishedCache.version || (v === null && Date.now() - publishedCache.at < maxAge)) return structuredClone(publishedCache.value);
+  }
+  const value = await loadPublished();
+  publishedCache = { at: Date.now(), version: value.version, value };
+  return structuredClone(value);
 }
 
 /** Runs `fn` on one consistent snapshot of the database (a repeatable-read transaction), so a document is never assembled half old, half new. */
@@ -197,4 +226,4 @@ async function removeLearner(adminId, id) {
   return out;
 }
 
-module.exports = { getPublished, getPublishedPublic, stripAnswers, publish, listHistory, getHistoryVersion, restore, listLearners, getLearner, setLearnerStatus, removeLearner };
+module.exports = { invalidate, getPublished, getPublishedPublic, stripAnswers, publish, listHistory, getHistoryVersion, restore, listLearners, getLearner, setLearnerStatus, removeLearner };

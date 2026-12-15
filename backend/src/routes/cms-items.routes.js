@@ -7,7 +7,9 @@ const validate = require('../middleware/validate');
 const asyncHandler = require('../utils/asyncHandler');
 const AppError = require('../utils/AppError');
 const { success } = require('../utils/response');
+const multer = require('multer');
 const { requireUser, requireRole } = require('../middleware/auth');
+const excel = require('../services/bulk-excel.service');
 
 const admin = [requireUser(), requireRole('admin')];
 
@@ -80,6 +82,34 @@ for (const name of Object.keys(items.RESOURCES)) {
   }
   router.delete(`${base}/:id`, ...admin, validate({ params: idParams, query: deleteQuery }), asyncHandler(async (req, res) =>
     success(res, await items.remove(req.user, name, req.valid.params.id, { ifMatch: ifMatch(req), force: req.valid.query.force }))));
+}
+
+// Bulk import for the categories that are not a plain item resource: act sections (the CMS "laws" upload) and the two document-level lists.
+const partialOf = (req) => req.valid.query.partial === 'true';
+router.post('/admin/cms/act-sections/bulk', ...admin, validate({ query: bulkQuery }), asyncHandler(async (req, res) =>
+  success(res, await items.bulkActSections(req.user, req.body, { partial: partialOf(req) }))));
+for (const kind of ['opponents', 'league']) {
+  router.post(`/admin/cms/${kind}/bulk`, ...admin, validate({ query: bulkQuery }), asyncHandler(async (req, res) =>
+    success(res, await items.bulkList(req.user, kind, req.body, { partial: partialOf(req) }))));
+}
+
+// Excel upload: POST /admin/cms/<resource>/bulk-file (multipart, field "file", .xlsx) with the same templates as the CMS. Same result as the JSON bulk call.
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: excel.MAX_FILE_BYTES, files: 1, fields: 5 },
+  fileFilter: (req, file, cb) => (/\.xlsx$/i.test(file.originalname || '') ? cb(null, true) : cb(new AppError('Only .xlsx files are accepted.', 400, 'INVALID_FILE'))),
+}).single('file');
+const receive = (req, res, next) => upload(req, res, (err) => {
+  if (!err) return next();
+  if (err instanceof AppError) return next(err);
+  if (err.code === 'LIMIT_FILE_SIZE') return next(new AppError(`The file is too large (${excel.MAX_FILE_BYTES / 1024 / 1024} MB at most).`, 413, 'PAYLOAD_TOO_LARGE'));
+  if (err.code === 'LIMIT_UNEXPECTED_FILE') return next(new AppError('The file must be sent in a form-data field named exactly "file" (type File), one file only.', 400, 'VALIDATION_ERROR', [{ field: err.field || 'file', message: 'unexpected field' }]));
+  if (/boundary|Multipart/i.test(String(err.message))) return next(new AppError('The request is not a valid multipart upload. In Postman use Body > form-data and do not set the Content-Type header yourself.', 400, 'VALIDATION_ERROR'));
+  return next(new AppError('The upload could not be read. Send multipart/form-data with one .xlsx file in the field "file".', 400, 'VALIDATION_ERROR'));
+});
+for (const resource of Object.keys(excel.KINDS)) {
+  router.post(`/admin/cms/${resource}/bulk-file`, ...admin, validate({ query: bulkQuery }), receive, asyncHandler(async (req, res) =>
+    success(res, await excel.importFile(req.user, resource, req.file, { partial: partialOf(req) }))));
 }
 
 // Sections of an act (the act's rowVersion is the concurrency token: a section edit is an edit of the act).

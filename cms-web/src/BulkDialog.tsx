@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { describe, ImportReport, runImport } from './bulkImport';
 import { Doc } from './api';
-import { addedCount, apply, BulkKind, canImport, KIND_LABEL, Outcome, parse, skippedReport, slug, template, templateName } from './bulk';
+import { addedCount, BulkKind, canImport, KIND_LABEL, Outcome, parse, skippedReport, slug, template, templateName } from './bulk';
 import { useCms } from './store';
 import { Btn, download, Modal, useToast } from './ui';
 
@@ -23,31 +24,70 @@ function Box({ kind, title, heading, lines, children }: { kind: 'ok' | 'bad' | '
   );
 }
 
+function ReportBox({ report }: { report: ImportReport }) {
+  if (!report.ok) {
+    const lines = report.errors.slice(0, 15).map((e: any) => `${e.resource ? e.resource + ' ' : ''}${e.id !== undefined ? '"' + e.id + '" ' : ''}(item ${(e.index ?? 0) + 1}): ${(e.errors ?? []).map((x: any) => (x.field ? x.field + ' ' : '') + x.message).join('; ')}`);
+    return <Box kind="bad" title="Not imported" heading={report.message} lines={[...lines, ...(report.errors.length > 15 ? [`…and ${report.errors.length - 15} more`] : [])]} />;
+  }
+  const r = report.result;
+  const bad = [...r.results.filter((x) => x.status === 'failed'), ...(r.questions?.results.filter((x) => x.status === 'failed') ?? [])];
+  const skipped = r.results.filter((x) => x.status === 'skipped');
+  return (
+    <>
+      <Box kind={r.failed || r.questions?.failed ? 'warn' : 'ok'} title={`The server confirmed: ${describe(r)}`} />
+      {!!bad.length && <Box kind="bad" title={`${bad.length} row${bad.length === 1 ? '' : 's'} refused by the server`} lines={bad.slice(0, 30).map((x) => `Item ${x.index + 1}${x.id ? ` "${x.id}"` : ''}: ${x.reason}`)} />}
+      {!!skipped.length && <Box kind="warn" title={`${skipped.length} skipped by the server`} lines={skipped.slice(0, 30).map((x) => `Item ${x.index + 1}${x.id ? ` "${x.id}"` : ''}: ${x.reason}`)} />}
+    </>
+  );
+}
+
 const cut = (x: string) => (x.length > 70 ? x.slice(0, 70) + '…' : x);
 
 export function BulkDialog({ kind, doc, onClose }: { kind: BulkKind; doc: Doc; onClose: () => void }) {
-  const { update } = useCms();
+  const { reload, saveNow } = useCms();
   const toast = useToast();
   const [name, setName] = useState('');
   const [res, setRes] = useState<Outcome | null>(null);
+  const [partial, setPartial] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState<ImportReport | null>(null);
+  const lock = useRef(false); // set synchronously, so a fast double click cannot send twice
 
   const pick = async (file?: File) => {
-    if (!file) return;
+    if (!file || busy) return;
     setName(file.name);
+    setReport(null);
     setRes(parse(kind, await file.arrayBuffer(), doc));
   };
 
-  const doImport = () => {
+  /** Sends the file to the backend. The screen only says "imported" after the backend confirmed it. */
+  const doImport = async () => {
+    if (lock.current) return;
     if (!res || !canImport(res)) return toast('Choose a file that has something to import');
-    update((d) => apply(kind, res, d));
-    const n = res.exam ? 1 : res.items.length;
-    toast(`${n} imported${res.skipped.length ? `, ${res.skipped.length} duplicate${res.skipped.length === 1 ? '' : 's'} removed` : ''}`);
-    onClose();
+    lock.current = true;
+    setBusy(true);
+    setReport(null);
+    try {
+      if (!(await saveNow())) {
+        setReport({ ok: false, kind: 'prepare', message: 'Some earlier edits could not be saved, so the import was not started. Reload the content and try again.', errors: [] });
+        return;
+      }
+      const r = await runImport(kind, res, { partial });
+      setReport(r);
+      if (r.ok) {
+        if (r.result.created + r.result.updated > 0) await reload(); // show what the server now holds
+        toast(`Imported: ${describe(r.result)}`);
+      } else if (r.kind === 'conflict') await reload();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   };
+  const done = !!report && report.ok;
 
   const good = !!res && canImport(res) && !res.errors.length;
   return (
-    <Modal title={`Bulk upload · ${KIND_LABEL[kind]}`} onClose={onClose} onSave={doImport} saveLabel="Import" wide>
+    <Modal title={`Bulk upload · ${KIND_LABEL[kind]}`} onClose={onClose} onSave={done ? undefined : doImport} saveLabel={busy ? 'Importing…' : 'Import'} saveDisabled={busy || !res || !canImport(res)} wide>
       <div>
         <b>1. Download the Excel template</b>
         <p style={{ color: 'var(--muted)', margin: '4px 0 8px' }}>Has the exact columns, example rows and a how-to sheet. Delete the example rows before uploading.</p>
@@ -60,7 +100,7 @@ export function BulkDialog({ kind, doc, onClose }: { kind: BulkKind; doc: Doc; o
         <p style={{ color: 'var(--muted)', margin: '4px 0 8px' }}>Rows where 2 or more key fields match an existing item (or an earlier row) are removed as duplicates; everything else is imported. Only .xlsx files.</p>
         <label className="btn outline" style={{ display: 'inline-block', cursor: 'pointer' }}>
           {name || 'Choose .xlsx file'}
-          <input type="file" accept=".xlsx" hidden onChange={(e) => pick(e.target.files?.[0])} />
+          <input type="file" accept=".xlsx" hidden disabled={busy} onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       </div>
       {res && (
@@ -91,8 +131,16 @@ export function BulkDialog({ kind, doc, onClose }: { kind: BulkKind; doc: Doc; o
               </div>
             </Box>
           )}
+          {!done && (
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="checkbox" checked={partial} disabled={busy} onChange={(e) => setPartial(e.target.checked)} />
+              Partial import: save the rows the server accepts and list the ones it refuses (default: all or nothing)
+            </label>
+          )}
         </>
       )}
+      {busy && <Box kind="warn" title="Importing… waiting for the server" />}
+      {report && <ReportBox report={report} />}
     </Modal>
   );
 }

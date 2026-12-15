@@ -10,6 +10,8 @@ type Ctx = {
   /** Mutates a copy of the document, shows it at once, and saves the changed tables. */
   update: (fn: (d: Doc) => void) => void;
   reload: () => Promise<void>;
+  /** Saves any pending edit now and resolves true when the server has everything (false = a save failed). */
+  saveNow: () => Promise<boolean>;
 };
 
 const C = createContext<Ctx>(null as unknown as Ctx);
@@ -25,6 +27,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const timer = useRef<number | undefined>(undefined);
   const busy = useRef(false);
   const dirty = useRef(false);
+  const failed = useRef(false); // the last save was refused: the screen and the server differ
 
   const reload = useCallback(async () => {
     setSync('loading');
@@ -34,6 +37,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     if (!r.data) return setSync('empty');
     latest.current = r.data;
     dirty.current = false;
+    failed.current = false;
     setDoc(r.data);
     setSync('synced');
   }, []);
@@ -50,6 +54,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       setSync('saving');
       const res = await pushDoc(latest.current);
       if (!res.ok) {
+        failed.current = true;
         dirty.current = false; // do not retry by itself: a conflict needs a reload, anything else needs the user
         setError(res.message);
         setSync(res.conflict ? 'conflict' : 'error');
@@ -58,6 +63,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       }
     }
     busy.current = false;
+    failed.current = false;
     setError('');
     setSync('synced');
   }, []);
@@ -75,7 +81,14 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     [flush],
   );
 
-  return <C.Provider value={{ doc, sync, error, update, reload }}>{children}</C.Provider>;
+  const saveNow = useCallback(async () => {
+    window.clearTimeout(timer.current);
+    if (dirty.current) await flush();
+    while (busy.current) await new Promise((r) => setTimeout(r, 50));
+    return !dirty.current && !failed.current;
+  }, [flush]);
+
+  return <C.Provider value={{ doc, sync, error, update, reload, saveNow }}>{children}</C.Provider>;
 }
 
 export const newId = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
