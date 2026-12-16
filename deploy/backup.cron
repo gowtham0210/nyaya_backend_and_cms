@@ -1,0 +1,2 @@
+# Nyaya v3: database backup every night at 02:15 India time (20:45 UTC). Installed as /etc/cron.d/nyaya-v3-backup.
+45 20 * * * root /opt/nyaya-v3/backup.sh >> /opt/nyaya-v3/backups/backup.log 2>&1

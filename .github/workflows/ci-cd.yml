@@ -108,16 +108,13 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Prepare the SSH connection
+      - name: Deploy over SSH
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }} # valid only while this job runs
         run: |
           for name in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
             [[ -n "${!name}" ]] || { echo "::error::The secret $name is missing"; exit 1; }
@@ -126,27 +123,6 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          cat > ~/.ssh/config <<CONFIG
-          Host server
-            HostName $SSH_HOST
-            Port ${SSH_PORT:-22}
-            User $SSH_USER
-            IdentityFile ~/.ssh/deploy_key
-            IdentitiesOnly yes
-            StrictHostKeyChecking yes
-            ConnectTimeout 15
-            ServerAliveInterval 15
-          CONFIG
-      - name: Copy the release files to the server
-        run: |
-          ssh server 'mkdir -p ~/nyaya'
-          scp deploy/docker-compose.yml deploy/deploy.sh deploy/backend.env.example server:nyaya/
-      - name: Deploy
-        env:
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }} # valid only while this job runs
-          REGISTRY_USER: ${{ github.actor }}
-          TAG: ${{ github.sha }}
-        run: |
-          trap 'ssh server "docker logout ghcr.io" >/dev/null || true' EXIT
-          printf '%s' "$REGISTRY_TOKEN" | ssh server "docker login ghcr.io -u '$REGISTRY_USER' --password-stdin" >/dev/null
-          ssh server "bash ~/nyaya/deploy.sh '$TAG'"
+          # The server ties this key to one script, deploy/deploy.sh. It gets the commit as the command, the token on stdin.
+          printf '%s\n' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 "$SSH_USER@$SSH_HOST" "$GITHUB_SHA"

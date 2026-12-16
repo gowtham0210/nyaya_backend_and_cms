@@ -1,6 +1,9 @@
-# Runs on the server. The pipeline copies this file there; change it in the repository, not on the server.
-# Both ports are open only on the server itself (127.0.0.1). A web server with HTTPS in front makes them public.
-name: nyaya-kural
+# Nyaya v3 on the shared server, in /opt/nyaya-v3. Each deployment replaces this file there; change it in the repository.
+# No ports are opened on the server. The shared web server (yercaud-nginx-1) handles HTTPS and reaches both containers
+# over the network yercaud_default; the database is in the nyaya-v2 project.
+# IMPORTANT: service names become addresses on the shared networks. Keep them unique: a service called "backend" here
+# would receive part of the traffic of yercaudguide.com.
+name: nyaya-v3
 
 x-common: &common
   restart: unless-stopped
@@ -9,21 +12,31 @@ x-common: &common
   tmpfs: [/tmp]
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
+  mem_limit: 512m
   logging:
     driver: json-file
     options: { max-size: "10m", max-file: "5" }
 
 services:
-  backend:
+  nyaya-v3-api:
     <<: *common
-    image: ${BACKEND_IMAGE:-ghcr.io/gowtham0210/nyaya-backend}:${IMAGE_TAG:?set IMAGE_TAG}
+    image: ghcr.io/gowtham0210/nyaya-backend:${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: nyaya-v3-api
     env_file:
       - path: backend.env
         format: raw # values are used exactly as written, so a $ in a password is safe
-    ports: ["127.0.0.1:${BACKEND_PORT:-5000}:5000"]
-    extra_hosts: ["host.docker.internal:host-gateway"] # for a PostgreSQL that runs directly on this server
+    networks: [edge, database]
 
-  cms:
+  nyaya-v3-cms:
     <<: *common
-    image: ${CMS_IMAGE:-ghcr.io/gowtham0210/nyaya-cms}:${IMAGE_TAG:?set IMAGE_TAG}
-    ports: ["127.0.0.1:${CMS_PORT:-8100}:8080"]
+    image: ghcr.io/gowtham0210/nyaya-cms:${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: nyaya-v3-cms
+    networks: [edge]
+
+networks:
+  edge:
+    name: yercaud_default
+    external: true
+  database:
+    name: nyaya-v2_default
+    external: true

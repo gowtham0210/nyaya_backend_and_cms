@@ -1,87 +1,69 @@
-# Deploying the backend and the CMS
+# Deploying Nyaya v3
 
-Two containers run on the server:
-
-| Container | What it is | Port on the server (local only) |
+| Container | What it is | Public address |
 |---|---|---|
-| `backend` | Express API | 5000 |
-| `cms` | React CMS, static files | 8100 |
+| `nyaya-v3-api` | Express API | https://nyayaapi.deepwebstudio.dev |
+| `nyaya-v3-cms` | React CMS, static files | https://nyayacms.deepwebstudio.dev |
 
-The database is not in a container here. The backend connects to the PostgreSQL you name in `backend.env`.
+Both run on the shared server in `/opt/nyaya-v3`. The shared web server (`yercaud-nginx-1`) handles HTTPS. The database
+is `nyaya_v3` in the container `nyaya-v2-db-1`, which belongs to the nyaya-v2 project: do not remove that project.
 
 ## What the pipeline does
 
 File: `.github/workflows/ci-cd.yml`
 
 1. **Every pull request:** runs the backend and CMS tests, and checks that both containers build.
-2. **Every change on `main`:** does the same, stores both containers in the GitHub container registry, connects to the
-   server over SSH and runs `deploy.sh`.
+2. **Every change on `main`:** does the same, stores both containers in the GitHub container registry and starts
+   `deploy.sh` on the server.
 3. **`deploy.sh`** starts the new release and waits until it is healthy. If it is not, it goes back to the previous one.
 
-Step 2 stays off until `DEPLOY_ENABLED` is `true`. Flutter tests are not part of this pipeline.
+To stop automatic deployments, set the repository variable `DEPLOY_ENABLED` to anything but `true`. Flutter tests are not
+part of this pipeline.
 
-## Set up the server (once)
+## Where the settings are
 
-1. Install Docker Engine with Docker Compose 2.30 or newer. The server must be a normal Intel/AMD (x86-64) machine.
-2. Create a user for deployments that may run Docker. This user is as powerful as root, so use it for nothing else:
-
-   ```bash
-   sudo useradd -m -s /bin/bash deploy && sudo usermod -aG docker deploy
-   ```
-
-3. On your own computer, create a key only for this, and add `nyaya_deploy.pub` to `/home/deploy/.ssh/authorized_keys`:
-
-   ```bash
-   ssh-keygen -t ed25519 -N "" -C nyaya-deploy -f nyaya_deploy
-   ```
-
-4. As `deploy`, create the folder `~/nyaya`, copy `backend.env.example` there as `backend.env`, fill it in, and run
-   `chmod 600 backend.env`.
-5. If port 5000 or 8100 is in use, put `BACKEND_PORT=...` or `CMS_PORT=...` in `~/nyaya/.env`.
-6. Point two names at the server, for example `api.example.com` and `cms.example.com`, and put a web server with HTTPS in
-   front. See `nginx.example.conf`.
-
-## Set up GitHub (once)
-
-Create an environment named `production` (Settings > Environments), limit it to the `main` branch, and add these secrets
-to it. You can also require a person to approve each deployment there.
-
-| Secret | Value |
+| Where | What |
 |---|---|
-| `SSH_HOST` | server address |
-| `SSH_PORT` | only if it is not 22 |
-| `SSH_USER` | `deploy` |
-| `SSH_PRIVATE_KEY` | content of the file `nyaya_deploy` |
-| `SSH_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <server address>` (add `-p <port>` if it is not 22). Compare it with the server's own key |
+| `/opt/nyaya-v3/backend.env` on the server | Database password, `JWT_SECRET`, mail settings. Never in GitHub. Example: `backend.env.example` |
+| GitHub environment `production`, secrets | `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` |
+| GitHub repository variables | `CMS_API_BASE_URL` (built into the CMS), `DEPLOY_ENABLED` |
 
-Add these repository variables (Settings > Secrets and variables > Actions > Variables):
+GitHub's key belongs to the user `deploy` and can only run `/opt/nyaya-v3/deploy.sh`.
 
-| Variable | Value |
+## Files installed by hand
+
+The pipeline updates only `docker-compose.yml`. After changing one of these in the repository, copy it to the server as root:
+
+| File | On the server |
 |---|---|
-| `CMS_API_BASE_URL` | for example `https://api.example.com/api/v1` |
-| `DEPLOY_ENABLED` | `true`, when everything above is ready |
-
-Database passwords and `JWT_SECRET` stay in `backend.env` on the server. They are never in GitHub.
+| `deploy.sh` | `/opt/nyaya-v3/deploy.sh` |
+| `backup.sh` | `/opt/nyaya-v3/backup.sh` |
+| `backup.cron` | `/etc/cron.d/nyaya-v3-backup` |
+| `nginx-api.conf`, `nginx-cms.conf` | `/opt/yercaud/nginx/user_conf.d/nyaya-v3-api.conf` and `nyaya-v3-cms.conf`, then `docker kill --signal=HUP yercaud-nginx-1` |
 
 ## Database changes
 
 The pipeline never changes the database. If a release contains a change that is not applied yet, the deployment stops and
-the running release stays. Then, on the server in `~/nyaya`, after a backup:
+the running release stays. Then, as root in `/opt/nyaya-v3`, make a backup and apply the change:
 
 ```bash
-IMAGE_TAG=<commit> docker compose run --rm --no-deps -e MIGRATE_CONFIRM_HOST=<DB_HOST> -e MIGRATE_CONFIRM_DATABASE=<DB_NAME> backend node scripts/migrate.js --apply
+./backup.sh
 ```
 
-Then run the deployment again from the Actions page. The script accepts only the database `nyaya_v3` and the user
-`nyaya_v3_dev` (see `backend/scripts/migrate.js`).
+```bash
+IMAGE_TAG=<commit> docker compose run --rm --no-deps -e MIGRATE_CONFIRM_HOST=nyaya-v2-db-1 -e MIGRATE_CONFIRM_DATABASE=nyaya_v3 nyaya-v3-api node scripts/migrate.js --apply
+```
 
-Going back to an older release does not undo database changes.
+Then run the deployment again from the Actions page. Going back to an older release does not undo database changes.
 
-## Daily use, on the server in `~/nyaya`
+## Daily use, on the server in `/opt/nyaya-v3`
 
 | Task | Command |
 |---|---|
 | See the state | `docker compose ps` |
-| Read the logs | `docker compose logs -f backend` |
+| Read the logs | `docker logs -f nyaya-v3-api` |
 | Apply a change in `backend.env` | `docker compose up -d --wait` |
-| Go back to the previous release | `./deploy.sh <older commit>` (the previous one is kept on the server) |
+| Go back to the previous release | `sudo -u deploy ./deploy.sh <full commit id>` |
+
+A copy of the database is made every night in `/opt/nyaya-v3/backups` and kept for 14 days. It is on the same server, so
+it does not help if the whole server is lost.
