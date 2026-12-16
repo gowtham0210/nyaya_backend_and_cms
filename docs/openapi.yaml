@@ -2272,13 +2272,14 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
     delete:
       summary: Remove a learner (admin)
-      description: "Admin only. Removes a learner account and its data. Admins cannot be removed and an admin cannot remove themselves. Errors: 400, 401, 403, 404 NOT_FOUND, 409 CANNOT_REMOVE_SELF / CANNOT_REMOVE_ADMIN."
+      description: "Admin only. Default (permanent=false): closes the account the way the learner would (personal data scrubbed, sessions revoked); the user row and uuid stay. permanent=true: deletes the WHOLE record, including the uuid, and by cascade every row that belongs to the user (account, settings, saved/read items, stats, quiz and exam history, rewards, streaks, battles, league results, sessions); a battle the user won keeps its row with the winner cleared. It cannot be undone, and it also works on an account that was already closed. Data: { id, deleted, permanent } or { status }. Admins cannot be removed and an admin cannot remove themselves. Errors: 400, 401, 403, 404 NOT_FOUND, 409 CANNOT_REMOVE_SELF / CANNOT_REMOVE_ADMIN."
       operationId: adminDeleteLearner
       tags: ["CMS admin"]
       security:
         - bearerAuth: []
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: permanent, in: query, schema: { type: string, enum: ['true', 'false'], default: 'false' } }
       responses:
         '200':
           description: "`data` is `{ status }`."

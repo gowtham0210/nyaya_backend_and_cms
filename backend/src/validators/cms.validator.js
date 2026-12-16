@@ -20,4 +20,5 @@ module.exports = {
   restoreBody: z.object({ version: z.number().int().min(1), note: z.string().trim().max(500).optional() }).strict(),
   statusBody: z.object({ status: z.enum(['active', 'deactivated']) }).strict(),
   learnerParams: z.object({ id: z.string().uuid() }),
+  learnerDeleteQuery: z.object({ permanent: z.enum(['true', 'false']).default('false') }).strict(),
 };

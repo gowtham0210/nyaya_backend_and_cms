@@ -17,7 +17,7 @@ exports.learners = asyncHandler(async (req, res) => {
   const { items, total } = await cms.listLearners({ limit: q.limit, offset: q.offset, includeGuests: q.includeGuests === 'true', q: q.q, status: q.status, sort: q.sort });
   return success(res, items, 200, { total, limit: q.limit, offset: q.offset });
 });
-exports.removeLearner = asyncHandler(async (req, res) => success(res, await cms.removeLearner(req.user.id, req.valid.params.id)));
+exports.removeLearner = asyncHandler(async (req, res) => success(res, await cms.removeLearner(req.user.id, req.valid.params.id, { permanent: req.valid.query.permanent === 'true' })));
 exports.history = asyncHandler(async (req, res) => {
   const q = req.valid.query;
   const { items, total } = await cms.listHistory(q);

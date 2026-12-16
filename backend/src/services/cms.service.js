@@ -214,16 +214,28 @@ async function setLearnerStatus(adminId, id, status) {
   return { id, status };
 }
 
-async function removeLearner(adminId, id) {
+/**
+ * Default: the account is closed the way a learner closes their own (personal data scrubbed, sessions revoked, the row stays so history keeps its owner).
+ * permanent = true: the whole record is deleted, including the user id. Every table that refers to the user (account, settings, saved/read items,
+ * stats, quiz and exam history, rewards, streaks, battles, league results, sessions) is removed by the database (ON DELETE CASCADE); a battle the user
+ * won keeps its row with the winner cleared. Cannot be undone. Also works on an account that was already closed the default way.
+ */
+async function removeLearner(adminId, id, { permanent = false } = {}) {
   if (id === adminId) throw new AppError('You cannot remove your own account here', 409, 'CANNOT_REMOVE_SELF');
   const { rows } = await db.query(
-    `select p.user_id, coalesce(a.role, 'learner') as role from public.user_profiles p left join public.auth_accounts a on a.user_id = p.user_id
-      where p.user_id = $1 and p.status <> 'deleted'`, [id]);
+    `select p.user_id, p.status, coalesce(a.role, 'learner') as role from public.user_profiles p left join public.auth_accounts a on a.user_id = p.user_id
+      where p.user_id = $1${permanent ? '' : " and p.status <> 'deleted'"}`, [id]);
   if (!rows[0]) throw new AppError('Learner not found', 404, 'NOT_FOUND');
   if (rows[0].role !== 'learner') throw new AppError('Admin accounts cannot be removed from the learner list', 409, 'CANNOT_REMOVE_ADMIN');
-  const out = await profileService.deleteAccount(id); // same effect as the learner deleting their own account: data scrubbed, sessions revoked
-  audit('learner.delete', adminId, id);
-  return out;
+  if (!permanent) {
+    const out = await profileService.deleteAccount(id);
+    audit('learner.delete', adminId, id);
+    return out;
+  }
+  const gone = await db.query("delete from public.user_profiles where user_id = $1 and not exists (select 1 from public.auth_accounts a where a.user_id = $1 and a.role <> 'learner')", [id]);
+  if (!gone.rowCount) throw new AppError('Learner not found', 404, 'NOT_FOUND');
+  audit('learner.delete.permanent', adminId, id);
+  return { id, deleted: true, permanent: true };
 }
 
 module.exports = { invalidate, getPublished, getPublishedPublic, stripAnswers, publish, listHistory, getHistoryVersion, restore, listLearners, getLearner, setLearnerStatus, removeLearner };

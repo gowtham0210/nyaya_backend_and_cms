@@ -16,6 +16,6 @@ router.post('/admin/cms/content/restore', ...admin, validate({ body: v.restoreBo
 router.get('/admin/learners', ...admin, validate({ query: v.learnersQuery }), c.learners);
 router.get('/admin/learners/:id', ...admin, validate({ params: v.learnerParams }), c.learner);
 router.patch('/admin/learners/:id/status', ...admin, validate({ params: v.learnerParams, body: v.statusBody }), c.setLearnerStatus);
-router.delete('/admin/learners/:id', ...admin, validate({ params: v.learnerParams }), c.removeLearner);
+router.delete('/admin/learners/:id', ...admin, validate({ params: v.learnerParams, query: v.learnerDeleteQuery }), c.removeLearner);
 
 module.exports = router;
