@@ -1,0 +1,11 @@
+# Only what the running server and its maintenance scripts need. Never copy settings files with passwords.
+*
+!package.json
+!package-lock.json
+!src
+!scripts
+!migrations
+scripts/*.dart
+scripts/isolated-dev-server.js
+**/.env*
+**/.DS_Store

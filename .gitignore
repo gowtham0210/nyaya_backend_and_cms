@@ -32,3 +32,7 @@ Thumbs.db
 # Local CMS dev data
 tool/cms_content.json
 tool/cms_users.json
+
+# Server settings with passwords (only the example is committed)
+deploy/.env
+deploy/backend.env

@@ -1,0 +1,29 @@
+# Runs on the server. The pipeline copies this file there; change it in the repository, not on the server.
+# Both ports are open only on the server itself (127.0.0.1). A web server with HTTPS in front makes them public.
+name: nyaya-kural
+
+x-common: &common
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  backend:
+    <<: *common
+    image: ${BACKEND_IMAGE:-ghcr.io/gowtham0210/nyaya-backend}:${IMAGE_TAG:?set IMAGE_TAG}
+    env_file:
+      - path: backend.env
+        format: raw # values are used exactly as written, so a $ in a password is safe
+    ports: ["127.0.0.1:${BACKEND_PORT:-5000}:5000"]
+    extra_hosts: ["host.docker.internal:host-gateway"] # for a PostgreSQL that runs directly on this server
+
+  cms:
+    <<: *common
+    image: ${CMS_IMAGE:-ghcr.io/gowtham0210/nyaya-cms}:${IMAGE_TAG:?set IMAGE_TAG}
+    ports: ["127.0.0.1:${CMS_PORT:-8100}:8080"]
