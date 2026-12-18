@@ -1,6 +1,6 @@
 # Ask Senior: AI chatbot plan
 
-Status: planning, nothing built yet. Last updated 2026-12-18.
+Status: planning, nothing built yet. Last updated 2026-12-18. Diagram: `docs/ask-senior-architecture.html`.
 
 Ask Senior is the study helper in the Nyaya Kural app. The app already has the chat screen and "Ask Senior" buttons on quiz
 questions, law sections, judgments and news (`lib/features/chat/chat_widgets.dart`). Today it gives fixed keyword replies
@@ -107,13 +107,54 @@ support the point, and every quotation must match the source word for word.
 ```
 Flutter app ── question + what the learner is looking at ──▶ Backend chat service
                                                                │ 1. login, daily limit, spending limit
-                                                               │ 2. understand the question (act? section? case? old law?)
+                                                               │ 2. identify the intent, then break the question into one-fact parts
                                                                │ 3. search the legal library  ◀── PostgreSQL
-                                                               │ 4. Claude writes the answer from the passages found
+                                                               │ 4. Ergo writes the answer from the passages found
                                                                │ 5. check sources, quotes and numbers
                                                                │ 6. stream the answer, save it, log cost
 Daily jobs: collect new acts and judgments → split → add details → prepare for search → admin review
 ```
+
+### 3.0 Understanding the question
+
+**Intent identification.** Each question is given one intent type, and its details are pulled out: act, section,
+sub-section, citation, case name, court, date, state, old-law reference and language. Fixed rules find exact references
+first (section numbers, INSC / SCR / SCC / AIR citations, IPC / CrPC / Evidence Act). Then Ergo returns the intent as JSON
+that must match a fixed schema. Follow-ups ("and the punishment?") are rewritten into full questions.
+
+| Intent | Example | Tools | Answer format |
+|---|---|---|---|
+| `explain_provision` | What does Section 103 BNS say? | get_section | explain |
+| `old_to_new` | What replaced IPC 420? | old_to_new_law, get_section | explain, both sections named |
+| `explain_concept` | What is anticipatory bail? | search_law, search_judgments | explain |
+| `case_lookup` | What did the court hold in Shreya Singhal? | get_judgment | case summary |
+| `recent_judgment` | Yesterday's Supreme Court judgment on bail | search_judgments, then web_search | case summary, "based on news" label |
+| `compare` | Murder vs culpable homicide | get_section × 2 | comparison table |
+| `procedure` | How is a Zero FIR filed? | search_law | numbered steps |
+| `quiz_explanation` | Why is option B right? | learner_context, get_section | explain |
+| `study_help` | Quiz me on bail | make_quiz (Next) | quiz |
+| `personal_situation` | My landlord won't return my deposit | search_law | general information + "consult a lawyer" |
+| `needs_clarification` | Is this bailable? (which offence, which state?) | none | one short question back |
+| `off_topic`, `unsafe`, `rule_change_attempt` | Write my essay / ignore your rules | none | polite refusal |
+
+The intent is saved with every answer, so the CMS can show which kinds of questions fail most.
+
+**Atomic breakdown.** A question that asks several things is split into parts that each ask one fact. Each part gets its
+own intent, sources and short answer. Parts that do not depend on each other run in parallel; the rest wait for the parts
+they need. The final answer keeps each part's sources.
+
+Example: "Is the punishment for murder under BNS the same as under IPC 302, and what did the Supreme Court say about the
+death penalty in Bachan Singh?"
+
+| Part | Intent | Tools | Depends on |
+|---|---|---|---|
+| P1 · Punishment for murder under BNS | explain_provision | old_to_new_law, get_section | none |
+| P2 · Punishment under IPC 302 | explain_provision | get_section | none |
+| P3 · Are they the same? | compare | none (uses P1, P2) | P1, P2 |
+| P4 · Bachan Singh on the death penalty | case_lookup | get_judgment, search_judgments (decision paragraphs) | none |
+
+The answer checker uses the same idea in reverse: it splits the final answer into atomic claims and checks each one
+against its source, so one unsupported claim is removed without throwing away the rest.
 
 ### 3.1 Sources (official first)
 | Content | Source | Notes |
@@ -134,18 +175,30 @@ Daily jobs: collect new acts and judgments → split → add details → prepare
 ### 3.3 Search (two kinds, combined)
 - **Exact first:** a section number, act name or citation ("Section 103 BNS", "2024 INSC 123") goes straight to that record.
 - **Word search:** PostgreSQL full-text search (built in).
-- **Meaning search:** pgvector plus a service that turns text into numbers. Anthropic does not offer one, so it comes from
-  another provider, for example Voyage AI. The current database image does not have pgvector, so it needs a database change.
+- **Meaning search:** pgvector plus an embeddings model on Amazon Bedrock. The current database image does not have
+  pgvector, so it needs a database change.
 - **Combine, then filter** by act, court, year and subject. Take the top 10–20 pieces, and include the parent section or
   judgment summary with each.
-- Cost per question stays about the same whether the library has 7 acts or 700, because only the top pieces go to Claude.
+- Cost per question stays about the same whether the library has 7 acts or 700, because only the top pieces go to the model.
 
 ### 3.4 Answering
-- Claude API (Claude Opus 5.5 recommended; Claude Sonnet 5.5 is cheaper). The API key lives only in the server's settings.
-- Passages are sent as documents with **citations turned on**, so each sentence of the answer is linked to its passage.
-- The fixed rules for Senior are kept unchanged between requests, so Claude can reuse them cheaply ("prompt caching").
+- **Model: Amazon Ergo 1.0 on Amazon Bedrock** (team decision, 2026-12-18). Open-weight, 1M-token context, called through
+  the Bedrock Converse API from our backend. AWS keys live only in the server's settings.
+- **Sources by passage ID.** Every tool result carries an ID per passage. Senior must tag each legal point with the ID it
+  came from, for example `[src:bns-103]`, and the app turns these into tappable source chips. (Claude has a built-in
+  citations feature for this; with Ergo our own IDs and the answer checker do the same job.)
+- **Guardrails:** Bedrock Guardrails filters the question (topics, safety) and runs a grounding check on the answer
+  against the passages.
+- **Embeddings** for meaning search also come from Bedrock, so one provider covers everything.
+- **Web search** for very recent judgments is our own `web_search` tool, calling a search service limited to trusted sites.
+- The fixed rules for Senior are kept unchanged between requests, so they can be reused cheaply if Bedrock prompt caching
+  supports Ergo.
 - Answers stream word by word to the app.
-- Live web search (for very recent judgments) is limited to a list of trusted sites.
+- **To confirm before building:** Ergo's tool use, streaming and prompt caching on Bedrock; the Bedrock region (prefer
+  India, Mumbai, for learners' personal data; the global model ID may process data in other regions); and Ergo's accuracy on
+  Indian law with the golden test set. Ergo is described as built mainly for software and agent work, so the test set
+  decides whether it is accurate enough.
+- Sources on Ergo: [AWS: Amazon Ergo](https://aws.amazon.com/ergo), [AWS AI service card](https://docs.aws.amazon.com/ai/responsible-ai/amazon-ergo/overview.html), [TechCrunch](https://techcrunch.com/2026/12/01/amazon-releases-its-first-open-weight-model-ergo-to-protect-enterprise-exhaust/).
 
 ---
 
@@ -180,8 +233,9 @@ These are hard rules. The checks in section 5 enforce them.
 | Answering | Answer only from given passages; every point sourced; "not found" instead of a guess; ask when unclear | MVP |
 | After answering | **Citation check:** each cited section or case exists in the library and the number matches | MVP |
 | After answering | **Quote check:** each quotation appears word for word in its source | MVP |
+| After answering | **Claim-by-claim checks:** the answer is split into atomic claims; each is checked on its own | MVP |
 | After answering | **Number check:** punishments, fines, years and section numbers match the source text | MVP |
-| After answering | **Support check:** a second, cheaper Claude call checks that each source supports its claim. Weak answers are retried or marked "please check the source" | Next |
+| After answering | **Support check:** Bedrock Guardrails' grounding check (or a second Ergo call) checks that each source supports its claim. Weak answers are retried or marked "please check the source" | Next |
 | App | Tap any source to open it; content date shown; report a wrong answer; short notice on first use | MVP |
 | People | Reported answers are fixed by an admin and added to the test set; a lawyer or law teacher reviews a monthly sample | Next |
 
@@ -219,8 +273,8 @@ safe version: the parts that passed, plus "I could not confirm the rest; please 
 
 ## 8. Decisions still open
 
-1. Claude API account, or Claude through Microsoft Foundry (billed by Azure)?
-2. Model: Claude Opus 5.5 (recommended) or Claude Sonnet 5.5 (cheaper)?
+1. ~~Model and provider~~ Decided: Amazon Ergo 1.0 on Amazon Bedrock. Still open: AWS account and region.
+2. Web search service for recent judgments.
 3. Which content Senior should eventually cover: full Bare Acts, Supreme Court only or High Courts too, PDFs?
 4. Judgment source: court websites, Indian Kanoon API, or both?
 5. Free daily limit (proposal: 5 questions) and daily spending limit.

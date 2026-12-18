@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Senior · AI architecture</title>
+<style>
+  :root { --ink:#16191f; --muted:#545b64; --line:#d5dbdb; --bg:#f7f8f8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#232F3E; color:#fff; padding:22px 32px; }
+  header h1 { margin:0; font-size:22px; } header p { margin:4px 0 0; color:#d5dbdb; }
+  main { max-width:1680px; margin:0 auto; padding:24px 32px 60px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px 24px; margin-bottom:22px; }
+  .diagram { overflow-x:auto; padding:12px; }
+  svg { display:block; min-width:1200px; width:100%; height:auto; }
+  svg .l1 { font-size:12px; font-weight:600; text-anchor:middle; fill:var(--ink); }
+  svg .l2 { font-size:10.5px; text-anchor:middle; fill:var(--muted); }
+  svg .gt { font-size:13px; font-weight:700; }
+  svg .note { font-size:11.5px; fill:var(--muted); }
+  svg .al { font-size:11px; fill:#16191f; font-style:italic; }
+  svg .a { fill:none; stroke:#545b64; stroke-width:1.6; }
+  svg .thin { stroke:#879596; stroke-width:1.2; }
+  svg .badge { fill:#FF9900; stroke:#fff; stroke-width:2; }
+  svg .bt { font-size:11px; font-weight:700; text-anchor:middle; fill:#16191f; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f2f3f3; font-weight:600; }
+  code { font:13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background:#f2f3f3; padding:1px 5px; border-radius:4px; }
+  pre { font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background:#232F3E; color:#e9ecef; padding:16px 18px; border-radius:6px; overflow-x:auto; margin:0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; } @media (max-width:1100px) { .grid { grid-template-columns:1fr; } }
+  .legend { display:flex; flex-wrap:wrap; gap:16px; font-size:13px; color:var(--muted); margin-top:10px; }
+  .legend span::before { content:""; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; background:var(--c); }
+  ol.steps { margin:0; padding-left:22px; } ol.steps li { margin-bottom:6px; }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:10px; background:#f2f3f3; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ask Senior · AI architecture</h1>
+  <p>Nyaya Kural study helper for Indian law. An agent with legal tools, a skill package, answer checks and evaluation, not a single model call. Plan: <code style="background:#37475a;color:#fff">docs/ASK_SENIOR_CHATBOT_PLAN.md</code></p>
+</header>
+<main>
+<div class="card diagram">
+<svg viewBox="0 0 1640 1180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ask Senior architecture diagram">
+<defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#545b64"/></marker>
+  <marker id="ahs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0L0 5L10 10z" fill="#545b64"/></marker>
+</defs>
+<rect x="20" y="120" width="150" height="220" rx="6" fill="#232F3E0D" stroke="#232F3E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="20" y="120" width="28" height="28" rx="4" fill="#232F3E"/><g transform="translate(26,126) scale(0.667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g>
+<text x="56" y="139" class="gt" fill="#232F3E">Learner</text>
+<rect x="195" y="40" width="990" height="650" rx="6" fill="#ED71000D" stroke="#ED7100" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="195" y="40" width="28" height="28" rx="4" fill="#ED7100"/><g transform="translate(201,46) scale(0.667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></g>
+<text x="231" y="59" class="gt" fill="#ED7100">Nyaya backend · Ask Senior service (Docker on the shared server)</text>
+<rect x="1210" y="40" width="410" height="270" rx="6" fill="#01A88D0D" stroke="#01A88D" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1210" y="40" width="28" height="28" rx="4" fill="#01A88D"/><g transform="translate(1216,46) scale(0.667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></g>
+<text x="1246" y="59" class="gt" fill="#01A88D">Amazon Bedrock (AWS)</text>
+<rect x="1210" y="335" width="410" height="355" rx="6" fill="#3B48CC0D" stroke="#3B48CC" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1210" y="335" width="28" height="28" rx="4" fill="#3B48CC"/><g transform="translate(1216,341) scale(0.667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></g>
+<text x="1246" y="354" class="gt" fill="#3B48CC">Data · PostgreSQL nyaya_v3</text>
+<rect x="215" y="395" width="950" height="280" rx="6" fill="#ED71000D" stroke="#ED7100" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="215" y="395" width="28" height="28" rx="4" fill="#ED7100"/><g transform="translate(221,401) scale(0.667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6M12 6l6 6M13.2 4.8l-5 5M15.8 7.4l-5 5M10 12L3.5 18.5l2 2L12 14M3 22h9"/></g>
+<text x="251" y="414" class="gt" fill="#ED7100">Senior&#x27;s tools: the agent decides which to call, in any order, many times</text>
+<rect x="20" y="715" width="1165" height="225" rx="6" fill="#7AA1160D" stroke="#7AA116" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="20" y="715" width="28" height="28" rx="4" fill="#7AA116"/><g transform="translate(26,721) scale(0.667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></g>
+<text x="56" y="734" class="gt" fill="#7AA116">Offline · knowledge pipeline (daily job, admin-approved)</text>
+<rect x="1210" y="715" width="410" height="225" rx="6" fill="#DD344C0D" stroke="#DD344C" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1210" y="715" width="28" height="28" rx="4" fill="#DD344C"/><g transform="translate(1216,721) scale(0.667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g>
+<text x="1246" y="734" class="gt" fill="#DD344C">Safety and cost controls</text>
+<rect x="20" y="965" width="1600" height="205" rx="6" fill="#E7157B0D" stroke="#E7157B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="20" y="965" width="28" height="28" rx="4" fill="#E7157B"/><g transform="translate(26,971) scale(0.667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></g>
+<text x="56" y="984" class="gt" fill="#E7157B">Quality · evaluation and monitoring (runs before every change to the skill, model, tools or search)</text>
+<g class="n"><rect x="67" y="175" width="56" height="56" rx="9" fill="#232F3E"/><g transform="translate(81.0,189.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></g><text x="95.0" y="247" class="l1">Flutter app</text><text x="95.0" y="261" class="l2">Ask Senior screen</text><circle cx="65" cy="173" r="11" class="badge"/><text x="65" y="177" class="bt">1</text></g>
+<g class="n"><rect x="228" y="160" width="56" height="56" rx="9" fill="#DD344C"/><g transform="translate(242.0,174.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></g><text x="256.0" y="232" class="l1">Gateway</text><text x="256.0" y="246" class="l2">login · limits · cap</text><circle cx="226" cy="158" r="11" class="badge"/><text x="226" y="162" class="bt">2</text></g>
+<g class="n"><rect x="346" y="160" width="56" height="56" rx="9" fill="#DD344C"/><g transform="translate(360.0,174.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></g><text x="374.0" y="232" class="l1">Input guard</text><text x="374.0" y="246" class="l2">safety · injection</text><circle cx="344" cy="158" r="11" class="badge"/><text x="344" y="162" class="bt">3</text></g>
+<g class="n"><rect x="464" y="160" width="56" height="56" rx="9" fill="#01A88D"/><g transform="translate(478.0,174.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></g><text x="492.0" y="232" class="l1">Intent identification</text><text x="492.0" y="246" class="l2">type · entities · lang</text><circle cx="462" cy="158" r="13" class="badge"/><text x="462" y="162" class="bt">4a</text></g>
+<g class="n"><rect x="590" y="160" width="56" height="56" rx="9" fill="#01A88D"/><g transform="translate(604.0,174.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></g><text x="618.0" y="232" class="l1">Atomic breakdown</text><text x="618.0" y="246" class="l2">one fact per part</text><circle cx="588" cy="158" r="13" class="badge"/><text x="588" y="162" class="bt">4b</text></g>
+<text x="618" y="262" class="l2" text-anchor="middle">parts run in parallel</text>
+<rect x="700" y="105" width="235" height="165" rx="10" fill="#ffffff" stroke="#01A88D" stroke-width="2.5"/>
+<g class="n"><rect x="789" y="120" width="56" height="56" rx="9" fill="#01A88D"/><g transform="translate(803.0,134.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 0 7 4.5v.5a3 3 0 0 0-3 3 3 3 0 0 0 .5 5.5A3 3 0 0 0 7 18a2.5 2.5 0 0 0 5 1.5V4.5A2.5 2.5 0 0 0 9.5 2z"/><path d="M14.5 2A2.5 2.5 0 0 1 17 4.5v.5a3 3 0 0 1 3 3 3 3 0 0 1-.5 5.5A3 3 0 0 1 17 18a2.5 2.5 0 0 1-5 1.5"/></g><text x="817.0" y="192" class="l1">Senior agent loop</text><text x="817.0" y="206" class="l2">Amazon Ergo 1.0</text><circle cx="787" cy="118" r="11" class="badge"/><text x="787" y="122" class="bt">5</text></g>
+<text x="817" y="228" class="l2" text-anchor="middle">plan → call tools → read</text>
+<text x="817" y="242" class="l2" text-anchor="middle">→ answer with citations</text>
+<text x="817" y="258" class="l2" text-anchor="middle">streaming · source IDs</text>
+<g class="n"><rect x="560" y="300" width="56" height="56" rx="9" fill="#8C4FFF"/><g transform="translate(574.0,314.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></g><text x="588.0" y="372" class="l1">Skill package</text><text x="588.0" y="386" class="l2">rules · citation style</text><circle cx="558" cy="298" r="11" class="badge"/><text x="558" y="302" class="bt">S</text></g>
+<g class="n"><rect x="1015" y="160" width="56" height="56" rx="9" fill="#DD344C"/><g transform="translate(1029.0,174.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></g><text x="1043.0" y="232" class="l1">Answer checker</text><text x="1043.0" y="246" class="l2">cite · quote · numbers</text><circle cx="1013" cy="158" r="11" class="badge"/><text x="1013" y="162" class="bt">7</text></g>
+<path d="M123 203 H220" class="a"  marker-end="url(#ah)" />
+<path d="M284 188 H338" class="a"  marker-end="url(#ah)" />
+<path d="M402 188 H456" class="a"  marker-end="url(#ah)" />
+<path d="M520 188 H582" class="a"  marker-end="url(#ah)" />
+<path d="M646 188 H692" class="a"  marker-end="url(#ah)" />
+<path d="M935 188 H1007" class="a"  marker-end="url(#ah)" />
+<path d="M616 328 H672 V250 H692" class="a"  marker-end="url(#ah)" />
+<text x="680" y="302" class="al">loaded into the system prompt</text>
+<path d="M1043 216 V292 H858 V278" class="a" stroke-dasharray="5 4" marker-end="url(#ah)" />
+<text x="952" y="310" class="al">retry once with the problem named</text>
+<path d="M1043 160 V20 H95 V167" class="a"  marker-end="url(#ah)" />
+<circle cx="560" cy="20" r="11" class="badge" style="fill:#FF9900"/><text x="560" y="24" class="bt">8</text>
+<text x="578" y="14" class="al" text-anchor="start">Stream the checked answer + tappable sources (server-sent events)</text>
+<path d="M817 278 V387" class="a"  marker-end="url(#ah)" marker-start="url(#ahs)"/>
+<text x="826" y="340" class="al">tool calls ⇄ results</text>
+<path d="M935 128 H1202" class="a"  marker-end="url(#ah)" marker-start="url(#ahs)"/>
+<text x="1080" y="120" class="al">model calls</text>
+<path d="M374 160 V76 H1413 V86" class="a thin" stroke-dasharray="5 4" marker-end="url(#ah)" />
+<text x="390" y="71" class="al" text-anchor="start">guard and grounding check use Bedrock Guardrails</text>
+<circle cx="205" cy="395" r="11" class="badge"/><text x="205" y="399" class="bt">6</text>
+<g class="n"><rect x="250" y="440" width="56" height="56" rx="9" fill="#ED7100"/><g transform="translate(264.0,454.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></g><text x="278.0" y="512" class="l1">search_law</text><text x="278.0" y="526" class="l2">acts · hybrid search</text></g>
+<g class="n"><rect x="363" y="440" width="56" height="56" rx="9" fill="#ED7100"/><g transform="translate(377.0,454.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><text x="12" y="18" text-anchor="middle" font-size="18" font-family="Georgia,serif" fill="#fff" stroke="none">§</text></g><text x="391.0" y="512" class="l1">get_section</text><text x="391.0" y="526" class="l2">exact text + version</text></g>
+<g class="n"><rect x="476" y="440" width="56" height="56" rx="9" fill="#ED7100"/><g transform="translate(490.0,454.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></g><text x="504.0" y="512" class="l1">old_to_new_law</text><text x="504.0" y="526" class="l2">IPC → BNS table</text></g>
+<g class="n"><rect x="589" y="440" width="56" height="56" rx="9" fill="#ED7100"/><g transform="translate(603.0,454.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6M12 6l6 6M13.2 4.8l-5 5M15.8 7.4l-5 5M10 12L3.5 18.5l2 2L12 14M3 22h9"/></g><text x="617.0" y="512" class="l1">search_judgments</text><text x="617.0" y="526" class="l2">paragraphs + roles</text></g>
+<g class="n"><rect x="702" y="440" width="56" height="56" rx="9" fill="#ED7100"/><g transform="translate(716.0,454.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></g><text x="730.0" y="512" class="l1">get_judgment</text><text x="730.0" y="526" class="l2">all citations · status</text></g>
+<g class="n"><rect x="815" y="440" width="56" height="56" rx="9" fill="#ED7100"/><g transform="translate(829.0,454.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></g><text x="843.0" y="512" class="l1">check_citation</text><text x="843.0" y="526" class="l2">exists? overruled?</text></g>
+<g class="n"><rect x="928" y="440" width="56" height="56" rx="9" fill="#ED7100"/><g transform="translate(942.0,454.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g><text x="956.0" y="512" class="l1">learner_context</text><text x="956.0" y="526" class="l2">screen · mistakes</text></g>
+<g class="n"><rect x="1041" y="440" width="56" height="56" rx="9" fill="#ED7100"/><g transform="translate(1055.0,454.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g><text x="1069.0" y="512" class="l1">web_search</text><text x="1069.0" y="526" class="l2">trusted sites only</text></g>
+<text x="240" y="560" class="note" text-anchor="start">Every tool returns source text with IDs, so the answer can cite it. Tools only read; they never change data.</text>
+<text x="240" y="580" class="note" text-anchor="start">Next: make_quiz · make_flashcards · summarise_judgment · compare_provisions · explain_mistakes</text>
+<text x="240" y="600" class="note" text-anchor="start">All tools are our own backend functions. web_search calls a search service limited to trusted sites.</text>
+<path d="M1165 500 H1202" class="a"  marker-end="url(#ah)" />
+<text x="1170" y="490" class="al" text-anchor="start">SQL</text>
+<g class="n"><rect x="1245" y="90" width="56" height="56" rx="9" fill="#01A88D"/><g transform="translate(1259.0,104.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 0 7 4.5v.5a3 3 0 0 0-3 3 3 3 0 0 0 .5 5.5A3 3 0 0 0 7 18a2.5 2.5 0 0 0 5 1.5V4.5A2.5 2.5 0 0 0 9.5 2z"/><path d="M14.5 2A2.5 2.5 0 0 1 17 4.5v.5a3 3 0 0 1 3 3 3 3 0 0 1-.5 5.5A3 3 0 0 1 17 18a2.5 2.5 0 0 1-5 1.5"/></g><text x="1273.0" y="162" class="l1">Amazon Ergo 1.0</text><text x="1273.0" y="176" class="l2">agent: plans, answers</text></g>
+<g class="n"><rect x="1385" y="90" width="56" height="56" rx="9" fill="#01A88D"/><g transform="translate(1399.0,104.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></g><text x="1413.0" y="162" class="l1">Bedrock Guardrails</text><text x="1413.0" y="176" class="l2">input guard · grounding</text></g>
+<g class="n"><rect x="1525" y="90" width="56" height="56" rx="9" fill="#01A88D"/><g transform="translate(1539.0,104.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></g><text x="1553.0" y="162" class="l1">Embeddings model</text><text x="1553.0" y="176" class="l2">on Bedrock</text></g>
+<text x="1225" y="200" class="note" text-anchor="start">Converse API with tool use · streaming</text>
+<text x="1225" y="218" class="note" text-anchor="start">Sources by passage ID, checked by our own code</text>
+<text x="1225" y="236" class="note" text-anchor="start">Region: prefer India (Mumbai) for personal data</text>
+<text x="1225" y="254" class="note" text-anchor="start">Batch inference for the offline labelling job</text>
+<g class="n"><rect x="1245" y="385" width="56" height="56" rx="9" fill="#3B48CC"/><g transform="translate(1259.0,399.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></g><text x="1273.0" y="457" class="l1">Legal library</text><text x="1273.0" y="471" class="l2">acts by section</text></g>
+<g class="n"><rect x="1385" y="385" width="56" height="56" rx="9" fill="#3B48CC"/><g transform="translate(1399.0,399.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6M12 6l6 6M13.2 4.8l-5 5M15.8 7.4l-5 5M10 12L3.5 18.5l2 2L12 14M3 22h9"/></g><text x="1413.0" y="457" class="l1">Judgments</text><text x="1413.0" y="471" class="l2">paras · citation registry</text></g>
+<g class="n"><rect x="1525" y="385" width="56" height="56" rx="9" fill="#3B48CC"/><g transform="translate(1539.0,399.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></g><text x="1553.0" y="457" class="l1">Search index</text><text x="1553.0" y="471" class="l2">full-text + pgvector</text></g>
+<g class="n"><rect x="1245" y="525" width="56" height="56" rx="9" fill="#3B48CC"/><g transform="translate(1259.0,539.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></g><text x="1273.0" y="597" class="l1">Conversations</text><text x="1273.0" y="611" class="l2">90-day retention</text></g>
+<g class="n"><rect x="1385" y="525" width="56" height="56" rx="9" fill="#3B48CC"/><g transform="translate(1399.0,539.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></g><text x="1413.0" y="597" class="l1">Traces and cost</text><text x="1413.0" y="611" class="l2">every step logged</text></g>
+<g class="n"><rect x="1525" y="525" width="56" height="56" rx="9" fill="#3B48CC"/><g transform="translate(1539.0,539.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g><text x="1553.0" y="597" class="l1">Learner progress</text><text x="1553.0" y="611" class="l2">mistakes · weak areas</text></g>
+<text x="1225" y="660" class="note" text-anchor="start">Each piece: act/case, section/para, version, dates, role, status</text>
+<g class="n"><rect x="60" y="770" width="56" height="56" rx="9" fill="#7AA116"/><g transform="translate(74.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></g><text x="88.0" y="842" class="l1">Collect sources</text><text x="88.0" y="856" class="l2">India Code · courts · CMS</text><circle cx="58" cy="768" r="11" class="badge"/><text x="58" y="772" class="bt">A</text></g>
+<g class="n"><rect x="222" y="770" width="56" height="56" rx="9" fill="#7AA116"/><g transform="translate(236.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></g><text x="250.0" y="842" class="l1">Split by structure</text><text x="250.0" y="856" class="l2">section / paragraph</text><circle cx="220" cy="768" r="11" class="badge"/><text x="220" y="772" class="bt">B</text></g>
+<path d="M116 798 H214" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="384" y="770" width="56" height="56" rx="9" fill="#7AA116"/><g transform="translate(398.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></g><text x="412.0" y="842" class="l1">Label and summarise</text><text x="412.0" y="856" class="l2">roles · batch job</text><circle cx="382" cy="768" r="11" class="badge"/><text x="382" y="772" class="bt">C</text></g>
+<path d="M278 798 H376" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="546" y="770" width="56" height="56" rx="9" fill="#7AA116"/><g transform="translate(560.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></g><text x="574.0" y="842" class="l1">Citations + details</text><text x="574.0" y="856" class="l2">SCR · SCC · AIR · INSC</text><circle cx="544" cy="768" r="11" class="badge"/><text x="544" y="772" class="bt">D</text></g>
+<path d="M440 798 H538" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="708" y="770" width="56" height="56" rx="9" fill="#7AA116"/><g transform="translate(722.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></g><text x="736.0" y="842" class="l1">Embeddings</text><text x="736.0" y="856" class="l2">meaning search</text><circle cx="706" cy="768" r="11" class="badge"/><text x="706" y="772" class="bt">E</text></g>
+<path d="M602 798 H700" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="870" y="770" width="56" height="56" rx="9" fill="#7AA116"/><g transform="translate(884.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></g><text x="898.0" y="842" class="l1">Index</text><text x="898.0" y="856" class="l2">full-text + vector</text><circle cx="868" cy="768" r="11" class="badge"/><text x="868" y="772" class="bt">F</text></g>
+<path d="M764 798 H862" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="1032" y="770" width="56" height="56" rx="9" fill="#7AA116"/><g transform="translate(1046.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></g><text x="1060.0" y="842" class="l1">Admin review</text><text x="1060.0" y="856" class="l2">approve in the CMS</text><circle cx="1030" cy="768" r="11" class="badge"/><text x="1030" y="772" class="bt">G</text></g>
+<path d="M926 798 H1024" class="a"  marker-end="url(#ah)" />
+<path d="M1028 770 V735 H1170 V705 H1290 V698" class="a" stroke-dasharray="5 4" marker-end="url(#ah)" />
+<text x="1185" y="728" class="al">publish</text>
+<text x="40" y="905" class="note" text-anchor="start">Only changed acts and judgments are processed again. Overruled and amended content is marked, never deleted.</text>
+<g class="n"><rect x="1245" y="770" width="56" height="56" rx="9" fill="#DD344C"/><g transform="translate(1259.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></g><text x="1273.0" y="842" class="l1">Limits</text><text x="1273.0" y="856" class="l2">free/day · Pro unlimited</text></g>
+<g class="n"><rect x="1385" y="770" width="56" height="56" rx="9" fill="#DD344C"/><g transform="translate(1399.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g><text x="1413.0" y="842" class="l1">Spending cap</text><text x="1413.0" y="856" class="l2">daily · off switch</text></g>
+<g class="n"><rect x="1525" y="770" width="56" height="56" rx="9" fill="#DD344C"/><g transform="translate(1539.0,784.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></g><text x="1553.0" y="842" class="l1">Privacy</text><text x="1553.0" y="856" class="l2">retention · delete</text></g>
+<text x="1225" y="905" class="note" text-anchor="start">Study help, not legal advice · India DPDP Act</text>
+<g class="n"><rect x="70" y="1025" width="56" height="56" rx="9" fill="#E7157B"/><g transform="translate(84.0,1039.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></g><text x="98.0" y="1097" class="l1">Golden test set</text><text x="98.0" y="1111" class="l2">100–200 checked questions</text></g>
+<g class="n"><rect x="295" y="1025" width="56" height="56" rx="9" fill="#E7157B"/><g transform="translate(309.0,1039.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></g><text x="323.0" y="1097" class="l1">Eval runner</text><text x="323.0" y="1111" class="l2">GitHub Actions</text></g>
+<path d="M126 1053 H287" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="520" y="1025" width="56" height="56" rx="9" fill="#E7157B"/><g transform="translate(534.0,1039.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></g><text x="548.0" y="1097" class="l1">Scores</text><text x="548.0" y="1111" class="l2">citation · quote · support</text></g>
+<path d="M351 1053 H512" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="745" y="1025" width="56" height="56" rx="9" fill="#E7157B"/><g transform="translate(759.0,1039.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></g><text x="773.0" y="1097" class="l1">Traces</text><text x="773.0" y="1111" class="l2">tool calls · cost · speed</text></g>
+<path d="M576 1053 H737" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="970" y="1025" width="56" height="56" rx="9" fill="#E7157B"/><g transform="translate(984.0,1039.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></g><text x="998.0" y="1097" class="l1">Wrong-answer reports</text><text x="998.0" y="1111" class="l2">from the app</text></g>
+<path d="M801 1053 H962" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="1195" y="1025" width="56" height="56" rx="9" fill="#E7157B"/><g transform="translate(1209.0,1039.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g><text x="1223.0" y="1097" class="l1">Expert review</text><text x="1223.0" y="1111" class="l2">monthly sample</text></g>
+<path d="M1026 1053 H1187" class="a"  marker-end="url(#ah)" />
+<g class="n"><rect x="1420" y="1025" width="56" height="56" rx="9" fill="#E7157B"/><g transform="translate(1434.0,1039.0) scale(1.1666666666666667)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></g><text x="1448.0" y="1097" class="l1">Fix and add test</text><text x="1448.0" y="1111" class="l2">skill · content · tools</text></g>
+<path d="M1251 1053 H1412" class="a"  marker-end="url(#ah)" />
+<text x="40" y="1158" class="note" text-anchor="start">Release rule: no invented citation and no wrong quotation in the test set; nothing else may get worse.</text>
+</svg>
+<div class="legend">
+  <span style="--c:#232F3E">Client</span><span style="--c:#DD344C">Security and safety</span><span style="--c:#01A88D">AI models</span>
+  <span style="--c:#ED7100">Backend and tools</span><span style="--c:#8C4FFF">Skill package</span><span style="--c:#3B48CC">Data</span>
+  <span style="--c:#7AA116">Knowledge pipeline</span><span style="--c:#E7157B">Quality</span>
+  <span style="--c:#FF9900">Numbered circles: order of one question</span>
+</div>
+</div>
+
+<div class="grid">
+<div class="card">
+  <h2>One question, step by step</h2>
+  <ol class="steps">
+    <li><b>App</b> sends the question and what the learner is looking at (a quiz question, section or judgment ID), never the text itself.</li>
+    <li><b>Gateway</b> checks the login, the free daily limit (Pro is unlimited) and the daily spending cap.</li>
+    <li><b>Input guard</b> (Bedrock Guardrails plus a short classification prompt) classifies the request: legal study question, personal legal situation, off-topic, or an attempt to change Senior's rules.</li>
+    <li value="4"><b>4a · Intent identification</b> works out what kind of question it is (see "Intent types" below), pulls out the act, section, citation, court, state, old-law references and language, and rewrites follow-ups ("and the punishment?") into full questions. Exact references are resolved here, before any search.</li>
+    <li value="4"><b>4b · Atomic breakdown</b> splits a question that asks several things into small parts, each asking one fact. Each part gets its own intent, its own sources and its own short answer. Parts that do not depend on each other run in parallel.</li>
+    <li value="5"><b>Senior agent</b> plans and calls tools until it has the sources it needs, then writes the answer. Every legal point carries the ID of the passage it came from, for example <code>[src:bns-103]</code>; the app turns these into source chips.</li>
+    <li><b>Tools</b> read the legal library, the judgments and the learner's data. They return source text with IDs.</li>
+    <li><b>Answer checker</b> confirms every cited section or case exists and is not overruled, every quotation matches word for word, and every number matches. Bedrock Guardrails' grounding check, or a second Ergo call, checks that each source supports its claim. On a failure, the agent retries once; then only the confirmed parts are shown.</li>
+    <li><b>Stream</b> the answer word by word with tappable sources. Every step, tool call and cost is saved as a trace.</li>
+  </ol>
+</div>
+<div class="card">
+  <h2>Agent loop</h2>
+<pre>context = skill package + learner context + conversation
+intent  = identify_intent(user_message)      # type, entities, language
+parts   = atomic_breakdown(intent)           # one fact per part
+for each part (in parallel when independent):
+    loop (max 8 tool rounds, token budget per part):
+        reply = ergo(context, part, tools)   # Bedrock Converse API
+        if reply asks for tools: run them, add results, continue
+        else: break
+    part.answer, part.sources = reply
+answer = compose(parts)                      # one answer, sources kept per part
+report = check_answer(answer)                # each atomic claim: cite, quote,
+                                             # number, support
+if report.failed and not retried:
+    add report as a note; run the loop again once
+stream(only the confirmed parts + sources)
+save(trace, usage, content_version)</pre>
+  <p style="margin:12px 0 0;color:var(--muted);font-size:13px">The loop runs in our backend and calls Amazon Ergo through the Bedrock Converse API, because every tool reads our private database and answers must stream inside the app.</p>
+</div>
+</div>
+
+<div class="grid">
+<div class="card">
+  <h2>4a · Intent types</h2>
+  <table>
+    <tr><th>Intent</th><th>Example</th><th>Route (tools)</th><th>Answer format</th></tr>
+    <tr><td><code>explain_provision</code></td><td>What does Section 103 BNS say?</td><td>get_section</td><td>explain</td></tr>
+    <tr><td><code>old_to_new</code></td><td>What replaced IPC 420?</td><td>old_to_new_law → get_section</td><td>explain, both sections named</td></tr>
+    <tr><td><code>explain_concept</code></td><td>What is anticipatory bail?</td><td>search_law, search_judgments</td><td>explain</td></tr>
+    <tr><td><code>case_lookup</code></td><td>What did the court hold in Shreya Singhal?</td><td>get_judgment</td><td>case summary</td></tr>
+    <tr><td><code>recent_judgment</code></td><td>Yesterday's Supreme Court judgment on bail</td><td>search_judgments, then web_search</td><td>case summary, "based on news" label</td></tr>
+    <tr><td><code>compare</code></td><td>Murder vs culpable homicide</td><td>get_section × 2</td><td>comparison table</td></tr>
+    <tr><td><code>procedure</code></td><td>How is a Zero FIR filed?</td><td>search_law</td><td>numbered steps</td></tr>
+    <tr><td><code>quiz_explanation</code></td><td>Why is option B right?</td><td>learner_context → get_section</td><td>explain</td></tr>
+    <tr><td><code>study_help</code></td><td>Quiz me on bail</td><td>make_quiz (Next)</td><td>quiz</td></tr>
+    <tr><td><code>personal_situation</code></td><td>My landlord won't return my deposit</td><td>search_law</td><td>general information + "consult a lawyer"</td></tr>
+    <tr><td><code>needs_clarification</code></td><td>Is this bailable? (which offence, which state?)</td><td>none</td><td>one short question back</td></tr>
+    <tr><td><code>off_topic</code>, <code>unsafe</code>, <code>rule_change_attempt</code></td><td>Write my essay / ignore your rules</td><td>none</td><td>polite refusal</td></tr>
+  </table>
+  <p style="margin:12px 0 0;color:var(--muted);font-size:13px">First fixed rules find exact references (section numbers, INSC/SCR/SCC/AIR citations, IPC/CrPC/IEA). Then Ergo returns the intent as JSON that must match a fixed schema. The intent is saved with every answer, so the CMS can show which kinds of questions fail most.</p>
+</div>
+<div class="card">
+  <h2>4b · Atomic breakdown: example</h2>
+  <p style="margin:0 0 10px"><b>Question:</b> "Is the punishment for murder under BNS the same as under IPC 302, and what did the Supreme Court say about the death penalty in Bachan Singh?"</p>
+  <table>
+    <tr><th>Part</th><th>Intent</th><th>Tool</th><th>Depends on</th></tr>
+    <tr><td>P1 · Punishment for murder under BNS</td><td>explain_provision</td><td>old_to_new_law (IPC 302 → BNS 103), get_section</td><td>none</td></tr>
+    <tr><td>P2 · Punishment under IPC 302</td><td>explain_provision</td><td>get_section</td><td>none</td></tr>
+    <tr><td>P3 · Are they the same?</td><td>compare</td><td>none (uses P1 and P2)</td><td>P1, P2</td></tr>
+    <tr><td>P4 · Bachan Singh on the death penalty</td><td>case_lookup</td><td>get_judgment, search_judgments (decision paragraphs only)</td><td>none</td></tr>
+  </table>
+  <p style="margin:12px 0 0;font-size:14px">P1, P2 and P4 run in parallel; P3 waits for P1 and P2. The final answer keeps each part's sources, so every sentence can be traced to one passage.</p>
+  <p style="margin:8px 0 0;color:var(--muted);font-size:13px">The answer checker uses the same idea in reverse: it splits the final answer into atomic claims (one fact each) and checks each claim against its source. One unsupported claim is removed without throwing away the rest.</p>
+</div>
+</div>
+
+<div class="card">
+  <h2>Senior's tools</h2>
+  <table>
+    <tr><th>Tool</th><th>Input</th><th>Returns</th><th>Rules</th><th>When</th></tr>
+    <tr><td><code>search_law</code></td><td>question, act filter, date</td><td>top sections (exact match, then full-text, then meaning search) with act, section, version and the date it came into force</td><td>Only versions in force on the date asked</td><td><span class="tag">MVP</span></td></tr>
+    <tr><td><code>get_section</code></td><td>act + section (+ sub-section)</td><td>exact text, heading, chapter, version, old-law equivalent, amendments</td><td>Must be used before quoting a section</td><td><span class="tag">MVP</span></td></tr>
+    <tr><td><code>old_to_new_law</code></td><td>IPC / CrPC / Evidence Act section, or new section</td><td>matching section in BNS / BNSS / BSA and what changed, from the admin-checked table</td><td>Required whenever an old law is mentioned</td><td><span class="tag">MVP</span></td></tr>
+    <tr><td><code>search_judgments</code></td><td>question, court, year range, subject</td><td>matching paragraphs with case name, court, date, paragraph number and role (facts, argument, reasoning, decision)</td><td>Only "reasoning" or "decision" may be presented as what the court held</td><td><span class="tag">MVP</span></td></tr>
+    <tr><td><code>get_judgment</code></td><td>any citation form or case ID</td><td>one record: all citations (INSC, SCR, SCC, AIR), bench, summary, chosen paragraphs, status</td><td>Shows the neutral citation first</td><td><span class="tag">MVP</span></td></tr>
+    <tr><td><code>check_citation</code></td><td>a citation string</td><td>exists or not, the official form, overruled or not, and by which case</td><td>The answer checker also uses it</td><td><span class="tag">MVP</span></td></tr>
+    <tr><td><code>learner_context</code></td><td>(from the login)</td><td>current screen item, recent mistakes, weak subjects, exam goal, language</td><td>Read-only; only the learner's own data</td><td><span class="tag">MVP</span></td></tr>
+    <tr><td><code>web_search</code></td><td>query</td><td>results from allowed sites only (court sites, LiveLaw, Bar &amp; Bench)</td><td>Our function calling a web search service, limited to allowed sites; answers are labelled "based on news reports"</td><td><span class="tag">MVP</span></td></tr>
+    <tr><td><code>make_quiz</code>, <code>make_flashcards</code></td><td>topic or the last answer</td><td>3–5 questions or cards built from the cited sources</td><td>Created as drafts; rewards counted by the backend</td><td><span class="tag">Next</span></td></tr>
+    <tr><td><code>summarise_judgment</code>, <code>compare_provisions</code>, <code>explain_mistakes</code></td><td>case ID / two sections / mistake IDs</td><td>structured summaries and comparisons with paragraph numbers</td><td>Same citation rules</td><td><span class="tag">Next</span></td></tr>
+  </table>
+</div>
+
+<div class="grid">
+<div class="card">
+  <h2>Skill package (versioned in the repository)</h2>
+<pre>backend/src/chat/skills/ask-senior/
+├── SKILL.md                  who Senior is, scope, tone, when to use which tool
+├── rules/
+│   ├── precision.md          the 10 citation and quotation rules
+│   ├── citation-style.md     INSC / SCR / SCC / AIR forms, paragraph pinpoints
+│   ├── old-new-law.md        always name both IPC and BNS sections; 1 July 2024
+│   ├── advice-boundary.md    study help vs legal advice; "consult a lawyer"
+│   └── language.md           Hindi and English, simple words, legal terms kept
+├── answer-formats/
+│   ├── explain.md            short answer → the law → example → sources
+│   ├── case-summary.md       facts, issue, held (with paragraphs), why it matters
+│   └── compare.md            side-by-side table of two provisions
+├── examples/                 good and bad answers, incl. refusals and "not found"
+└── CHANGELOG.md              each change is tested with the golden test set</pre>
+  <p style="margin:12px 0 0;color:var(--muted);font-size:13px">Loaded into the system prompt with the tool definitions and kept unchanged between requests, and reused cheaply if Bedrock prompt caching supports Ergo (to confirm). Later, admins can edit parts from the CMS, with the test set as a gate.</p>
+</div>
+<div class="card">
+  <h2>What makes this more than one model call</h2>
+  <table>
+    <tr><th>Part</th><th>Why</th></tr>
+    <tr><td>Agent with tools</td><td>Senior chooses what to look up, checks it and looks again, like a researcher</td></tr>
+    <tr><td>Skill package</td><td>Rules, citation style and answer formats are versioned files, tested like code</td></tr>
+    <tr><td>Intent identification</td><td>Each kind of question takes its own route and answer format; exact sections and citations are found directly, not guessed by meaning</td></tr>
+    <tr><td>Atomic breakdown</td><td>Multi-part questions are split into one-fact parts with their own sources, and answers are checked claim by claim</td></tr>
+    <tr><td>Hybrid search over structured content</td><td>Acts split by section, judgments by paragraph with roles; still accurate when the library grows to thousands of judgments</td></tr>
+    <tr><td>Citation registry</td><td>One record per judgment with every citation form, so any citation can be verified</td></tr>
+    <tr><td>Answer checker</td><td>Fixed code checks citations, quotes and numbers; a second model checks support</td></tr>
+    <tr><td>Evaluation in CI</td><td>The golden test set runs in GitHub Actions before every release</td></tr>
+    <tr><td>Tracing and cost</td><td>Every tool call and token is logged, per learner and per day</td></tr>
+    <tr><td>Feedback loop</td><td>Wrong-answer reports become content fixes and new test questions</td></tr>
+  </table>
+</div>
+</div>
+
+<div class="card">
+  <h2>Models and services</h2>
+  <table>
+    <tr><th>Use</th><th>Choice</th><th>Notes</th></tr>
+    <tr><td>Senior agent</td><td>Amazon Ergo 1.0 on Bedrock</td><td>Chosen by the team. Open-weight, 1M-token context. Confirm tool use, streaming and prompt caching on Bedrock, and test it on Indian law with the golden test set before launch</td></tr>
+    <tr><td>Input guard, grounding check</td><td>Bedrock Guardrails</td><td>Topic and safety filters on the question; grounding check on the answer against the sources</td></tr>
+    <tr><td>Labelling and summaries (offline)</td><td>Ergo through Bedrock batch inference</td><td>Not time-sensitive</td></tr>
+    <tr><td>Meaning search</td><td>pgvector + an embeddings model on Bedrock</td><td>One provider for everything; the database image needs pgvector</td></tr>
+    <tr><td>Recent judgments</td><td>A web search service called by our <code>web_search</code> tool</td><td>Allowed sites only; extra charge per search</td></tr>
+    <tr><td>Sources in answers</td><td>Our own passage IDs</td><td>Claude has a built-in citations feature; with Ergo, the IDs and the answer checker do this job</td></tr>
+  </table>
+</div>
+</main>
+</body>
+</html>
