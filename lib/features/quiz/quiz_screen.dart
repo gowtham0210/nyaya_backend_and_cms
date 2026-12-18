@@ -214,7 +214,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                 _FeedbackPanel(
                   q: q,
                   ok: ok,
-                  xp: last!.xp,
                   combo: s.combo,
                   isLast: s.index + 1 >= s.total,
                   onAsk: () => showAskSeniorSheet(context, ref, q),
@@ -273,11 +272,10 @@ class _Power extends StatelessWidget {
 }
 
 class _FeedbackPanel extends ConsumerWidget {
-  const _FeedbackPanel({required this.q, required this.ok, required this.xp, required this.combo, required this.isLast, required this.onAsk, required this.onNext});
+  const _FeedbackPanel({required this.q, required this.ok, required this.combo, required this.isLast, required this.onAsk, required this.onNext});
 
   final Question q;
   final bool ok;
-  final int xp;
   final int combo;
   final bool isLast;
   final VoidCallback onAsk;
@@ -319,11 +317,11 @@ class _FeedbackPanel extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      if (ok)
+                      if (ok && combo >= 3)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(color: AppColors.yellow, borderRadius: BorderRadius.circular(999)),
-                          child: Text('+$xp XP', style: AppText.heading(14, w: FontWeight.w800, color: AppColors.ink)),
+                          child: Text('Combo ×$combo', style: AppText.heading(14, w: FontWeight.w800, color: AppColors.ink)),
                         ).animate().scale(begin: const Offset(0.6, 0.6), curve: Curves.easeOutBack, duration: 350.ms),
                     ],
                   ),

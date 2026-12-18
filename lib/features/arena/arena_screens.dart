@@ -282,7 +282,7 @@ class PromotionScreen extends ConsumerWidget {
       bottom: inZone
           ? AppButton('Keep earning XP', onPressed: () => context.go(R.practice))
           : Column(mainAxisSize: MainAxisSize.min, children: [
-              AppButton('Take a quiz · +20 XP', onPressed: () => context.go(R.practice)),
+              AppButton('Take a quiz', onPressed: () => context.go(R.practice)),
               if (prog.stayOrders > 0) ...[
                 const SizedBox(height: 8),
                 AppButton('Use a stay order (${prog.stayOrders} left)', kind: BtnKind.outline, height: 48, icon: 'gavel', onPressed: () async {
@@ -321,9 +321,9 @@ class PromotionScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 12),
         GroupCard(children: [
-          const ListRow(icon: 'quiz', title: 'Daily quiz', trailingText: '+20 XP', chevron: false),
-          const ListRow(icon: 'sports_mma', title: 'Win a battle', trailingText: '+30 XP', chevron: false),
-          const ListRow(icon: 'workspace_premium', title: 'Mock exam section', trailingText: '+40 XP', chevron: false),
+          const ListRow(icon: 'quiz', title: 'Daily quiz', trailingText: 'Earns XP', chevron: false),
+          const ListRow(icon: 'sports_mma', title: 'Win a battle', trailingText: 'Earns XP', chevron: false),
+          const ListRow(icon: 'workspace_premium', title: 'Mock exam', trailingText: 'Earns XP', chevron: false),
         ]),
       ]),
     );

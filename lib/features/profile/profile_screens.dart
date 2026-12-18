@@ -25,6 +25,7 @@ import '../../data/models/user.dart';
 import '../../state/app_state.dart';
 import '../../state/arena_server_state.dart';
 import '../../state/progress_state.dart';
+import '../../state/server_sync.dart';
 import '../onboarding/onboarding_screens.dart' show formatTime;
 
 String _fmt(int n) => n >= 1000 ? '${(n / 1000).toStringAsFixed(n >= 10000 ? 0 : 1)}k' : '$n';
@@ -146,6 +147,7 @@ class ProfileScreen extends ConsumerWidget {
             GroupCard(children: [
               ListRow(icon: 'collections_bookmark', title: 'Case card collection', trailingText: '${c.caseCards.where((x) => x.collected).length}/${c.caseCards.length}', onTap: () => context.push(R.collection)),
               ListRow(icon: 'bookmarks', title: context.t('Saved'), trailingText: '${lib.saved.length}', onTap: () => context.push(R.saved)),
+              ListRow(icon: 'redeem', title: 'Reward history', onTap: () => context.push(R.rewardHistory)),
               ListRow(icon: 'history', title: 'Mock exam history', trailingText: '${attempts.length}', onTap: () => context.push(R.mockHistory)),
               ListRow(icon: 'error', title: 'Mistake notebook', trailingText: '${ref.watch(progressProvider).toReview} to review', onTap: () => context.push(R.mistakes)),
               ListRow(icon: 'notifications', title: 'Notifications', onTap: () => context.push(R.notifications)),
@@ -454,6 +456,7 @@ class SettingsScreen extends ConsumerWidget {
             final ok = await confirmDialog(context, title: 'Sign out?', message: 'Your progress stays on this device.', confirm: 'Sign out');
             if (ok && context.mounted) {
               unawaited(BackendAuth.instance.signOut()); // ends the session on the server too
+              unawaited(ref.read(serverSyncProvider.notifier).clearAccountState()); // the next account must not see this balance
               n.update((x) => x.copyWith(signedIn: false));
               context.go(R.signIn);
             }

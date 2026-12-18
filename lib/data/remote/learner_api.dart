@@ -22,6 +22,39 @@ class LearnerApi {
     return r.status == 200 && r.data is Map ? (r.data as Map).cast<String, dynamic>() : null;
   }
 
+  /// The reward ledger (newest first). Null when the backend cannot be reached.
+  Future<List<Map<String, dynamic>>?> rewards({int page = 1, int limit = 20}) async {
+    final r = await _auth.call('GET', '/me/rewards?page=$page&limit=$limit');
+    if (r.status != 200 || r.data is! List) return null;
+    return [for (final x in (r.data as List)) if (x is Map) x.cast<String, dynamic>()];
+  }
+
+  /// XP the backend's ledger shows for today (this device's calendar day): the sum of today's XP rows. Null when the
+  /// backend cannot be reached. Read-only; nothing is calculated from game state.
+  Future<int?> xpToday({DateTime? now}) async {
+    final t = (now ?? DateTime.now());
+    final start = DateTime(t.year, t.month, t.day);
+    var sum = 0;
+    for (var page = 1; page <= 5; page++) {
+      final r = await _auth.call('GET', '/me/rewards?kind=xp&page=$page&limit=100');
+      if (r.status != 200 || r.data is! List) return null;
+      final rows = r.data as List;
+      var reachedOlder = false;
+      for (final x in rows) {
+        if (x is! Map) continue;
+        final at = DateTime.tryParse('${x['createdAt']}')?.toLocal();
+        if (at == null) continue;
+        if (at.isBefore(start)) {
+          reachedOlder = true;
+          continue;
+        }
+        sum += (x['amount'] as num?)?.toInt() ?? 0;
+      }
+      if (reachedOlder || rows.length < 100) break;
+    }
+    return sum;
+  }
+
   Future<({Set<String> saved, Set<String> read})?> library() async {
     final r = await _auth.call('GET', '/me/library');
     if (r.status != 200 || r.data is! Map) return null;

@@ -35,7 +35,6 @@ abstract final class QuizPlans {
       chip: d.chip.isEmpty ? 'Daily quiz' : d.chip,
       questionIds: ids,
       minutes: d.minutes,
-      xpPerCorrect: (d.xp / ids.length).round().clamp(1, 1000),
     );
   }
 
@@ -48,7 +47,6 @@ abstract final class QuizPlans {
       chip: '${sub?.code ?? ''} · ${l.title}',
       questionIds: l.questionIds,
       lessonId: l.id,
-      xpPerCorrect: (l.xp / 5).round(),
       minutes: l.minutes,
       backRoute: R.chapter(ch.id),
     );

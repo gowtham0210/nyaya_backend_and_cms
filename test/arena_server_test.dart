@@ -132,13 +132,13 @@ void main() {
       expect(c.read(userProvider).weeklyXp, 40);
     });
 
-    test('while the backend pays no rewards the app keeps its own table and sends nothing to the league', () async {
+    test('the league table always comes from the backend, also while it pays no rewards (everyone at zero), and nothing is sent to it', () async {
       me['rewardsEnabled'] = false;
       final c = await boot();
       addTearDown(c.dispose);
       await c.read(serverSyncProvider.notifier).pull();
-      expect(c.read(serverLeagueProvider), isNull);
-      expect(calls.any((r) => r.url.path.contains('/leaderboards')), isFalse);
+      expect(c.read(serverLeagueProvider), isNotNull);
+      expect(calls.where((r) => r.method != 'GET' && r.url.path.contains('league')), isEmpty);
     });
 
     test('the table is read-only: no write is ever made to a league endpoint', () async {

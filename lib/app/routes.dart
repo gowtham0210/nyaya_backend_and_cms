@@ -77,6 +77,7 @@ abstract final class R {
 
   // Profile
   static const collection = '/profile/collection';
+  static const rewardHistory = '/profile/rewards';
   static const editProfile = '/profile/edit';
   static const settings = '/settings';
   static const settingsLanguage = '/settings/language';

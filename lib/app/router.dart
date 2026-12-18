@@ -15,6 +15,7 @@ import '../features/practice/practice_screens.dart';
 import '../features/practice/tools_screens.dart';
 import '../features/pro/pro_screens.dart';
 import '../features/profile/profile_screens.dart';
+import '../features/profile/reward_history_screen.dart';
 import '../features/quiz/quiz_result_screen.dart';
 import '../features/quiz/quiz_screen.dart';
 import '../features/review/review_screens.dart';
@@ -105,6 +106,7 @@ GoRouter createRouter({String initialLocation = R.splash}) {
 
       // Profile and settings
       _r(R.collection, (_, _) => const CollectionScreen()),
+      _r(R.rewardHistory, (_, _) => const RewardHistoryScreen()),
       _r(R.editProfile, (_, _) => const EditProfileScreen()),
       _r(R.settings, (_, _) => const SettingsScreen()),
       _r(R.settingsLanguage, (_, _) => const LanguageScreen()),

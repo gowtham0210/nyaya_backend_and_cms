@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/models/user.dart';
+import '../data/remote/backend_auth.dart';
 import '../data/repositories/content_source.dart';
 import 'achievement_state.dart';
 import 'coin_reward_state.dart';
@@ -188,13 +189,30 @@ class SettingsNotifier extends Notifier<AppSettings> {
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(SettingsNotifier.new);
 
 /// The signed-in learner's profile (editable in Edit profile).
+///
+/// XP, coins, streak, accuracy and the other totals are NOT owned by this device. They start at zero and are only
+/// ever replaced by the backend's numbers ([syncFromServer]); nothing here adds to them.
 class UserNotifier extends Notifier<UserProfile> {
   static const _key = 'profile_v1';
+  static const _totalsKey = 'server_totals_v1';
+
+  /// A profile with every reward-owned figure at zero (the app's built-in sample learner has demo numbers).
+  static UserProfile withoutTotals(UserProfile u) => u.copyWith(
+        lifetimeXp: 0, weeklyXp: 0, streak: 0, bestStreak: 0, coins: 0, accuracy: 0, questionsAnswered: 0, battlesWon: 0, battlesLost: 0, leagueIndex: 0, isPro: false);
 
   @override
   UserProfile build() {
-    final base = ref.read(contentProvider).user;
-    final raw = ref.read(prefsProvider).getString(_key);
+    var base = withoutTotals(ref.read(contentProvider).user);
+    final prefs = ref.read(prefsProvider);
+    // The last totals the backend gave THIS account, so an offline start still shows real (not demo) numbers.
+    try {
+      final t = prefs.getString(_totalsKey);
+      if (t != null) {
+        final j = jsonDecode(t) as Map<String, dynamic>;
+        if (j['userId'] != null && j['userId'] == BackendAuth.instance.userId) base = _applyTotals(base, j);
+      }
+    } catch (_) {}
+    final raw = prefs.getString(_key);
     if (raw == null) return base;
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
@@ -210,6 +228,21 @@ class UserNotifier extends Notifier<UserProfile> {
     } catch (_) {
       return base;
     }
+  }
+
+  static UserProfile _applyTotals(UserProfile u, Map<String, dynamic> j) {
+    int? n(String k) => (j[k] as num?)?.toInt();
+    return u.copyWith(
+      lifetimeXp: n('lifetimeXp'),
+      coins: n('coins'),
+      streak: n('streak'),
+      bestStreak: n('bestStreak'),
+      questionsAnswered: n('questionsAnswered'),
+      accuracy: (j['accuracy'] as num?)?.toDouble(),
+      battlesWon: n('battlesWon'),
+      battlesLost: n('battlesLost'),
+      leagueIndex: n('leagueIndex'),
+    );
   }
 
   void _persist() {
@@ -233,52 +266,47 @@ class UserNotifier extends Notifier<UserProfile> {
   }
 
   void rename(String name) => edit(name: name);
+  /// Local display flag only (the Pro plan screens). The backend never reads it and no reward rule depends on it.
   void setPro(bool v) => state = state.copyWith(isPro: v);
   void addFollowing(int n) => state = state.copyWith(following: state.following + n);
-  /// Totals as the backend holds them. When the backend pays rewards they replace the local figures (no adding);
-  /// otherwise the local totals are left alone.
+
+  /// Totals exactly as the backend holds them (`GET /me`). They replace the local figures; nothing is added.
+  /// The Pro flag in the response is not used (subscriptions are not part of this app yet).
   void syncFromServer(Map<String, dynamic> j, {bool announceCoins = false}) {
-    if (j['rewardsEnabled'] != true) return;
-    int? n(String k) => (j[k] as num?)?.toInt();
     final before = state;
-    final coins = n('coins');
-    state = state.copyWith(
-      lifetimeXp: n('lifetimeXp'),
-      coins: coins,
-      streak: n('streak'),
-      bestStreak: n('bestStreak'),
-      questionsAnswered: n('questionsAnswered'),
-      accuracy: (j['accuracy'] as num?)?.toDouble(),
-      battlesWon: n('battlesWon'),
-      battlesLost: n('battlesLost'),
-      leagueIndex: n('leagueIndex'),
-    );
-    if (announceCoins && coins != null && coins > before.coins) {
-      ref.read(coinRewardProvider.notifier).publish(amount: coins - before.coins, balanceAfter: coins);
+    state = _applyTotals(state, j);
+    final uid = BackendAuth.instance.userId;
+    if (uid != null) {
+      ref.read(prefsProvider).setString(_totalsKey, jsonEncode({
+            'userId': uid,
+            'lifetimeXp': state.lifetimeXp,
+            'coins': state.coins,
+            'streak': state.streak,
+            'bestStreak': state.bestStreak,
+            'questionsAnswered': state.questionsAnswered,
+            'accuracy': state.accuracy,
+            'battlesWon': state.battlesWon,
+            'battlesLost': state.battlesLost,
+            'leagueIndex': state.leagueIndex,
+          }));
     }
+    if (announceCoins && state.coins > before.coins) {
+      ref.read(coinRewardProvider.notifier).publish(amount: state.coins - before.coins, balanceAfter: state.coins);
+    }
+    // Achievements that follow server totals: announced when the backend's numbers cross the threshold.
+    final ach = ref.read(achievementUnlockProvider.notifier);
+    if (announceCoins && before.streak < 7 && state.streak >= 7) ach.unlock('a1'); // Week warrior
+    if (announceCoins && before.coins < 1000 && state.coins >= 1000) ach.unlock('a8'); // Coin collector
+  }
+
+  /// Another account is signing in (or this one signed out): forget the previous account's totals and weekly points.
+  Future<void> clearTotals() async {
+    state = withoutTotals(state);
+    await ref.read(prefsProvider).remove(_totalsKey);
   }
 
   /// This week's points as the backend ranks them (league standings).
   void setWeeklyXp(int v) => state = state.copyWith(weeklyXp: v);
-
-  void applyProgress({int? xp, int? weeklyXp, int? streak, int? coins}) {
-    final before = state;
-    state = state.copyWith(
-      lifetimeXp: xp == null ? null : state.lifetimeXp + xp,
-      weeklyXp: weeklyXp == null ? null : state.weeklyXp + weeklyXp,
-      streak: streak,
-      bestStreak: streak != null && streak > state.bestStreak ? streak : null,
-      coins: coins == null ? null : state.coins + coins,
-    );
-    // Announce the credit only after the new balance is stored.
-    if (coins != null && coins > 0) {
-      ref.read(coinRewardProvider.notifier).publish(amount: coins, balanceAfter: state.coins);
-    }
-    // Achievements tied to real progress: unlock when a threshold is crossed.
-    final ach = ref.read(achievementUnlockProvider.notifier);
-    if (before.streak < 7 && state.streak >= 7) ach.unlock('a1'); // Week warrior
-    if (before.coins < 1000 && state.coins >= 1000) ach.unlock('a8'); // Coin collector
-  }
 }
 
 final userProvider = NotifierProvider<UserNotifier, UserProfile>(UserNotifier.new);

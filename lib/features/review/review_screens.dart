@@ -69,7 +69,6 @@ class ReviewController extends Notifier<ReviewState> {
     state = state.copyWith(checked: true, fixed: [...state.fixed, ok]);
     final prog = ref.read(progressProvider.notifier);
     prog.setMistakeStatus(cur.mistake.id, ok ? 'fixed' : 'needsWork');
-    if (ok) ref.read(userProvider.notifier).applyProgress(xp: 5, weeklyXp: 5);
   }
 
   void next() => state = state.copyWith(index: state.index + 1, selected: () => null, checked: false);
@@ -133,7 +132,7 @@ class _ReviewIntroState extends ConsumerState<ReviewIntroScreen> {
                           ),
                           const SizedBox(height: 14),
                           const Row(children: [
-                            Expanded(child: StatTile(value: '+5 XP', label: 'for each fix')),
+                            Expanded(child: StatTile(value: 'Fix it', label: 'to clear a mistake')),
                             SizedBox(width: 10),
                             Expanded(child: StatTile(value: '3 days', label: 'until a fix is checked')),
                           ]),
@@ -227,7 +226,7 @@ class ReviewSessionScreen extends ConsumerWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(ok ? 'Fixed!' : 'Still tricky', style: AppText.heading(22, color: ok ? AppColors.mintTextDark : p.ink)),
-                          Text(ok ? '+5 XP · back once more in 3 days to check it stuck' : 'No problem. It comes back in tomorrow\'s daily quiz.', style: AppText.small(color: p.muted, w: FontWeight.w500)),
+                          Text(ok ? 'Back once more in 3 days to check it stuck' : 'No problem. It comes back in tomorrow\'s daily quiz.', style: AppText.small(color: p.muted, w: FontWeight.w500)),
                         ]),
                       ),
                     ]),
@@ -278,7 +277,7 @@ class ReviewSummaryScreen extends ConsumerWidget {
                     Text(left > 0 ? 'Nice work. The tricky one will show up again tomorrow.' : 'Every mistake fixed. Great recall!', textAlign: TextAlign.center, style: AppText.bodyText(color: p.muted)),
                     const SizedBox(height: 18),
                     Row(children: [
-                      Expanded(child: StatTile(value: '+${fixed * 5}', label: 'XP earned')),
+                      Expanded(child: StatTile(value: '$fixed', label: 'Mistakes fixed')),
                       const SizedBox(width: 10),
                       Expanded(child: StatTile(value: '${prog.toReview}', label: 'left in notebook')),
                     ]),

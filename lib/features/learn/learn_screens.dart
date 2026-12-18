@@ -254,7 +254,7 @@ class _ChapterState extends ConsumerState<ChapterScreen> with SingleTickerProvid
               const SizedBox(height: 4),
               Row(mainAxisSize: MainAxisSize.min, children: [
                 const Sym('bolt', size: 13, color: AppColors.coinGold, fill: true),
-                Text('${l.xp} XP', style: AppText.caption(color: p.muted, w: FontWeight.w600)),
+                Text('Earns XP', style: AppText.caption(color: p.muted, w: FontWeight.w600)),
               ]),
             ],
           ).animate(delay: (90 * (l.number)).ms).fadeIn(duration: 350.ms).slideX(begin: right ? -0.1 : 0.1),

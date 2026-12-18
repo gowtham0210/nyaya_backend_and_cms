@@ -363,7 +363,7 @@ class _MistakesState extends ConsumerState<MistakesScreen> {
               Row(children: [
                 const Pic(Img.reviewMistakes, size: 60),
                 const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${prog.toReview} to review', style: AppText.heading(22, color: p.ink)), Text('${prog.mistakes.where((m) => m.when == 'today' || m.when.contains('days')).length.clamp(0, 99)} this week · each fix earns +5 XP', style: AppText.small(color: p.muted, w: FontWeight.w400))])),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${prog.toReview} to review', style: AppText.heading(22, color: p.ink)), Text('${prog.mistakes.where((m) => m.when == 'today' || m.when.contains('days')).length.clamp(0, 99)} this week', style: AppText.small(color: p.muted, w: FontWeight.w400))])),
               ]),
             ]),
           ),
