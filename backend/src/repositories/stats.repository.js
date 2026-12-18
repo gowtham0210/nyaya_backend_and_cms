@@ -22,6 +22,16 @@ async function addReward(q, userId, { kind, amount, reason, sourceType, sourceId
   return true;
 }
 
+/** Ledger amount earned from the user's quiz sessions completed on one local day (used by the daily caps). */
+async function quizEarnedOnDay(q, userId, kind, day) {
+  const r = await q.query(
+    `select coalesce(sum(t.amount), 0)::int as total from public.reward_transactions t
+      join public.quiz_sessions s on s.id::text = t.source_id and s.user_id = t.user_id
+     where t.user_id = $1 and t.kind = $2 and t.source_type = 'quiz_session' and s.local_day = $3::date`,
+    [userId, kind, day]);
+  return r.rows[0].total;
+}
+
 async function listRewards(userId, { kind, limit, offset }) {
   const args = [userId];
   let where = 'user_id = $1';
@@ -93,4 +103,4 @@ async function saveAchievement(q, userId, id, progress, unlock) {
   return unlock && !alreadyUnlocked;
 }
 
-module.exports = { getStats, addReward, listRewards, sessionRewards, sourceRewards, addAnswerTotals, recordStreakDay, setStreak, listStreakDays, getAchievements, saveAchievement };
+module.exports = { getStats, addReward, quizEarnedOnDay, listRewards, sessionRewards, sourceRewards, addAnswerTotals, recordStreakDay, setStreak, listStreakDays, getAchievements, saveAchievement };

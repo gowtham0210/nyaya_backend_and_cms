@@ -10,6 +10,7 @@ import 'package:nyaya_kural/data/remote/token_store.dart';
 import 'package:nyaya_kural/data/repositories/content_source.dart';
 import 'package:nyaya_kural/state/app_state.dart';
 import 'package:nyaya_kural/state/progress_state.dart';
+import 'package:nyaya_kural/state/reward_state.dart';
 import 'package:nyaya_kural/state/server_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,25 +60,75 @@ void main() {
     expect(LearnerApi.split('nocolon'), isNull);
   });
 
-  test('when the backend pays rewards its totals replace the local ones (nothing is added)', () async {
+  test('before the first sync a learner sees zeros, not the app\'s demo numbers', () async {
     final c = await boot();
     addTearDown(c.dispose);
-    c.read(userProvider.notifier).applyProgress(xp: 999, coins: 999, streak: 50);
+    final u = c.read(userProvider);
+    expect([u.lifetimeXp, u.coins, u.streak, u.bestStreak, u.weeklyXp, u.questionsAnswered, u.battlesWon, u.leagueIndex], [0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  test('the backend\'s totals replace the local ones (nothing is added)', () async {
+    final c = await boot();
+    addTearDown(c.dispose);
     await c.read(serverSyncProvider.notifier).pull();
     final u = c.read(userProvider);
     expect([u.lifetimeXp, u.coins, u.streak, u.bestStreak, u.questionsAnswered], [120, 40, 3, 5, 12]);
+    await c.read(serverSyncProvider.notifier).pull(); // pulling again never adds
+    expect(c.read(userProvider).lifetimeXp, 120);
     expect(c.read(serverSyncProvider.notifier).serverRewards, isTrue);
   });
 
-  test('while the backend pays nothing the local totals stay untouched', () async {
+  test('while the backend pays nothing the totals are the backend\'s zeros (no local or demo values)', () async {
     me['rewardsEnabled'] = false;
     me['lifetimeXp'] = 0;
+    me['coins'] = 0;
+    me['streak'] = 0;
     final c = await boot();
     addTearDown(c.dispose);
-    final before = c.read(userProvider).lifetimeXp;
     await c.read(serverSyncProvider.notifier).pull();
-    expect(c.read(userProvider).lifetimeXp, before);
+    final u = c.read(userProvider);
+    expect([u.lifetimeXp, u.coins, u.streak], [0, 0, 0]);
     expect(c.read(serverSyncProvider.notifier).serverRewards, isFalse);
+  });
+
+  test('offline: the last totals the backend gave this account are shown, never demo numbers', () async {
+    final c = await boot();
+    await c.read(serverSyncProvider.notifier).pull();
+    c.dispose();
+    offline = true;
+    final prefs = await SharedPreferences.getInstance();
+    final c2 = ProviderContainer(overrides: [contentProvider.overrideWithValue(content), prefsProvider.overrideWithValue(prefs)]);
+    addTearDown(c2.dispose);
+    expect([c2.read(userProvider).lifetimeXp, c2.read(userProvider).coins], [120, 40]);
+  });
+
+  test('switching accounts clears the previous learner\'s balance, streak and reward state first', () async {
+    final c = await boot();
+    addTearDown(c.dispose);
+    await c.read(serverSyncProvider.notifier).pull();
+    expect(c.read(userProvider).coins, 40);
+    // Another account signs in on this device and the backend cannot be reached yet.
+    BackendAuth.instance = BackendAuth(client: MockClient((_) async => throw http.ClientException('offline')), store: MemoryTokenStore(), baseUrl: 'http://api.test/api/v1');
+    await c.read(prefsProvider).setString('synced_user_id_v1', 'someone-else');
+    // The sync notices the owner changed. (Offline here, so only the clean-up can be seen.)
+    await c.read(serverSyncProvider.notifier).clearAccountState();
+    final u = c.read(userProvider);
+    expect([u.lifetimeXp, u.coins, u.streak, u.bestStreak, u.weeklyXp], [0, 0, 0, 0, 0]);
+    expect(c.read(prefsProvider).getString('server_totals_v1'), isNull);
+    expect(c.read(rewardHistoryProvider).items, isEmpty);
+    expect(c.read(rewardOutcomeProvider).status, RewardStatus.idle);
+  });
+
+  test('a different account signing in gets its own numbers, not the previous account\'s', () async {
+    final c = await boot();
+    addTearDown(c.dispose);
+    await c.read(serverSyncProvider.notifier).pull(); // guest u-1: 120 XP
+    guestId = 'u-2';
+    me = {'rewardsEnabled': true, 'lifetimeXp': 5, 'coins': 1, 'streak': 1, 'bestStreak': 1, 'questionsAnswered': 1, 'accuracy': 1.0, 'battlesWon': 0, 'battlesLost': 0};
+    await BackendAuth.instance.signOut();
+    await BackendAuth.instance.ensureGuest(); // the next account on this device
+    await c.read(serverSyncProvider.notifier).pull();
+    expect([c.read(userProvider).lifetimeXp, c.read(userProvider).coins], [5, 1]);
   });
 
   test('saved and read items come from the server and persist; demo entries are dropped', () async {

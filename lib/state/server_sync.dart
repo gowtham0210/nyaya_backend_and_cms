@@ -13,11 +13,13 @@ import 'app_state.dart';
 import 'arena_server_state.dart';
 import 'exam_state.dart';
 import 'progress_state.dart';
+import 'reward_state.dart';
 
 /// Keeps the learner's server-owned data and this device in step.
 ///
-/// * Totals (XP, coins, streak, accuracy) come from the backend. This device never adds to them once the backend
-///   pays rewards (`rewardsEnabled` in `GET /me`); until then the app's old local totals stay as they were.
+/// * Totals (XP, coins, streak, accuracy), the league table and achievements come from the backend, always. This
+///   device never adds to them. While the backend is not paying rewards (`rewardsEnabled` false in `GET /me`) its
+///   totals are simply zero and the app shows that.
 /// * Saved and read items and settings are written to the backend as they change and read back after sign-in, so
 ///   they survive logout, reinstall and a login on another device.
 /// * When a different account signs in on this device, the previous account's local library is dropped first.
@@ -30,7 +32,8 @@ class ServerSync extends Notifier<int> {
   ArenaApi get arena => _arena;
   Future<void>? _running;
 
-  /// True once the backend has said it pays rewards. Then XP, coins and streak change only from its numbers.
+  /// What the backend last said about paying rewards (`rewardsEnabled` in `GET /me`). Informational only: totals are
+  /// taken from the backend either way, and nothing on this device decides whether a reward is paid.
   bool serverRewards = false;
 
   @override
@@ -62,8 +65,7 @@ class ServerSync extends Notifier<int> {
     final hadOwnLocal = previous == null && prefs.containsKey('library_saved_v1');
     if (newAccount) {
       await ref.read(libraryProvider.notifier).clearLocal();
-      ref.read(serverLeagueProvider.notifier).set(null);
-      ref.read(serverAchievementsProvider.notifier).set(null);
+      await clearAccountState();
     }
 
     final me = await _api.me();
@@ -71,6 +73,7 @@ class ServerSync extends Notifier<int> {
     serverRewards = me['rewardsEnabled'] == true;
     ref.read(userProvider.notifier).syncFromServer(me);
 
+    await refreshXpToday();
     final lib = await _api.library();
     if (lib != null) {
       final notifier = ref.read(libraryProvider.notifier);
@@ -95,10 +98,24 @@ class ServerSync extends Notifier<int> {
     state++;
   }
 
-  /// League standings and achievements, from the backend. Only used once the backend pays rewards: before that its
-  /// weekly points are all zero and the app keeps showing its own sample table and achievement list.
+  /// Forgets everything reward-related that belongs to the previous account: totals, weekly points, league table,
+  /// achievements, the last quiz/exam reward and the reward history. Called when another account signs in and on
+  /// sign-out, so one learner's balance is never shown to the next.
+  Future<void> clearAccountState() async {
+    serverRewards = false;
+    await ref.read(userProvider.notifier).clearTotals();
+    ref.read(progressProvider.notifier).resetDay();
+    await ref.read(prefsProvider).remove('xp_today_v1');
+    ref.read(serverLeagueProvider.notifier).set(null);
+    ref.read(serverAchievementsProvider.notifier).set(null);
+    ref.read(rewardOutcomeProvider.notifier).clear();
+    ref.read(rewardHistoryProvider.notifier).clear();
+  }
+
+  /// League standings and achievements, from the backend (also while rewards are off: the table then shows everyone
+  /// at zero, which is the truth).
   Future<void> pullArena({bool firstLoad = false}) async {
-    if (!serverRewards || !_hasSession) return;
+    if (!_hasSession) return;
     final list = await _arena.achievements();
     if (list != null) {
       final next = {for (final a in list) a['id'] as String: (progress: (a['progress'] as num?)?.toInt() ?? 0, earned: a['earned'] == true)};
@@ -173,6 +190,12 @@ class ServerSync extends Notifier<int> {
     if (_hasSession) unawaited(_api.patchSettings(body));
   }
 
+  /// "XP today" from the backend's ledger. Unchanged when the backend cannot be reached.
+  Future<void> refreshXpToday() async {
+    final xp = await _api.xpToday();
+    if (xp != null) ref.read(progressProvider.notifier).setXpToday(xp);
+  }
+
   /// After a quiz has been completed on the backend: re-read the totals.
   Future<void> afterQuiz() async {
     if (!_hasSession) return;
@@ -180,6 +203,7 @@ class ServerSync extends Notifier<int> {
     if (me == null) return;
     serverRewards = me['rewardsEnabled'] == true;
     ref.read(userProvider.notifier).syncFromServer(me, announceCoins: true);
+    await refreshXpToday();
     await pullArena();
   }
 }

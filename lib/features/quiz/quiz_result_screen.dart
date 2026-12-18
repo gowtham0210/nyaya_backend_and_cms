@@ -21,6 +21,7 @@ import '../../state/app_state.dart';
 import '../../state/league_state.dart';
 import '../../state/progress_state.dart';
 import '../../state/quiz_state.dart';
+import '../../state/reward_state.dart';
 import '../home/home_widgets.dart' show fmtNum;
 
 const _milestones = {7, 14, 30, 50, 100};
@@ -91,6 +92,7 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
     final good = s.total > 0 && s.correct / s.total >= 0.6;
     final mistakes = ref.watch(progressProvider).mistakes.where((m) => s.records.any((r) => r.questionId == m.questionId && !r.correct)).toList();
     final c = ref.watch(contentProvider);
+    final reward = ref.watch(rewardOutcomeProvider);
     final up = (rankBefore - rank).clamp(0, 30);
 
     return Scaffold(
@@ -114,21 +116,27 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
                           children: [
                             Expanded(child: good ? StatTile(value: '${s.correct}/${s.total}', label: 'Correct', color: AppColors.mint, fg: AppColors.ink, countTo: s.correct, suffix: '/${s.total}', countDelay: const Duration(milliseconds: 200)) : StatTile(value: '${s.correct}/${s.total}', label: 'Correct', countTo: s.correct, suffix: '/${s.total}', countDelay: const Duration(milliseconds: 200))),
                             const SizedBox(width: 8),
-                            Expanded(child: StatTile(value: '+${s.totalXp}', label: 'XP earned', color: AppColors.yellow, fg: AppColors.ink, countTo: s.totalXp, prefix: '+', countDelay: const Duration(milliseconds: 320))),
+                            Expanded(child: reward.status == RewardStatus.ready
+                                ? StatTile(value: '+${reward.xp}', label: 'XP earned', color: AppColors.yellow, fg: AppColors.ink, countTo: reward.xp, prefix: '+', countDelay: const Duration(milliseconds: 320))
+                                : StatTile(value: reward.status == RewardStatus.unavailable ? '—' : '…', label: 'XP earned', color: AppColors.yellow, fg: AppColors.ink)),
                             const SizedBox(width: 8),
                             Expanded(child: StatTile(value: '${user.streak}', label: good ? 'Day streak' : 'Streak safe', color: AppColors.primary, fg: Colors.white, icon: FlameIcon(size: 22, igniteAfter: user.streak > streakBefore ? const Duration(milliseconds: 450) : null), countTo: user.streak, countFrom: streakBefore, roll: true, countDelay: const Duration(milliseconds: 900))),
                           ],
                         ),
+                        if (reward.status == RewardStatus.unavailable) TextLink('Rewards could not be confirmed. Tap to retry', onTap: () => ref.read(quizProvider.notifier).retryRewards()),
                         const SizedBox(height: 14),
                         if (good) ...[
                           AppCard(
                             child: Column(
                               children: [
-                                _Row('${s.correct} correct × ${s.config.xpPerCorrect}', '${s.baseXp} XP', p, n: s.baseXp, delay: 1100),
-                                if (s.comboXp > 0) _Row('Combo bonus (${s.maxCombo} in a row)', '+${s.comboXp} XP', p, n: s.comboXp, prefix: '+', delay: 1200),
-                                if (s.dailyBonus > 0) _Row('Daily goal complete', '+${s.dailyBonus} XP', p, n: s.dailyBonus, prefix: '+', delay: 1300),
-                                Divider(color: p.divider),
-                                _Row('Total', '${s.totalXp} XP', p, bold: true, n: s.totalXp, delay: 1450, long: true),
+                                if (reward.status == RewardStatus.ready) ...[
+                                  _Row('XP earned', '+${reward.xp} XP', p, bold: true, n: reward.xp, prefix: '+', delay: 1100),
+                                  if (reward.coins > 0) _Row('Coins earned', '+${reward.coins}', p),
+                                  if (!reward.enabled) _Row('Rewards', 'not active yet', p),
+                                ] else if (reward.status == RewardStatus.unavailable) ...[
+                                  _Row('Rewards', 'could not be confirmed', p),
+                                ] else
+                                  _Row('Rewards', 'confirming…', p),
                               ],
                             ),
                           ),
@@ -247,7 +255,7 @@ class _QuizResultState extends ConsumerState<QuizResultScreen> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.l, this.r, this.p, {this.bold = false, this.n, this.prefix = '', this.delay = 0, this.long = false});
+  const _Row(this.l, this.r, this.p, {this.bold = false, this.n, this.prefix = '', this.delay = 0});
   final String l;
   final String r;
   final Palette p;
@@ -259,7 +267,6 @@ class _Row extends StatelessWidget {
 
   /// Reveal time in ms from the screen opening.
   final int delay;
-  final bool long;
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +277,7 @@ class _Row extends StatelessWidget {
         Expanded(child: Text(l, style: AppText.body(14, w: bold ? FontWeight.w700 : FontWeight.w500, color: bold ? p.ink : p.muted))),
         n == null
             ? Text(r, style: style)
-            : CountUp(to: n!, delay: Duration(milliseconds: delay), duration: Duration(milliseconds: long ? 600 : 450), builder: (_, v) => Text('$prefix$v XP', style: style)),
+            : CountUp(to: n!, delay: Duration(milliseconds: delay), duration: const Duration(milliseconds: 450), builder: (_, v) => Text('$prefix$v XP', style: style)),
       ]),
     );
     if (n == null || reducedMotion(context)) return row;

@@ -17,13 +17,19 @@ Future<ProviderContainer> makeContainer({String settings = '{"onboarded":true,"s
   return c;
 }
 
+/// A credit the way it really happens: the backend's totals arrive and the coin balance rises.
+void credit(ProviderContainer c, int coins) {
+  final u = c.read(userProvider);
+  c.read(userProvider.notifier).syncFromServer({'coins': u.coins + coins, 'lifetimeXp': u.lifetimeXp}, announceCoins: true);
+}
+
 void main() {
   group('coin reward events', () {
     test('a credit publishes one event, after the balance is stored', () async {
       final c = await makeContainer();
       final before = c.read(userProvider).coins;
       c.read(coinRewardProvider.notifier).attachHost(true);
-      c.read(userProvider.notifier).applyProgress(coins: 25);
+      credit(c, 25);
       final s = c.read(coinRewardProvider);
       expect(c.read(userProvider).coins, before + 25, reason: 'balance logic unchanged');
       expect(s.latest?.amount, 25);
@@ -37,23 +43,21 @@ void main() {
       c.listen(coinRewardProvider.select((s) => s.latest), (_, n) {
         if (n != null) ids.add(n.id);
       });
-      final u = c.read(userProvider.notifier);
-      u.applyProgress(coins: 5);
-      u.applyProgress(coins: 7);
+      credit(c, 5);
+      credit(c, 7);
       expect(ids, [1, 2]);
     });
 
     test('no event without a positive coin credit', () async {
       final c = await makeContainer();
-      final u = c.read(userProvider.notifier);
-      u.applyProgress(xp: 10, weeklyXp: 10);
-      u.applyProgress(coins: 0);
+      c.read(userProvider.notifier).syncFromServer({'lifetimeXp': 10}, announceCoins: true);
+      credit(c, 0);
       expect(c.read(coinRewardProvider).latest, isNull);
     });
 
     test('without an animation host the balance is never held back', () async {
       final c = await makeContainer();
-      c.read(userProvider.notifier).applyProgress(coins: 10);
+      credit(c, 10);
       expect(c.read(coinRewardProvider).heldBack, 0);
       expect(c.read(coinRewardProvider).latest?.amount, 10);
     });
@@ -83,10 +87,15 @@ void main() {
     await t.pump(const Duration(milliseconds: 800));
 
     final container = ProviderScope.containerOf(t.element(find.byType(MaterialApp)));
+    // A balance the backend reported earlier (a distinctive number, so the header text can be found on its own).
+    container.read(userProvider.notifier).syncFromServer({'coins': 340});
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     final start = container.read(userProvider).coins;
     expect(find.text('$start'), findsOneWidget);
 
-    container.read(userProvider.notifier).applyProgress(coins: 25);
+    container.read(userProvider.notifier).syncFromServer({'coins': start + 25}, announceCoins: true);
     await t.pump();
     // Stored balance is already final, but the header still shows the old number.
     expect(container.read(userProvider).coins, start + 25);

@@ -12,6 +12,7 @@ import 'package:nyaya_kural/data/repositories/content_source.dart';
 import 'package:nyaya_kural/state/app_state.dart';
 import 'package:nyaya_kural/state/exam_state.dart';
 import 'package:nyaya_kural/state/progress_state.dart';
+import 'package:nyaya_kural/state/reward_state.dart';
 import 'package:nyaya_kural/state/server_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -25,11 +26,14 @@ void main() {
   var startStatus = 201;
   var submitStatus = 200;
   late ExamServer server;
+  var meXp = 0;
+  var ledger = <Map<String, dynamic>>[];
 
   Map<String, dynamic> result(String id, {double score = 7.5, int correct = 8}) => {
         'attemptId': id, 'examId': content.exams.first.id, 'kind': 'clat', 'title': 'T', 'submittedAt': '2026-12-11T06:00:00.000Z', 'timeTakenSeconds': 90,
         'correct': correct, 'wrong': 1, 'skipped': 1, 'score': score, 'maxScore': 10,
         'sectionScores': [{'name': 'Legal Reasoning', 'correct': 8, 'wrong': 1, 'skipped': 1, 'score': 7.75, 'max': 10}],
+        'rewards': {'enabled': true, 'xp': 80, 'coins': 0},
         'review': [{'questionId': 'q1', 'chosenIndex': 2, 'markedForReview': true, 'correctIndex': 2}, {'questionId': 'q2', 'chosenIndex': null}],
       };
 
@@ -47,7 +51,8 @@ void main() {
       if (path.contains('/answers/')) return ok({});
       if (path == '/me/exam-attempts') return ok([{'attemptId': 'srv-att-9'}, {'attemptId': 'srv-att-1'}]);
       if (path.startsWith('/exam-attempts/') && path.endsWith('/result')) return ok(result(path.split('/')[2], score: 6));
-      if (path == '/me') return ok({'rewardsEnabled': false});
+      if (path == '/me/rewards') return ok(ledger);
+      if (path == '/me') return ok({'rewardsEnabled': true, 'lifetimeXp': meXp, 'coins': 0, 'streak': 1, 'bestStreak': 1});
       if (path == '/me/library') return ok({'saved': [], 'read': []});
       if (path == '/me/settings') return ok({});
       return err(404, 'NOT_FOUND');
@@ -67,6 +72,8 @@ void main() {
     offline = false;
     startStatus = 201;
     submitStatus = 200;
+    meXp = 0;
+    ledger = [];
   });
 
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 60));
@@ -91,6 +98,30 @@ void main() {
     expect(a.sectionScores.keys, ['Legal Reasoning']);
     expect(calls.where((r) => r.url.path.endsWith('/submit')).length, 1);
     expect(calls.any((r) => r.method == 'PUT' && r.url.path.endsWith('/exam-attempts/srv-att-1/answers')), isTrue, reason: 'all answers are sent in full before submitting');
+  });
+
+  test('exam XP is what the backend paid (80), never the old local correct x 5; totals are read back', () async {
+    final c = await boot();
+    addTearDown(c.dispose);
+    c.read(rewardOutcomeProvider.notifier).retryDelays = const [Duration.zero];
+    final ctl = c.read(examProvider.notifier);
+    await server.start(content.exams.first.id);
+    ctl.start(content.exams.first);
+    ctl.useServer(server);
+    ctl.answer(1);
+    await settle();
+    ctl.submit();
+    expect(c.read(userProvider).lifetimeXp, 0, reason: 'nothing is added on the device at submit time');
+    meXp = 80; // the backend has paid by the time the totals are read back
+    ledger = [
+      {'id': 'r1', 'kind': 'xp', 'amount': 50, 'reason': 'exam_completion', 'createdAt': DateTime.now().toUtc().toIso8601String()},
+      {'id': 'r2', 'kind': 'xp', 'amount': 30, 'reason': 'exam_score_bonus', 'createdAt': DateTime.now().toUtc().toIso8601String()},
+    ];
+    await settle();
+    final r = c.read(rewardOutcomeProvider);
+    expect([r.status, r.xp, r.coins], [RewardStatus.ready, 80, 0]);
+    expect(c.read(userProvider).lifetimeXp, 80);
+    expect(c.read(progressProvider).xpToday, 80);
   });
 
   test('offline exam: the local result stands and nothing throws', () async {

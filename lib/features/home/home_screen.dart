@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../../core/constants/assets.dart';
 import '../../core/l10n/strings.dart';
-import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
@@ -100,7 +97,6 @@ class HomeScreen extends ConsumerWidget {
             minutes: prog.minutesToday,
             goalMin: s.dailyGoalMin,
             title: c.todaysDailyQuiz()?.title ?? '5 questions on BNS and Constitution',
-            xp: c.todaysDailyQuiz()?.xp ?? 50,
             onStart: () => launchQuiz(context, ref, QuizPlans.daily(c)),
           )),
           const SizedBox(height: 22),
@@ -126,7 +122,7 @@ class HomeScreen extends ConsumerWidget {
         ]);
       case HomeVariant.goalDone:
         children.addAll([
-          _pad(_GoalDoneCard(streak: user.streak, xp: prog.xpToday, correct: prog.correctToday == 0 ? 4 : prog.correctToday, total: prog.questionsToday == 0 ? 5 : prog.questionsToday, chestOpen: prog.openedChest, onChest: () => _openChest(context, ref))),
+          _pad(_GoalDoneCard(streak: user.streak, xp: prog.xpToday, correct: prog.correctToday, total: prog.questionsToday, chestOpen: prog.openedChest, onChest: () => _openChest(context, ref))),
           const SizedBox(height: 22),
           _pad(SectionHeader(context.t('Keep the momentum'))),
           const SizedBox(height: 8),
@@ -201,160 +197,11 @@ class HomeScreen extends ConsumerWidget {
 
   static Widget _pad(Widget w) => Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: w);
 
+  /// Reward chests need a backend endpoint that pays and records them; there is none yet, and this device must not
+  /// credit coins by itself. The card stays, and says so.
   static void _openChest(BuildContext context, WidgetRef ref) {
-    final prog = ref.read(progressProvider);
-    if (prog.openedChest) {
-      showToast(context, 'Chest already opened today', icon: 'redeem');
-      return;
-    }
-    ref.read(progressProvider.notifier).openChest();
-    // The coins are credited when the user taps Collect (the dialog can only be
-    // left that way), so the coin animation plays as the reward is claimed.
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => _ChestOpenDialog(onCollect: () {
-        ref.read(userProvider.notifier).applyProgress(coins: 25);
-        Navigator.pop(ctx);
-      }),
-    );
+    showToast(context, 'Reward chests are not available yet', icon: 'redeem');
   }
-}
-
-/// Reward chest opening: glow, tremble, burst of light, then the reward.
-class _ChestOpenDialog extends ConsumerStatefulWidget {
-  const _ChestOpenDialog({required this.onCollect});
-  final VoidCallback onCollect;
-
-  @override
-  ConsumerState<_ChestOpenDialog> createState() => _ChestOpenState();
-}
-
-class _ChestOpenState extends ConsumerState<_ChestOpenDialog> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
-  bool _burst = false;
-  bool _collected = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _c.addListener(() {
-      if (!_burst && _c.value >= 0.5) {
-        _burst = true;
-        playFx(ref, Fx.unlock);
-      }
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (reducedMotion(context)) {
-        _c.value = 1;
-      } else {
-        _c.forward();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  double _seg(double a, double b, [Curve curve = Curves.easeOutCubic]) => curve.transform(((_c.value - a) / (b - a)).clamp(0.0, 1.0));
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    return PopScope(
-      canPop: false,
-      child: Dialog(
-        backgroundColor: p.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _c.value = 1, // tap to skip
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) {
-                final glow = _seg(0, 0.25);
-                final trem = _seg(0.2, 0.5, Curves.linear);
-                final pop = _seg(0.5, 0.64, Curves.easeOutBack);
-                final done = _seg(0.62, 0.85);
-                final angle = math.sin(_c.value * 38) * 0.06 * trem * (1 - _seg(0.48, 0.5, Curves.linear));
-                final scale = 1 + 0.1 * glow + 0.12 * pop - (_c.value > 0.64 ? 0.06 * _seg(0.64, 0.8) : 0);
-                return Column(mainAxisSize: MainAxisSize.min, children: [
-                  SizedBox(
-                    width: 190,
-                    height: 160,
-                    child: Stack(alignment: Alignment.center, children: [
-                      CustomPaint(size: const Size(190, 160), painter: _RaysPainter(glow: glow, rays: _seg(0.5, 0.7), spin: _c.value)),
-                      Transform.rotate(angle: angle, child: Transform.scale(scale: scale, child: const Pic(Img.rewardChest, size: 120))),
-                    ]),
-                  ),
-                  const SizedBox(height: 8),
-                  Opacity(
-                    opacity: done,
-                    child: Transform.translate(
-                      offset: Offset(0, 10 * (1 - done)),
-                      child: Column(children: [
-                        Text('Reward chest opened!', style: AppText.h1(color: p.ink).copyWith(fontSize: 22)),
-                        const SizedBox(height: 6),
-                        Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Pic(Img.coin, size: 28),
-                          const SizedBox(width: 6),
-                          Text('+${(25 * done).round()} coins', style: AppText.heading(20, color: AppColors.coinGold)),
-                        ]),
-                      ]),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Opacity(
-                    opacity: _seg(0.7, 0.9),
-                    child: AppButton('Collect', onPressed: _c.value >= 0.8 && !_collected ? () {
-                      _collected = true;
-                      widget.onCollect();
-                    } : null),
-                  ),
-                ]);
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RaysPainter extends CustomPainter {
-  _RaysPainter({required this.glow, required this.rays, required this.spin});
-  final double glow, rays, spin;
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final c = Offset(s.width / 2, s.height / 2 + 6);
-    if (glow > 0) {
-      canvas.drawCircle(c, 70 + 14 * glow, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFD84A).withValues(alpha: 0.45 * glow), const Color(0xFFFFD84A).withValues(alpha: 0)]).createShader(Rect.fromCircle(center: c, radius: 84)));
-    }
-    if (rays > 0) {
-      final paint = Paint()..color = const Color(0xFFFFD84A).withValues(alpha: 0.38 * (1 - 0.35 * rays) * rays.clamp(0, 1));
-      const n = 10;
-      for (var i = 0; i < n; i++) {
-        final a = spin * 1.2 + i * 2 * math.pi / n;
-        final r = 40 + 56 * rays;
-        final path = Path()
-          ..moveTo(c.dx, c.dy)
-          ..lineTo(c.dx + math.cos(a - 0.09) * r, c.dy + math.sin(a - 0.09) * r)
-          ..lineTo(c.dx + math.cos(a + 0.09) * r, c.dy + math.sin(a + 0.09) * r)
-          ..close();
-        canvas.drawPath(path, paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RaysPainter o) => o.glow != glow || o.rays != rays || o.spin != spin;
 }
 
 class _StreakRiskCard extends StatelessWidget {
@@ -415,6 +262,7 @@ class _LeagueEndsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.p;
+    final rank = ref.watch(myRankProvider);
     return AppCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -429,14 +277,14 @@ class _LeagueEndsCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('League ends Sunday', style: AppText.heading(17, color: p.ink)),
-                    Text("You're #8 · top 7 get promoted", style: AppText.small(color: p.muted, w: FontWeight.w400)),
+                    Text("You're #$rank this week", style: AppText.small(color: p.muted, w: FontWeight.w400)),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Text('Earn 70 XP to pass Priya and enter the promotion zone.', style: AppText.small(color: p.muted, w: FontWeight.w400)),
+          Text('Earn XP in quizzes to move up the weekly table.', style: AppText.small(color: p.muted, w: FontWeight.w400)),
           const SizedBox(height: 12),
           AppButton('View league table', kind: BtnKind.tint, height: 48, onPressed: () => context.go(R.arena)),
         ],
@@ -470,7 +318,11 @@ class _GoalDoneCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(context.t('Daily goal complete'), style: AppText.heading(26, color: AppColors.ink)),
           const SizedBox(height: 6),
-          Text('$streak-day streak · +$xp XP earned · $correct of $total correct', textAlign: TextAlign.center, style: AppText.small(color: AppColors.ink.withValues(alpha: 0.8), w: FontWeight.w600)),
+          Text([
+            '$streak-day streak',
+            '$xp XP earned today',
+            if (total > 0) '$correct of $total correct',
+          ].join(' · '), textAlign: TextAlign.center, style: AppText.small(color: AppColors.ink.withValues(alpha: 0.8), w: FontWeight.w600)),
           const SizedBox(height: 18),
           AppButton(chestOpen ? 'Chest opened' : 'Open reward chest', kind: BtnKind.dark, icon: 'redeem', onPressed: onChest),
         ],
@@ -485,7 +337,7 @@ class _MomentumList extends ConsumerWidget {
     final p = context.p;
     final rank = ref.watch(myRankProvider);
     final rows = [
-      ('bolt', 'Double XP round', 'Next 15 minutes only · climb the league', () => launchQuiz(context, ref, QuizPlans.mixed(ref.read(contentProvider), count: 5, title: 'Double XP round'))),
+      ('bolt', 'Quick round', 'Five mixed questions · climb the league', () => launchQuiz(context, ref, QuizPlans.mixed(ref.read(contentProvider), count: 5, title: 'Quick round'))),
       ('replay', "Fix today's mistake", 'BNS 101 vs 103 · ask Senior why', () => context.push(R.review)),
       ('swords', 'Challenge a friend', '1v1 Courtroom Battle · 5 questions', () => context.push(R.battle)),
     ];
@@ -553,7 +405,7 @@ class _StartHereCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text('Constitution basics · Lesson ${lesson.number}: ${lesson.title}', style: AppText.heading(22, color: Colors.white, height: 1.2)),
           const SizedBox(height: 6),
-          Text('5 short questions · ${lesson.minutes} min · +${lesson.xp} XP', style: AppText.small(color: Colors.white.withValues(alpha: 0.85), w: FontWeight.w500)),
+          Text('5 short questions · ${lesson.minutes} min · earns XP', style: AppText.small(color: Colors.white.withValues(alpha: 0.85), w: FontWeight.w500)),
           const SizedBox(height: 16),
           AppButton('Start lesson ${lesson.number}', kind: BtnKind.yellow, onPressed: onStart),
         ],

@@ -50,7 +50,7 @@ void showLessonSheet(BuildContext context, WidgetRef ref, Lesson lesson) {
               const SizedBox(width: 18),
               _Fact(icon: 'schedule', text: '${lesson.minutes} min'),
               const SizedBox(width: 18),
-              _Fact(icon: 'bolt', text: '+${lesson.xp} XP', color: AppColors.coinGold),
+              _Fact(icon: 'bolt', text: 'Earns XP', color: AppColors.coinGold),
             ],
           ),
           const SizedBox(height: 14),

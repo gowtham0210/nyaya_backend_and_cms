@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/exam.dart';
+import '../data/remote/backend_auth.dart';
 import 'app_state.dart';
 import 'server_sync.dart';
 
@@ -23,8 +24,8 @@ class Progress {
   const Progress({
     this.completedLessons = const {},
     this.dailyQuizDone = false,
-    this.minutesToday = 6,
-    this.xpToday = 30,
+    this.minutesToday = 0,
+    this.xpToday = 0,
     this.activeToday = false,
     this.battleWinsToday = 0,
     this.questionsToday = 0,
@@ -97,7 +98,24 @@ class Progress {
 
 class ProgressNotifier extends Notifier<Progress> {
   @override
-  Progress build() => _initial();
+  Progress build() => _initial().copyWith(xpToday: _cachedXpToday());
+
+  static const _xpKey = 'xp_today_v1';
+
+  /// Today's XP as the backend last reported it for THIS account (so it also shows right after an app restart,
+  /// before the next sync). Nothing is stored for another account or another day.
+  int _cachedXpToday() {
+    try {
+      final raw = ref.read(prefsProvider).getString(_xpKey);
+      if (raw == null) return 0;
+      final j = jsonDecode(raw) as Map<String, dynamic>;
+      final t = DateTime.now();
+      final today = '${t.year}-${t.month}-${t.day}';
+      return j['userId'] == BackendAuth.instance.userId && j['day'] == today ? (j['xp'] as num).toInt() : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
 
   static Progress _initial() => const Progress(
         completedLessons: {'bns-body-1', 'bns-body-2'},
@@ -117,35 +135,34 @@ class ProgressNotifier extends Notifier<Progress> {
         ],
       );
 
-  /// Applies the outcome of a finished quiz. Returns the XP earned.
-  int finishQuiz({
+  /// Records a finished quiz in the learner's local study progress (lessons done, questions today, sets used).
+  /// It never touches XP, coins or the streak: those are paid and counted by the backend (see RewardOutcomeNotifier).
+  void finishQuiz({
     required int correct,
     required int total,
-    required int xp,
     String? lessonId,
     bool daily = false,
     int minutes = 3,
-    bool applyTotals = true,
   }) {
     final p = state;
     state = p.copyWith(
       completedLessons: lessonId == null ? null : {...p.completedLessons, lessonId},
       dailyQuizDone: daily ? true : p.dailyQuizDone,
       minutesToday: p.minutesToday + minutes,
-      xpToday: p.xpToday + xp,
       activeToday: true,
       questionsToday: p.questionsToday + total,
       correctToday: p.correctToday + correct,
       firstWin: true,
       setsUsed: p.setsUsed + 1,
     );
-    // When the backend pays the rewards, XP, coins and streak come back from it instead (ServerSync.afterQuiz).
-    if (!applyTotals) return xp;
-    final u = ref.read(userProvider);
-    // The streak grows once a day, on the first completed quiz.
-    final newStreak = p.activeToday ? u.streak : u.streak + 1;
-    ref.read(userProvider.notifier).applyProgress(xp: xp, weeklyXp: xp, streak: newStreak, coins: correct * 2);
-    return xp;
+  }
+
+  /// Today's XP from the backend's ledger (replaces, never adds). Shown as "XP today".
+  void setXpToday(int xp) {
+    state = state.copyWith(xpToday: xp);
+    final uid = BackendAuth.instance.userId;
+    final t = DateTime.now();
+    if (uid != null) ref.read(prefsProvider).setString(_xpKey, jsonEncode({'userId': uid, 'day': '${t.year}-${t.month}-${t.day}', 'xp': xp}));
   }
 
   void recordMistake(String qid) {
@@ -169,7 +186,7 @@ class ProgressNotifier extends Notifier<Progress> {
   void openChest() => state = state.copyWith(openedChest: true);
   void promotedSeen() => state = state.copyWith(leaguePromotedSeen: true);
   void useStayOrder() => state = state.copyWith(stayOrders: (state.stayOrders - 1).clamp(0, 9));
-  void resetDay() => state = state.copyWith(dailyQuizDone: false, xpToday: 30, activeToday: false, battleWinsToday: 0, minutesToday: 6, questionsToday: 0, correctToday: 0, setsUsed: 0);
+  void resetDay() => state = state.copyWith(dailyQuizDone: false, xpToday: 0, activeToday: false, battleWinsToday: 0, minutesToday: 0, questionsToday: 0, correctToday: 0, setsUsed: 0);
   void battleWon() => state = state.copyWith(battleWinsToday: state.battleWinsToday + 1);
   void resetAll() => state = _initial();
 }

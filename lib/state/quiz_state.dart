@@ -7,7 +7,7 @@ import '../data/remote/quiz_server.dart';
 import '../data/repositories/content_source.dart';
 import 'app_state.dart';
 import 'progress_state.dart';
-import 'server_sync.dart';
+import 'reward_state.dart';
 
 enum QuizKind { daily, lesson, practice, review, warmup, subject, weak, passage }
 
@@ -20,7 +20,6 @@ class QuizConfig {
     required this.questionIds,
     this.lessonId,
     this.backRoute = '/home',
-    this.xpPerCorrect = 10,
     this.mixed = false,
     this.minutes = 3,
   });
@@ -33,17 +32,15 @@ class QuizConfig {
   final List<String> questionIds;
   final String? lessonId;
   final String backRoute;
-  final int xpPerCorrect;
   final bool mixed;
   final int minutes;
 }
 
 class AnswerRecord {
-  const AnswerRecord({required this.questionId, required this.chosen, required this.correct, required this.xp});
+  const AnswerRecord({required this.questionId, required this.chosen, required this.correct});
   final String questionId;
   final int chosen;
   final bool correct;
-  final int xp;
 }
 
 class QuizState {
@@ -107,10 +104,7 @@ class QuizState {
     return best;
   }
 
-  int get baseXp => records.fold(0, (a, r) => a + config.xpPerCorrect * (r.correct ? 1 : 0));
-  int get comboXp => records.fold(0, (a, r) => a + (r.xp - (r.correct ? config.xpPerCorrect : 0)));
-  int get dailyBonus => config.kind == QuizKind.daily ? 10 : 0;
-  int get totalXp => baseXp + comboXp + dailyBonus;
+  // No XP is worked out here. What a quiz earns is decided and paid by the backend (see RewardOutcomeNotifier).
 
   QuizState copyWith({
     int? index,
@@ -160,6 +154,7 @@ class QuizController extends Notifier<QuizState?> {
 
   void start(QuizConfig config) {
     _server = QuizServer();
+    ref.read(rewardOutcomeProvider.notifier).clear();
     state = QuizState(config: config);
   }
 
@@ -226,11 +221,10 @@ class QuizController extends Notifier<QuizState?> {
     final s = state;
     if (s == null) return;
     final combo = ok ? s.combo + 1 : 0;
-    final xp = ok ? s.config.xpPerCorrect + (combo >= 3 ? 5 : 0) : 0;
     state = s.copyWith(
       checked: true,
       combo: combo,
-      records: [...s.records, AnswerRecord(questionId: q.id, chosen: chosen, correct: ok, xp: xp)],
+      records: [...s.records, AnswerRecord(questionId: q.id, chosen: chosen, correct: ok)],
     );
     if (!ok && q.hasAnswer) ref.read(progressProvider.notifier).recordMistake(q.id);
   }
@@ -269,7 +263,6 @@ class QuizController extends Notifier<QuizState?> {
       questionIds: ids,
       lessonId: s.config.lessonId,
       backRoute: s.config.backRoute,
-      xpPerCorrect: s.config.xpPerCorrect,
       mixed: s.config.mixed,
       minutes: s.config.minutes,
     );
@@ -296,27 +289,25 @@ class QuizController extends Notifier<QuizState?> {
     state = s.copyWith(poll: s.poll - 1, pollPct: () => pct);
   }
 
-  /// The backend records the quiz and pays XP, coins and streak. Its totals are then read back (once, even if this
-  /// is retried: the backend never pays a session twice).
-  Future<void> _finishOnServer(bool serverPays) async {
-    final result = await _server.complete();
-    if (result != null && serverPays) await ref.read(serverSyncProvider.notifier).afterQuiz();
-  }
+  /// Finishes the quiz on the backend, which records it and pays XP, coins and the streak (once: it never pays a
+  /// session twice, so retrying is safe). What it paid is published as [rewardOutcomeProvider] and the account
+  /// totals are read back.
+  Future<void> _finishOnServer() => ref.read(rewardOutcomeProvider.notifier).run(_server.complete);
 
-  /// Commits XP/streak/lesson progress. Call once from the result screen.
-  int commit() {
+  /// Retry button on the result screen after the backend could not be reached.
+  Future<void> retryRewards() => _finishOnServer();
+
+  /// Records the finished quiz. Call once from the result screen. Returns nothing: XP and coins are not known here.
+  void commit() {
     final s = state;
-    if (s == null) return 0;
-    final serverPays = ref.read(serverSyncProvider.notifier).serverRewards;
-    unawaited(_finishOnServer(serverPays));
-    return ref.read(progressProvider.notifier).finishQuiz(
+    if (s == null) return;
+    unawaited(_finishOnServer());
+    ref.read(progressProvider.notifier).finishQuiz(
           correct: s.correct,
           total: s.total,
-          xp: s.totalXp,
           lessonId: s.config.lessonId,
           daily: s.config.kind == QuizKind.daily,
           minutes: s.config.minutes,
-          applyTotals: !serverPays,
         );
   }
 }

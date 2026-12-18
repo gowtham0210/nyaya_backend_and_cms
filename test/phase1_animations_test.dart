@@ -33,12 +33,13 @@ void main() {
         if (n != null) seen.add(n.id);
       });
       final u = c.read(userProvider.notifier);
-      u.applyProgress(streak: 5);
+      void streak(int n) => u.syncFromServer({'streak': n}, announceCoins: true);
+      streak(5);
       expect(seen, isEmpty);
-      u.applyProgress(streak: 7);
-      u.applyProgress(streak: 8);
-      u.applyProgress(streak: 5);
-      u.applyProgress(streak: 7); // crossing again must not replay
+      streak(7);
+      streak(8);
+      streak(5);
+      streak(7); // crossing again must not replay
       expect(seen, ['a1']);
       expect(prefs.getStringList('achievements_announced_v1'), ['a1']);
     });
@@ -52,9 +53,9 @@ void main() {
         if (n != null) seen.add(n.id);
       });
       final u = c.read(userProvider.notifier);
-      u.applyProgress(coins: 100);
+      u.syncFromServer({'coins': 100}, announceCoins: true);
       expect(seen, isEmpty);
-      u.applyProgress(coins: 700);
+      u.syncFromServer({'coins': 1000}, announceCoins: true);
       expect(seen, ['a8']);
     });
   });
@@ -139,7 +140,7 @@ void main() {
     expect(find.text('$done0 of ${ch.lessons.length} lessons complete'), findsOneWidget);
 
     final next = ch.lessons.firstWhere((l) => !container.read(progressProvider).completedLessons.contains(l.id));
-    container.read(progressProvider.notifier).finishQuiz(correct: 5, total: 5, xp: 20, lessonId: next.id);
+    container.read(progressProvider.notifier).finishQuiz(correct: 5, total: 5, lessonId: next.id);
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text('$done0 of ${ch.lessons.length} lessons complete'), findsOneWidget, reason: 'still showing the old state mid-sequence');

@@ -19,6 +19,7 @@ import '../../core/widgets/surfaces.dart';
 import '../../core/widgets/sym.dart';
 import '../../state/app_state.dart';
 import '../../state/quiz_state.dart';
+import '../../state/reward_state.dart';
 
 /// Splash: brand on purple, then routes to onboarding or Home.
 class SplashScreen extends ConsumerStatefulWidget {
@@ -352,7 +353,6 @@ class _OnbPlanState extends ConsumerState<OnbPlanScreen> {
           chip: 'Warm-up · Constitution and BNS',
           questionIds: ['coi-2', 'bns-5', 'coi-12', 'bnss-2', 'coi-1'],
           backRoute: R.plan,
-          xpPerCorrect: 5,
           minutes: 2,
         ));
         context.push(R.quiz);
@@ -419,7 +419,7 @@ class OnbFirstWinScreen extends ConsumerStatefulWidget {
 }
 
 class _OnbFirstWinState extends ConsumerState<OnbFirstWinScreen> {
-  int correct = 4, total = 5, xp = 20;
+  int correct = 4, total = 5;
 
   @override
   void initState() {
@@ -428,7 +428,6 @@ class _OnbFirstWinState extends ConsumerState<OnbFirstWinScreen> {
     if (q != null) {
       correct = q.correct;
       total = q.total;
-      xp = q.totalXp;
       Future.microtask(() => ref.read(quizProvider.notifier).commit());
     }
   }
@@ -436,6 +435,7 @@ class _OnbFirstWinState extends ConsumerState<OnbFirstWinScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final reward = ref.watch(rewardOutcomeProvider);
     return _OnbFrame(
       step: 4,
       cta: 'Continue with phone number',
@@ -458,9 +458,9 @@ class _OnbFirstWinState extends ConsumerState<OnbFirstWinScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: StatTile(value: '+$xp', label: 'XP earned')),
+              Expanded(child: StatTile(value: reward.status == RewardStatus.ready ? '+${reward.xp}' : (reward.status == RewardStatus.unavailable ? '—' : '…'), label: 'XP earned')),
               const SizedBox(width: 10),
-              const Expanded(child: StatTile(value: '1', label: 'Day streak', icon: FlameIcon(size: 24))),
+              Expanded(child: StatTile(value: '${ref.watch(userProvider).streak}', label: 'Day streak', icon: const FlameIcon(size: 24))),
             ],
           ),
           const SizedBox(height: 16),

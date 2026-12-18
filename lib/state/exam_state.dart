@@ -7,7 +7,7 @@ import '../data/remote/exam_server.dart';
 import '../data/repositories/content_source.dart';
 import 'app_state.dart';
 import 'progress_state.dart';
-import 'server_sync.dart';
+import 'reward_state.dart';
 
 /// Pure scoring, kept free of UI so it can be unit-tested and later swapped
 /// for server-side scoring.
@@ -198,6 +198,7 @@ class ExamController extends Notifier<ExamState?> {
   void start(MockExam exam) {
     _timer?.cancel();
     _server = ExamServer();
+    ref.read(rewardOutcomeProvider.notifier).clear();
     unawaited(_server.start(exam.id)); // the backend keeps the clock and the answers; the local exam runs regardless
     final order = exam.questionIds;
     state = ExamState(exam: exam, order: order, visited: {order.first}, remaining: exam.durationMin * 60);
@@ -263,26 +264,30 @@ class ExamController extends Notifier<ExamState?> {
       id: id,
     );
     ref.read(attemptsProvider.notifier).add(attempt);
-    final serverPays = ref.read(serverSyncProvider.notifier).serverRewards;
     ref.read(progressProvider.notifier).finishQuiz(
           correct: attempt.correct,
           total: attempt.correct + attempt.wrong + attempt.skipped,
-          xp: attempt.correct * 5,
           minutes: (attempt.secondsUsed / 60).ceil(),
-          applyTotals: !serverPays,
         );
     state = s.copyWith(attemptId: id);
-    unawaited(_finishOnServer(id, s.exam, s.answers, s.marked, serverPays));
+    unawaited(_finishOnServer(id, s.exam, s.answers, s.marked));
     return id;
   }
 
   /// The backend grades the attempt. Its score, section scores and review replace the provisional local grading
-  /// (the same attempt id), and its totals are read back when it pays rewards. Retrying is safe.
-  Future<void> _finishOnServer(String id, MockExam exam, Map<String, int> answers, Set<String> marked, bool serverPays) async {
-    final r = await _server.submit(answers, marked);
+  /// (the same attempt id), and what it paid (never worked out here) is published as [rewardOutcomeProvider].
+  /// Retrying is safe: an attempt is graded and paid once.
+  Future<void> _finishOnServer(String id, MockExam exam, Map<String, int> answers, Set<String> marked) async {
+    final r = await ref.read(rewardOutcomeProvider.notifier).run(() => _server.submit(answers, marked));
     if (r == null || !ref.mounted) return;
     ref.read(attemptsProvider.notifier).replace(ExamScoring.fromServer(r, exam: exam));
-    if (serverPays) await ref.read(serverSyncProvider.notifier).afterQuiz();
+  }
+
+  /// Retry after the backend could not be reached.
+  Future<void> retryRewards() {
+    final s = state;
+    if (s == null || s.attemptId == null) return Future.value();
+    return _finishOnServer(s.attemptId!, s.exam, s.answers, s.marked);
   }
 
   void clear() {
