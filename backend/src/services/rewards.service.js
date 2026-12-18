@@ -1,4 +1,5 @@
 const stats = require('../repositories/stats.repository');
+const users = require('../repositories/users.repository');
 const config = require('../config/env');
 
 /**
@@ -22,10 +23,15 @@ function calculate(answers, kind, rules = config.rewards) {
 }
 
 /**
- * Applies the optional per-day caps (REWARD_DAILY_XP_CAP / REWARD_DAILY_COIN_CAP) to a quiz reward.
+ * Applies the optional per-day caps (REWARD_DAILY_XP_CAP / REWARD_DAILY_COIN_CAP) to a quiz reward. Pro learners are exempt.
+ * The day's total counts every quiz reward already earned that day, including any earned while Pro.
  * Runs inside the transaction that holds the user's stats row lock, so concurrent completions cannot overshoot.
  */
 async function applyDailyCaps(tx, userId, calc, day, rules) {
+  if (rules.dailyXpCap == null && rules.dailyCoinCap == null) return calc;
+  // Pro learners are exempt. The flag is read from the database inside this transaction (not from the request, the token
+  // or a cache), so a downgrade takes effect immediately and a client can never claim it.
+  if (await users.isPro(userId, tx)) return calc;
   const out = { ...calc, xp: { ...calc.xp } };
   if (rules.dailyXpCap != null) {
     const left = Math.max(0, rules.dailyXpCap - await stats.quizEarnedOnDay(tx, userId, 'xp', day));

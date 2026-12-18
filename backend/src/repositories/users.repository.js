@@ -21,6 +21,12 @@ async function findProfile(userId, q = db) {
   return r.rows[0] ? toProfile(r.rows[0]) : null;
 }
 
+/** Pro flag read straight from the database (inside the caller's transaction when `q` is a tx). Never from the client or a token. */
+async function isPro(userId, q = db) {
+  const r = await q.query('select is_pro from public.user_profiles where user_id = $1', [userId]);
+  return r.rows[0] ? r.rows[0].is_pro === true : false;
+}
+
 /**
  * Profile plus "is this login session still active?" in ONE round trip (used on every authenticated request).
  * `sessionId` null -> sessionActive is false. Same predicate as auth.repository.sessionActive.
@@ -105,4 +111,4 @@ async function isAdmin(userId) {
 }
 
 module.exports = {
-  findProfileWithSession, findProfile, ensureUser, updateProfile, setStatus, scrubAccount, getSettings, updateSettings, isAdmin, SETTINGS_MAP };
+  findProfileWithSession, findProfile, isPro, ensureUser, updateProfile, setStatus, scrubAccount, getSettings, updateSettings, isAdmin, SETTINGS_MAP };
