@@ -21,9 +21,28 @@ function calculate(answers, kind, rules = config.rewards) {
   return out;
 }
 
+/**
+ * Applies the optional per-day caps (REWARD_DAILY_XP_CAP / REWARD_DAILY_COIN_CAP) to a quiz reward.
+ * Runs inside the transaction that holds the user's stats row lock, so concurrent completions cannot overshoot.
+ */
+async function applyDailyCaps(tx, userId, calc, day, rules) {
+  const out = { ...calc, xp: { ...calc.xp } };
+  if (rules.dailyXpCap != null) {
+    const left = Math.max(0, rules.dailyXpCap - await stats.quizEarnedOnDay(tx, userId, 'xp', day));
+    out.xp.correct = Math.min(calc.xp.correct, left);
+    out.xp.combo = Math.min(calc.xp.combo, left - out.xp.correct);
+  }
+  if (rules.dailyCoinCap != null) {
+    const left = Math.max(0, rules.dailyCoinCap - await stats.quizEarnedOnDay(tx, userId, 'coins', day));
+    out.coins = Math.min(calc.coins, left);
+  }
+  return out;
+}
+
 /** Writes the ledger rows. Each insert is idempotent, so repeating a call can never pay twice. */
-async function grant(tx, userId, session, calc, day) {
+async function grant(tx, userId, session, calc, day, rules = config.rewards) {
   if (!calc.enabled) return { xp: 0, coins: 0 };
+  calc = await applyDailyCaps(tx, userId, calc, day, rules);
   const src = { sourceType: 'quiz_session', sourceId: session.id };
   const rows = [
     { kind: 'xp', amount: calc.xp.correct, reason: 'correct_answers', ...src },

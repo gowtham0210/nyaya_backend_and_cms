@@ -113,6 +113,10 @@ module.exports = {
     comboBonusXp: parseInt(process.env.REWARD_COMBO_BONUS_XP, 10) || 5,
     dailyBonusXp: parseInt(process.env.REWARD_DAILY_BONUS_XP, 10) || 10,
     coinsPerCorrect: parseInt(process.env.REWARD_COINS_PER_CORRECT, 10) || 2,
+    // Anti-farming: the most quiz-session XP / coins one user can earn per calendar day (application timezone).
+    // null = no cap (current behaviour). Exams, battles, the daily bonus and achievements are not counted.
+    dailyXpCap: intOrNull(process.env.REWARD_DAILY_XP_CAP),
+    dailyCoinCap: intOrNull(process.env.REWARD_DAILY_COIN_CAP),
     // Exam and battle rewards: NO values are approved, so every amount is null (= pays nothing) until configured.
     // The Flutter client currently gives 5 XP per correct exam answer; that number is not adopted here.
     // APPROVED exam schedule: a completed (submitted in time, at least one answer) attempt pays `completionXp`, plus a
