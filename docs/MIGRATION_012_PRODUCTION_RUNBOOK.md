@@ -144,7 +144,9 @@ IMAGE_TAG=<commit> docker compose run --rm --no-deps nyaya-v3-api node scripts/m
 # expect:  pending: 012_quiz_lifelines.sql     (and nothing else pending)
 ```
 
-Note: `IMAGE_TAG=<commit>` must be an image that contains the 012 file (built by the pipeline for the merged commit).
+Note: `<commit>` is the **full 40-character id of the merge commit on `main`** (the pipeline tags the images `${{ github.sha }}`, which for a merge is
+the merge commit, not a commit of the feature branch). Read it from the Actions run, or with `git rev-parse origin/main` after the merge. The image
+must exist: see the pre-checks in section 9 (it is published only when `DEPLOY_ENABLED` is `true`).
 
 ### 4c. Production role identity check (read-only, prints no secrets)
 
@@ -172,6 +174,11 @@ rm /tmp/whoami.js
 
 Required result: `"db":"nyaya_v3"` and `"effective_user":"nyaya_v3_dev"`. Anything else: **STOP**. The guard will refuse; do not edit it.
 
+Why this matters: the server's own login is configured in `/opt/nyaya-v3/backend.env` (`deploy/backend.env.example` shows `DB_USER=v3_server`, not
+`nyaya_v3_dev`). The guard checks the **effective** user (`current_user`), so the server login must land on `nyaya_v3_dev` (for example through a default
+`SET ROLE`), as the developer login does. This has not been verified for the server login; this step is what verifies it. If it does not match, the
+runtime guard is working as designed: use the tunnel route that applied 011, and do not change the guard.
+
 ---
 
 ## 5. Apply migration 012 to the SCRATCH database
@@ -194,8 +201,9 @@ sha256sum /tmp/012_quiz_lifelines.sql          # must be identical
 ```bash
 mkdir -p /root/mig012 && cd /root/mig012 && chmod 700 .
 
-# schema (structure only)
-docker exec nyaya-v2-db-1 pg_dump -U nyaya -d "$SCRATCH" -s --no-owner > schema_before.sql
+# schema (structure only). pg_dump 17.6+ writes a RANDOM `\restrict <token>` / `\unrestrict <token>` line at the top and bottom of every
+# dump; those lines differ on every run, so they are filtered out here, in 5d and in section 7. Without the filter every diff shows two false differences.
+docker exec nyaya-v2-db-1 pg_dump -U nyaya -d "$SCRATCH" -s --no-owner | grep -vE '^\\(un)?restrict' > schema_before.sql
 
 # row counts of every public table
 P -At -F $'\t' > counts_before.tsv <<'SQL'
@@ -222,7 +230,7 @@ wc -l counts_before.tsv fingerprint_before.tsv
 ### 5d. Snapshot AFTER and compare
 
 ```bash
-docker exec nyaya-v2-db-1 pg_dump -U nyaya -d "$SCRATCH" -s --no-owner > schema_after.sql
+docker exec nyaya-v2-db-1 pg_dump -U nyaya -d "$SCRATCH" -s --no-owner | grep -vE '^\\(un)?restrict' > schema_after.sql
 P -At -F $'\t' > counts_after.tsv <<'SQL'
 select table_name,
        (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text::bigint
@@ -293,7 +301,7 @@ uses the scratch copy.
   echo "delete from public.schema_migrations where name = '012_quiz_lifelines.sql';";
   echo "commit;" ) | P
 
-docker exec nyaya-v2-db-1 pg_dump -U nyaya -d "$SCRATCH" -s --no-owner > schema_rolledback.sql
+docker exec nyaya-v2-db-1 pg_dump -U nyaya -d "$SCRATCH" -s --no-owner | grep -vE '^\\(un)?restrict' > schema_rolledback.sql
 P -At -F $'\t' > counts_rolledback.tsv <<'SQL'
 select table_name,
        (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I', table_name), false, true, '')))[1]::text::bigint
@@ -347,16 +355,22 @@ Nothing below has been done. Each numbered gate needs approval.
 **Gate A, before anything touches production**
 1. Sections 2-7 completed on the scratch copy with every pass criterion met, results recorded.
 2. Step 4c shows `nyaya_v3` / `nyaya_v3_dev` for the server-side configuration.
-3. The changes are committed on the feature branch, reviewed and merged to `main` (**today they are uncommitted**). The merge
+3. The changes are committed on the feature branch and reviewed (lifelines: commit `90d5025`; this runbook), then merged to `main`. The merge
    also carries the Legal FAQ commits (Legal FAQ migration 011 is already applied in production) and the lifelines.
-4. `DEPLOY_ENABLED` is understood: with it `true`, the merge starts `deploy.sh` automatically (see step 2 below). With it not
-   `true`, only the images are built.
+4. **GitHub repository variables checked** (Settings, Secrets and variables, Actions, Variables). The workflow reads them; nothing here changes them:
+   * `DEPLOY_ENABLED`: with `true`, a merge to `main` publishes the images **and** starts `deploy.sh`. With anything else, **nothing is published and
+     nothing is deployed**: there is then no image for `IMAGE_TAG=<commit>`, so steps 5-7 below cannot run. In that case STOP and decide how to
+     proceed (for example turning the variable on deliberately, knowing the deploy will then start and halt at the migration check).
+   * `CMS_API_BASE_URL`: must be `https://nyayaapi.deepwebstudio.dev/api/v1`. The images job fails ("Set the repository variable CMS_API_BASE_URL")
+     when it is missing or not of the form `https://.../api/v1`, and the CMS image is built with it.
+5. `<commit>` is understood as the merge commit on `main` (full 40-character id), see section 4b.
 
 **Order**
-1. **Merge to `main`.** CI runs the tests and builds the API image for the merge commit `<commit>`.
+1. **Merge to `main`.** CI runs the tests and, if `DEPLOY_ENABLED` is `true`, builds and publishes the images tagged with the merge commit `<commit>`.
 2. **The automatic deployment stops by itself.** `deploy.sh` runs a read-only migration plan, finds 012 pending and aborts
-   before restarting anything. The running release stays. This is expected and safe. (If `DEPLOY_ENABLED` is not `true`
-   nothing is deployed yet; go on.)
+   before restarting anything. The running release stays. This is expected and safe. It has already pulled the new image onto the server,
+   which is what the apply command in step 7 uses. (If `DEPLOY_ENABLED` is not `true` nothing is published or deployed, and step 7 has no image:
+   this is the case Gate A item 4 tells you to stop on.)
 3. **Backup**, section 1 (`./backup.sh`, verify, copy off-server).
 4. **Quiet period.** Tell the team no CMS publishing or admin changes are in progress.
 5. **Dry run**, step 4b: pending list is exactly `012_quiz_lifelines.sql`.
