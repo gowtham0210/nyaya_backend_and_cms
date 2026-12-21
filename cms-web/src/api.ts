@@ -15,7 +15,7 @@ export type Doc = Record<string, any>;
 
 type Session = { accessToken: string; refreshToken: string; expiresAt: number; userId: string; email: string };
 export type ApiError = { code?: string; message?: string; details?: any };
-export type Reply = { status: number; data: any; error?: ApiError };
+export type Reply = { status: number; data: any; error?: ApiError; meta?: any };
 
 const read = (): Session | null => {
   try {
@@ -28,7 +28,7 @@ let session: Session | null = read();
 let onEnd: (() => void) | null = null;
 
 /** Raw request. Never throws: a network failure is status 0. */
-async function send(method: string, path: string, body?: unknown, bearer?: string): Promise<Reply> {
+async function send(method: string, path: string, body?: unknown, bearer?: string, extra?: Record<string, string>): Promise<Reply> {
   try {
     const r = await fetch(`${API_BASE}${path}`, {
       method,
@@ -36,11 +36,12 @@ async function send(method: string, path: string, body?: unknown, bearer?: strin
         Accept: 'application/json',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+        ...(extra ?? {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const j = await r.json().catch(() => ({}));
-    return { status: r.status, data: j?.data, error: j?.error };
+    return { status: r.status, data: j?.data, error: j?.error, ...(j?.meta !== undefined ? { meta: j.meta } : {}) };
   } catch {
     return { status: 0, data: null, error: { code: 'NETWORK', message: 'Cannot reach the Nyaya Kural server.' } };
   }
@@ -81,12 +82,13 @@ function refresh(): Promise<boolean> {
 }
 
 /** Authenticated call. Renews the access token shortly before it expires, and once more after a 401. */
-async function call(method: string, path: string, body?: unknown): Promise<Reply> {
+/** [extra] adds request headers (for example If-Match). Exported for the item screens (Legal FAQs). */
+export async function call(method: string, path: string, body?: unknown, extra?: Record<string, string>): Promise<Reply> {
   if (!session) return { status: 401, data: null, error: { code: 'UNAUTHORIZED', message: 'Sign in first.' } };
   if (session.expiresAt - 30 < Date.now() / 1000) await refresh();
   if (!session) return { status: 401, data: null, error: { code: 'UNAUTHORIZED', message: 'Your session has ended. Sign in again.' } };
-  let r = await send(method, path, body, session.accessToken);
-  if (r.status === 401 && (await refresh()) && session) r = await send(method, path, body, session.accessToken);
+  let r = await send(method, path, body, session.accessToken, extra);
+  if (r.status === 401 && (await refresh()) && session) r = await send(method, path, body, session.accessToken, extra);
   return r;
 }
 
