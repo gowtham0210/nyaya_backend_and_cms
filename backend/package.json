@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "dev:isolated": "node scripts/isolated-dev-server.js 5000",
     "test": "node --require ./tests/setup-env.js --test \"tests/**/*.test.js\"",
     "migrate": "node scripts/migrate.js",
     "seed:content": "node scripts/seed-content.js",
