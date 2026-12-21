@@ -83,6 +83,9 @@ module.exports = {
   quiz: {
     sessionTtlMinutes: parseInt(process.env.QUIZ_SESSION_TTL_MINUTES, 10) || 120, // PLACEHOLDER pending approval
     maxSubjectQuestions: 20,
+    // Lifelines (50-50 and Poll). Approved: 2 uses of each per session; a Poll needs 20 distinct other users' real votes.
+    lifelineLimit: 2,
+    pollMinVotes: 20,
   },
   // Seconds after expiry during which a submit still counts as on time (network delay). 0 = strict.
   exams: { submitGraceSeconds: parseInt(process.env.EXAM_SUBMIT_GRACE_SECONDS, 10) || 0 },

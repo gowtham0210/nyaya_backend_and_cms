@@ -962,6 +962,66 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '410': { $ref: '#/components/responses/Error' }
+  /quiz-sessions/{id}/lifelines/fifty-fifty:
+    post:
+      summary: Use the 50-50 lifeline
+      description: "Returns `{questionId, hiddenIndexes:[a,b], usesLeft, repeated}`: two WRONG options the app should hide. The correct answer is never returned. Chosen once on the server and stored, so a retry returns the same two options and is not counted again (`repeated:true`). At most 2 questions per session (409 `LIFELINE_LIMIT_REACHED`). Refused for an answered question (409 `ALREADY_ANSWERED`), a question outside the session (400 `QUESTION_NOT_IN_SESSION`), a finished or expired session, and another account's session (404). Submitting an answer for a hidden option returns 400 `OPTION_ELIMINATED`. Needs migration 012."
+      operationId: useFiftyFifty
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Quiz session id (UUID)" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [questionId]
+              properties:
+                questionId: { type: string, description: "A question id of this session, not yet answered" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
+  /quiz-sessions/{id}/lifelines/poll:
+    post:
+      summary: Use the Poll lifeline
+      description: "Returns real audience percentages `{questionId, available:true, percentages:[...per option, adding to 100], sampleSize, usesLeft, repeated}`. Built only from other learners' quiz-session answers (one vote per learner, their own vote, exam answers and battle answers are excluded); the authored `chosenPct` is never used. With fewer than 20 eligible voters the answer is 409 `NOT_ENOUGH_VOTES` (`details.minVotes`, `details.sampleSize`), nothing is stored and no use is spent. A shown poll is stored: a retry returns the same percentages and is not counted again. At most 2 questions per session (409 `LIFELINE_LIMIT_REACHED`). Needs migration 012."
+      operationId: usePoll
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Quiz session id (UUID)" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [questionId]
+              properties:
+                questionId: { type: string, description: "A question id of this session, not yet answered" }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '410': { $ref: '#/components/responses/Error' }
   /quiz-sessions/{id}/complete:
     post:
       summary: Complete a quiz session

@@ -4,7 +4,7 @@
 //   inspectSchema(db)    -> { status, ... } used by /health
 //   verifyStartupSchema  -> used by src/server.js: refuses to start when the schema is not complete
 // scripts/migrate.js does not load this module or src/server.js, so migrations can always be run.
-const REQUIRED_MIGRATIONS = ['009_cms_content_tables.sql', '010_learner_normalization.sql', '011_legal_faqs.sql'];
+const REQUIRED_MIGRATIONS = ['009_cms_content_tables.sql', '010_learner_normalization.sql', '011_legal_faqs.sql', '012_quiz_lifelines.sql'];
 const REQUIRED_TABLES = [
   // 009
   'content_goals', 'content_subjects', 'content_passages', 'cms_content_state', 'cms_settings', 'cms_questions', 'cms_flashcards',
@@ -15,6 +15,8 @@ const REQUIRED_TABLES = [
   'auth_sessions', 'migration_archive_010',
   // 011 (the last one is the learner view)
   'legal_faq_categories', 'legal_faqs', 'legal_faqs_published',
+  // 012
+  'quiz_session_lifelines',
 ];
 const REQUIRED_CONSTRAINTS = ['user_profiles_deleted_consistent', 'battle_answers_question_fk', 'quiz_session_answers_question_fk',
   'exam_attempt_answers_question_fk', 'league_season_results_tier_fk', 'auth_refresh_tokens_session_fk',
@@ -55,7 +57,7 @@ async function inspectSchema(db) {
   return out;
 }
 
-const STEPS = 'Apply migrations 009, 010 and 011 as described in docs/DATABASE_MIGRATION_PLAN.md (backup first, then `npm run migrate`), then start this release. Nothing was changed.';
+const STEPS = 'Apply migrations 009, 010, 011 and 012 as described in docs/DATABASE_MIGRATION_PLAN.md (backup first, then `npm run migrate`), then start this release. Nothing was changed.';
 
 /** Human-readable, credential-free explanation of a failed check (names of migrations, tables and constraints only). */
 function describeProblem(s) {
@@ -65,7 +67,7 @@ function describeProblem(s) {
   if (s.missingTables.length) parts.push(`missing tables: ${s.missingTables.join(', ')}`);
   if (s.missingConstraints.length) parts.push(`missing constraints: ${s.missingConstraints.join(', ')}`);
   if (s.missingTriggers.length) parts.push(`missing triggers: ${s.missingTriggers.join(', ')}`);
-  return `This backend release requires migrations 009, 010 and 011; ${parts.join('; ')}.`;
+  return `This backend release requires migrations 009, 010, 011 and 012; ${parts.join('; ')}.`;
 }
 
 /**

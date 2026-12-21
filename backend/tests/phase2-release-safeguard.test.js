@@ -41,8 +41,9 @@ test('inspectSchema: fully migrated schema is ok; no required item is missing', 
   const s = await inspectSchema(wrap(full));
   assert.strictEqual(s.status, 'ok');
   assert.deepStrictEqual([s.missingMigrations, s.missingTables, s.missingConstraints, s.missingTriggers], [[], [], [], []]);
-  assert.strictEqual(s.latestApplied, '011_legal_faqs.sql');
+  assert.strictEqual(s.latestApplied, '012_quiz_lifelines.sql');
   assert.ok(REQUIRED_MIGRATIONS.includes('011_legal_faqs.sql'), '011 (Legal FAQs) is a required migration');
+  assert.ok(REQUIRED_MIGRATIONS.includes('012_quiz_lifelines.sql') && REQUIRED_TABLES.includes('quiz_session_lifelines'), '012 (lifelines) is required');
   assert.ok(REQUIRED_TABLES.length >= 27);
 });
 
@@ -53,11 +54,11 @@ test('inspectSchema: schema with migrations 001-008 only is outdated and names 0
   assert.ok(s.missingTables.includes('auth_sessions') && s.missingTables.includes('cms_questions'));
 });
 
-test('inspectSchema: 009 only is outdated (010 and 011 missing); recorded but table missing is incomplete; no tracking table counts as nothing applied', async () => {
+test('inspectSchema: 009 only is outdated (010, 011 and 012 missing); recorded but table missing is incomplete; no tracking table counts as nothing applied', async () => {
   const only009 = await build('009_cms_content_tables.sql');
   const s9 = await inspectSchema(wrap(only009));
   assert.strictEqual(s9.status, 'outdated');
-  assert.deepStrictEqual(s9.missingMigrations, ['010_learner_normalization.sql', '011_legal_faqs.sql']);
+  assert.deepStrictEqual(s9.missingMigrations, ['010_learner_normalization.sql', '011_legal_faqs.sql', '012_quiz_lifelines.sql']);
   const s = await inspectSchema(wrap(half));
   assert.strictEqual(s.status, 'incomplete');
   assert.deepStrictEqual(s.missingTables, ['auth_sessions']);
@@ -67,11 +68,11 @@ test('inspectSchema: 009 only is outdated (010 and 011 missing); recorded but ta
   assert.strictEqual(sb.latestApplied, null);
 });
 
-test('inspectSchema: 001-010 without 011 is outdated and names only 011; 011 recorded but its table, trigger or constraint missing is incomplete', async () => {
+test('inspectSchema: 001-010 is outdated and names 011 and 012; 011 recorded but its table, trigger or constraint missing is incomplete', async () => {
   const upTo010 = await build('010_learner_normalization.sql');
   const o = await inspectSchema(wrap(upTo010));
   assert.strictEqual(o.status, 'outdated');
-  assert.deepStrictEqual(o.missingMigrations, ['011_legal_faqs.sql']);
+  assert.deepStrictEqual(o.missingMigrations, ['011_legal_faqs.sql', '012_quiz_lifelines.sql']);
   assert.ok(o.missingTables.includes('legal_faqs') && o.missingTables.includes('legal_faqs_published') && o.missingTables.includes('legal_faq_categories'));
   const noView = await build(); await noView.exec('drop view public.legal_faqs_published');
   const v = await inspectSchema(wrap(noView));
@@ -138,7 +139,7 @@ test('GET /health: migrated schema -> status ok, release 0.2.0, schema ok, no co
   assert.strictEqual(d.status, 'ok'); assert.strictEqual(d.version, '0.2.0');
   assert.strictEqual(d.schema.status, 'ok');
   assert.deepStrictEqual(d.schema.required, REQUIRED_MIGRATIONS);
-  assert.strictEqual(d.schema.latestApplied, '011_legal_faqs.sql');
+  assert.strictEqual(d.schema.latestApplied, '012_quiz_lifelines.sql');
   const body = JSON.stringify(res.body);
   for (const bad of ['password', 'postgres://', '5434', 'nyaya_v3_dev', 'host']) assert.ok(!body.toLowerCase().includes(bad.toLowerCase()), bad);
 });
