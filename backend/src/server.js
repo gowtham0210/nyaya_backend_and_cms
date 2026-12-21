@@ -5,7 +5,7 @@ const { startTokenCleanup } = require('./jobs/token-cleanup');
 const { verifyStartupSchema } = require('./db/schema-check');
 
 async function main() {
-  // This release needs migrations 009 and 010. Refuse to listen on an older (or half-migrated) schema; see src/db/schema-check.js.
+  // This release needs migrations 009, 010 and 011. Refuse to listen on an older (or half-migrated) schema; see src/db/schema-check.js.
   await verifyStartupSchema({ db: { query }, configured: isConfigured() });
 
   const server = app.listen(port, () => {

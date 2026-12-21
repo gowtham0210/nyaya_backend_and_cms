@@ -6,13 +6,15 @@ info:
   version: 0.1.0
   description: REST API backend for Nyaya Kural.
 servers:
+  - url: https://nyayaapi.deepwebstudio.dev/api/v1
+    description: Production
   - url: http://localhost:5000/api/v1
     description: Local development
 paths:
   /health:
     get:
       summary: Service health check
-      description: "Liveness check including PostgreSQL connectivity and the state of the migrations this release requires (009 and 010). status is `degraded` when a required migration is missing or incomplete. Release 0.2.0 refuses to start on such a schema; the previous release reports 0.1.0 and has no schema field. Contains migration, table, constraint and trigger names only, never connection details."
+      description: "Liveness check including PostgreSQL connectivity and the state of the migrations this release requires (009, 010 and 011). status is `degraded` when a required migration is missing or incomplete. Release 0.2.0 refuses to start on such a schema; the previous release reports 0.1.0 and has no schema field. Contains migration, table, constraint and trigger names only, never connection details."
       operationId: getHealth
       tags: [System]
       security: []
@@ -43,7 +45,7 @@ paths:
                         required: [status, required]
                         properties:
                           status: { type: string, enum: [ok, outdated, incomplete, unknown, not_configured] }
-                          required: { type: array, items: { type: string }, example: ['009_cms_content_tables.sql', '010_learner_normalization.sql'] }
+                          required: { type: array, items: { type: string }, example: ['009_cms_content_tables.sql', '010_learner_normalization.sql', '011_legal_faqs.sql'] }
                           latestApplied: { type: string, nullable: true }
                           missingMigrations: { type: array, items: { type: string } }
                           missingTables: { type: array, items: { type: string } }
@@ -4585,6 +4587,421 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /legal-faqs/categories:
+    get:
+      summary: List Legal FAQ categories
+      description: "Public, no sign-in. Every ACTIVE category, in editor order (`sortOrder`, then name), including a category that has no published FAQ yet (`faqCount` 0). Inactive categories are never listed. `faqCount` counts published FAQs only. Takes no query parameters (unknown ones give 400)."
+      operationId: listLegalFaqCategories
+      tags: ["Legal FAQs"]
+      security: []
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { type: array, items: { $ref: '#/components/schemas/LegalFaqCategory' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /legal-faqs:
+    get:
+      summary: List Legal FAQs
+      description: "Public, no sign-in. Published FAQs under active categories only (read from the `legal_faqs_published` view). Each item carries the question and its full answer (the same text as `GET /legal-faqs/{id}`; `answer` is plain text with **bold** markers only). `search` matches the QUESTION text only (never the answer): case-insensitive, partial; `%`, `_` and `\\` are ordinary characters. Without `category_id` all categories are searched. Order is a stable pseudo-random order that depends only on `seed` and the FAQ: send the `meta.seed` of the first page with every next page of the same session and the pages never repeat or skip a FAQ; without `seed` a new one is generated and returned in `meta.seed` (a new session = a new order). Unknown query parameters give 400. A page past the end is an empty list."
+      operationId: listLegalFaqs
+      tags: ["Legal FAQs"]
+      security: []
+      parameters:
+        - { name: category_id, in: query, required: false, schema: { type: string, format: uuid }, description: "Only this category (an unknown or inactive category gives an empty list)" }
+        - { name: search, in: query, required: false, schema: { type: string, maxLength: 100 }, description: "Words to find in the question title. Empty = no search." }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 }, description: "Page number" }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 20 }, description: "Items per page" }
+        - { name: seed, in: query, required: false, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }, description: "Session seed for the stable shuffled order. Reuse meta.seed from the first response." }
+      responses:
+        '200':
+          description: A page of FAQs (questions only)
+          content:
+            application/json:
+              schema: { type: object, required: [success, data, meta], properties: { success: { type: boolean, example: true }, data: { type: array, items: { $ref: '#/components/schemas/LegalFaqListItem' } }, meta: { type: object, properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer }, totalPages: { type: integer }, seed: { type: string, description: The seed that produced this order; send it with the next pages } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /legal-faqs/{id}:
+    get:
+      summary: Get one Legal FAQ
+      description: "Public, no sign-in. The question and the full answer. `answer` is plain text with **bold** markers only (no HTML). 404 NOT_FOUND for an unknown id, a draft, an unpublished FAQ and a FAQ in an inactive category alike. 400 if the id is not a UUID."
+      operationId: getLegalFaq
+      tags: ["Legal FAQs"]
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "FAQ id (UUID)" }
+      responses:
+        '200':
+          description: The FAQ
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqDetail' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /admin/cms/legal-faq-categories:
+    get:
+      summary: List Legal FAQ categories (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Includes inactive categories, with `faqCount` and `publishedCount`. `meta` is { total, limit, offset }."
+      operationId: adminCmsListLegalFaqCategories
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: "Part of the category name" }
+        - { name: isActive, in: query, schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200':
+          description: A page of categories
+          content:
+            application/json:
+              schema: { type: object, required: [success, data, meta], properties: { success: { type: boolean, example: true }, data: { type: array, items: { $ref: '#/components/schemas/LegalFaqAdminCategory' } }, meta: { type: object, properties: { total: { type: integer }, limit: { type: integer }, offset: { type: integer } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a Legal FAQ category (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Categories: `name` (1-100 chars, unique ignoring case and spaces), `slug` (lower-case letters, digits and single hyphens, up to 80, unique), `description` (up to 500), `sortOrder` (integer >= 0), `isActive` (boolean). Unknown fields give 400. Errors: 409 DUPLICATE_SLUG, 409 DUPLICATE_NAME. Response has `ETag` and `Location`. Recorded in the audit log (entity `legal_faq_category`)."
+      operationId: adminCmsCreateLegalFaqCategory
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalFaqCategoryInput' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdminCategory' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/legal-faq-categories/{id}:
+    get:
+      summary: Get a Legal FAQ category (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Response has an `ETag` (the rowVersion)."
+      operationId: adminCmsGetLegalFaqCategory
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Category id (UUID)" }
+      responses:
+        '200':
+          description: The category
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdminCategory' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a Legal FAQ category (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Full replacement: omitted optional fields go back to their defaults. Categories: `name` (1-100 chars, unique ignoring case and spaces), `slug` (lower-case letters, digits and single hyphens, up to 80, unique), `description` (up to 500), `sortOrder` (integer >= 0), `isActive` (boolean). Unknown fields give 400. Errors: 428, 409 VERSION_CONFLICT, 409 DUPLICATE_SLUG / DUPLICATE_NAME, 404."
+      operationId: adminCmsReplaceLegalFaqCategory
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Category id (UUID)" }
+        - { name: If-Match, in: header, required: false, schema: { type: string }, description: "The rowVersion you last read (plain number, quoted or weak ETag form). REQUIRED unless you send `rowVersion` in the body. Missing: 428 PRECONDITION_REQUIRED. Stale: 409 VERSION_CONFLICT with `details.currentRowVersion` and `details.current`." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalFaqCategoryInput' }
+      responses:
+        '200':
+          description: The updated category (rowVersion + 1)
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdminCategory' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change a Legal FAQ category (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Only the fields you send change (at least one). Setting `isActive` to false hides the category and all its FAQs from learners at once. Errors as for PUT."
+      operationId: adminCmsPatchLegalFaqCategory
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Category id (UUID)" }
+        - { name: If-Match, in: header, required: false, schema: { type: string }, description: "The rowVersion you last read (plain number, quoted or weak ETag form). REQUIRED unless you send `rowVersion` in the body. Missing: 428 PRECONDITION_REQUIRED. Stale: 409 VERSION_CONFLICT with `details.currentRowVersion` and `details.current`." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalFaqCategoryInput' }
+      responses:
+        '200':
+          description: The updated category
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdminCategory' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a Legal FAQ category (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. A category that still has FAQs (draft or published) cannot be deleted: 409 HAS_FAQS with `details.faqCount`. Make it inactive instead, or delete or move its FAQs first."
+      operationId: adminCmsDeleteLegalFaqCategory
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "Category id (UUID)" }
+        - { name: If-Match, in: header, required: false, schema: { type: string }, description: "The rowVersion you last read (plain number, quoted or weak ETag form). REQUIRED unless you send `rowVersion` in the body. Missing: 428 PRECONDITION_REQUIRED. Stale: 409 VERSION_CONFLICT with `details.currentRowVersion` and `details.current`." }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { type: object, properties: { deleted: { type: boolean }, id: { type: string } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+  /admin/cms/legal-faqs:
+    get:
+      summary: List Legal FAQs (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Drafts included. Ordered by category, then `sortOrder`. `q` searches the question text only. `meta` is { total, limit, offset }."
+      operationId: adminCmsListLegalFaqs
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: q, in: query, schema: { type: string }, description: "Part of the question" }
+        - { name: category_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [draft, published] } }
+      responses:
+        '200':
+          description: A page of FAQs
+          content:
+            application/json:
+              schema: { type: object, required: [success, data, meta], properties: { success: { type: boolean, example: true }, data: { type: array, items: { $ref: '#/components/schemas/LegalFaqAdmin' } }, meta: { type: object, properties: { total: { type: integer }, limit: { type: integer }, offset: { type: integer } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Create a Legal FAQ draft (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. FAQ fields: `categoryId` (an existing category), `question` (3-300 chars, plain text, unique per category ignoring case and spaces), `answer` (1-10000 chars; plain text with **bold** markers only: no HTML, every `**` must be closed), `sortOrder` (integer >= 0). A FAQ is created as a draft; `status` and `publishedAt` cannot be sent (use publish / unpublish; the database sets `publishedAt`). Unknown fields give 400. Errors: 400 (invalid input or unknown category), 409 DUPLICATE_QUESTION. Response has `ETag` and `Location`. Audit entity `legal_faq`."
+      operationId: adminCmsCreateLegalFaq
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalFaqInput' }
+      responses:
+        '201':
+          description: Created (status draft)
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdmin' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /admin/cms/legal-faqs/bulk:
+    post:
+      summary: Bulk-create Legal FAQs as drafts (admin)
+      description: "Admin only (role read from the database). Creates up to 500 FAQs in ONE transaction, always as **drafts** (never published; publish with POST .../{id}/publish). Each item names its category by `categoryId` or by `category` (its name, case-insensitive). A category that does not exist is an error unless `createMissingCategories` is true, which creates it (active, slug from the name). A question that already exists in the category (same text ignoring case and outer spaces), or repeats earlier in the request, is **skipped**, never overwritten, so running the same file twice is safe. Default mode is atomic: any invalid row refuses the whole request (400 with `details.errors`, nothing saved). With `?partial=true` valid rows are saved and every other row is reported. Item rules are the same as for a single FAQ (answer: plain text, only **bold**, no HTML). Each created FAQ and category gets an audit row. Errors: 400, 401, 403."
+      operationId: adminCmsBulkLegalFaqs
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: partial, in: query, schema: { type: boolean, default: false }, description: "Save the valid rows and report the others instead of refusing everything" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalFaqBulkRequest' }
+      responses:
+        '200':
+          description: Result with one entry per submitted row
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqBulkResult' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /admin/cms/legal-faqs/{id}:
+    get:
+      summary: Get a Legal FAQ (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Drafts included. Response has an `ETag` (the rowVersion)."
+      operationId: adminCmsGetLegalFaq
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "FAQ id (UUID)" }
+      responses:
+        '200':
+          description: The FAQ
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdmin' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Replace a Legal FAQ (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. FAQ fields: `categoryId` (an existing category), `question` (3-300 chars, plain text, unique per category ignoring case and spaces), `answer` (1-10000 chars; plain text with **bold** markers only: no HTML, every `**` must be closed), `sortOrder` (integer >= 0). A FAQ is created as a draft; `status` and `publishedAt` cannot be sent (use publish / unpublish; the database sets `publishedAt`). Unknown fields give 400. Does not change the status: a published FAQ stays published and keeps its first `publishedAt`. Errors: 428, 409 VERSION_CONFLICT, 409 DUPLICATE_QUESTION, 404."
+      operationId: adminCmsReplaceLegalFaq
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "FAQ id (UUID)" }
+        - { name: If-Match, in: header, required: false, schema: { type: string }, description: "The rowVersion you last read (plain number, quoted or weak ETag form). REQUIRED unless you send `rowVersion` in the body. Missing: 428 PRECONDITION_REQUIRED. Stale: 409 VERSION_CONFLICT with `details.currentRowVersion` and `details.current`." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalFaqInput' }
+      responses:
+        '200':
+          description: The updated FAQ (rowVersion + 1)
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdmin' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change a Legal FAQ (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Only the fields you send change (at least one). Errors as for PUT."
+      operationId: adminCmsPatchLegalFaq
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "FAQ id (UUID)" }
+        - { name: If-Match, in: header, required: false, schema: { type: string }, description: "The rowVersion you last read (plain number, quoted or weak ETag form). REQUIRED unless you send `rowVersion` in the body. Missing: 428 PRECONDITION_REQUIRED. Stale: 409 VERSION_CONFLICT with `details.currentRowVersion` and `details.current`." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalFaqInput' }
+      responses:
+        '200':
+          description: The updated FAQ
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdmin' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete a Legal FAQ (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Deletes a draft or a published FAQ. Recorded in the audit log with its content."
+      operationId: adminCmsDeleteLegalFaq
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "FAQ id (UUID)" }
+        - { name: If-Match, in: header, required: false, schema: { type: string }, description: "The rowVersion you last read (plain number, quoted or weak ETag form). REQUIRED unless you send `rowVersion` in the body. Missing: 428 PRECONDITION_REQUIRED. Stale: 409 VERSION_CONFLICT with `details.currentRowVersion` and `details.current`." }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { type: object, properties: { deleted: { type: boolean }, id: { type: string } } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+  /admin/cms/legal-faqs/{id}/publish:
+    post:
+      summary: Publish a Legal FAQ (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Makes the FAQ visible to learners (when its category is active). The database sets `publishedAt` to now (also when republishing a draft). Needs the rowVersion (If-Match or body `rowVersion`). Repeating the action on a FAQ already in that state changes nothing. Recorded in the audit log as an update (status before and after)."
+      operationId: adminCmsPublishLegalFaq
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "FAQ id (UUID)" }
+        - { name: If-Match, in: header, required: false, schema: { type: string }, description: "The rowVersion you last read (plain number, quoted or weak ETag form). REQUIRED unless you send `rowVersion` in the body. Missing: 428 PRECONDITION_REQUIRED. Stale: 409 VERSION_CONFLICT with `details.currentRowVersion` and `details.current`." }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { rowVersion: { type: integer } } }
+      responses:
+        '200':
+          description: The FAQ in its new state
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdmin' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
+  /admin/cms/legal-faqs/{id}/unpublish:
+    post:
+      summary: Unpublish a Legal FAQ (admin)
+      description: "Admin only (role read from the database). Errors use the standard envelope: 401, 403. Returns the FAQ to draft: it disappears from the learner APIs at once and `publishedAt` is cleared. Needs the rowVersion (If-Match or body `rowVersion`). Repeating the action on a FAQ already in that state changes nothing. Recorded in the audit log as an update (status before and after)."
+      operationId: adminCmsUnpublishLegalFaq
+      tags: ["CMS Legal FAQs"]
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid }, description: "FAQ id (UUID)" }
+        - { name: If-Match, in: header, required: false, schema: { type: string }, description: "The rowVersion you last read (plain number, quoted or weak ETag form). REQUIRED unless you send `rowVersion` in the body. Missing: 428 PRECONDITION_REQUIRED. Stale: 409 VERSION_CONFLICT with `details.currentRowVersion` and `details.current`." }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { rowVersion: { type: integer } } }
+      responses:
+        '200':
+          description: The FAQ in its new state
+          content:
+            application/json:
+              schema: { type: object, required: [success, data], properties: { success: { type: boolean, example: true }, data: { $ref: '#/components/schemas/LegalFaqAdmin' } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '428': { $ref: '#/components/responses/Error' }
 components:
   securitySchemes:
     supabaseAuth:
@@ -4789,3 +5206,120 @@ components:
             code: { type: string, example: NOT_FOUND }
             message: { type: string }
             details: {}
+    LegalFaqCategory:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        sortOrder: { type: integer }
+        faqCount: { type: integer, description: Published FAQs in the category }
+    LegalFaqListItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        categoryId: { type: string, format: uuid }
+        categoryName: { type: string }
+        categorySlug: { type: string }
+        question: { type: string }
+        answer: { type: string, description: "Plain text; **bold** is the only markup. Render it without interpreting HTML." }
+    LegalFaqDetail:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        categoryId: { type: string, format: uuid }
+        categoryName: { type: string }
+        categorySlug: { type: string }
+        question: { type: string }
+        answer: { type: string, description: "Plain text; **bold** is the only markup. Render it without interpreting HTML." }
+        updatedAt: { type: string, format: date-time }
+    LegalFaqCategoryInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        slug: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        sortOrder: { type: integer, minimum: 0 }
+        isActive: { type: boolean }
+        rowVersion: { type: integer, description: "Alternative to the If-Match header (PUT and PATCH only)" }
+    LegalFaqAdminCategory:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        rowVersion: { type: integer }
+        faqCount: { type: integer, description: Only in lists and GET one }
+        publishedCount: { type: integer, description: Only in lists and GET one }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        createdBy: { type: string, format: uuid, nullable: true }
+        updatedBy: { type: string, format: uuid, nullable: true }
+    LegalFaqInput:
+      type: object
+      properties:
+        categoryId: { type: string, format: uuid }
+        question: { type: string, minLength: 3, maxLength: 300 }
+        answer: { type: string, minLength: 1, maxLength: 10000, description: "Plain text with **bold** markers only; no HTML" }
+        sortOrder: { type: integer, minimum: 0 }
+        rowVersion: { type: integer, description: "Alternative to the If-Match header (PUT and PATCH only)" }
+    LegalFaqBulkRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            required: [question, answer]
+            properties:
+              category: { type: string, description: "Category name (case-insensitive). Give this or categoryId." }
+              categoryId: { type: string, format: uuid }
+              question: { type: string, minLength: 3, maxLength: 300 }
+              answer: { type: string, minLength: 1, maxLength: 10000, description: "Plain text with **bold** markers only; no HTML" }
+              sortOrder: { type: integer, minimum: 0, description: "Default: after the last FAQ of the category" }
+        createMissingCategories: { type: boolean, default: false }
+    LegalFaqBulkResult:
+      type: object
+      properties:
+        success: { type: boolean, description: "false when any row failed (partial mode)" }
+        mode: { type: string, enum: [atomic, partial] }
+        total: { type: integer }
+        created: { type: integer }
+        updated: { type: integer, description: "Always 0: existing FAQs are never changed by an upload" }
+        skipped: { type: integer }
+        failed: { type: integer }
+        categoriesCreated: { type: integer }
+        errors: { type: array, items: { type: object } }
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer, description: "Position in the request (0-based)" }
+              id: { type: string, format: uuid }
+              status: { type: string, enum: [created, skipped, failed] }
+              reason: { type: string }
+              code: { type: string }
+    LegalFaqAdmin:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        categoryId: { type: string, format: uuid }
+        categoryName: { type: string }
+        question: { type: string }
+        answer: { type: string }
+        sortOrder: { type: integer }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: string, format: date-time, nullable: true, description: Set by the database when published, cleared when unpublished }
+        rowVersion: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        createdBy: { type: string, format: uuid, nullable: true }
+        updatedBy: { type: string, format: uuid, nullable: true }
