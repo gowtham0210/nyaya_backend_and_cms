@@ -5,6 +5,8 @@ router.use('/health', require('./health.routes'));
 // Public content (no authentication). Phase 1.
 router.use('/laws', require('./laws.routes'));
 router.use('/search', require('./search.routes'));
+// Legal FAQs: public, read-only (published FAQs under active categories).
+router.use('/legal-faqs', require('./legal-faq.routes'));
 router.use('/', require('./learning.routes'));
 router.use('/', require('./discover.routes'));
 
@@ -29,5 +31,8 @@ router.use('/', require('./cms.routes'));
 
 // CMS: individual content APIs per resource (admin only), on the normalized content tables. Phase 9 / B2.
 router.use('/', require('./cms-items.routes'));
+
+// CMS: Legal FAQ categories and FAQs (admin only). Migration 011.
+router.use('/', require('./legal-faq-admin.routes'));
 
 module.exports = router;

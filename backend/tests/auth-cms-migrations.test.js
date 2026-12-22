@@ -358,6 +358,7 @@ test('a failed statement inside a transaction leaves no partial data (rolls back
 test('the new tables can be dropped in reverse order without touching the 18 existing tables (rollback path)', async () => {
   await pg.exec('begin');
   try {
+    await pg.exec('drop view public.legal_faqs_published; drop table public.legal_faqs, public.legal_faq_categories'); // migration 011 is rolled back first: it references auth_accounts
     await pg.exec('drop table public.auth_sessions, public.cms_audit_log, public.cms_daily_quiz_questions, public.cms_daily_quizzes, public.cms_exam_section_questions, public.cms_exam_sections, public.cms_exams, public.cms_judgment_questions, public.cms_judgments, public.cms_feed_items, public.cms_act_sections, public.cms_acts, public.cms_old_new, public.cms_tips, public.cms_flashcards, public.cms_questions, public.cms_settings, public.cms_content_state, public.content_passages, public.content_subjects, public.content_goals, public.cms_content_history, public.cms_content, public.auth_password_resets, public.auth_refresh_tokens, public.auth_accounts');
     const have = new Set((await pg.query(`select table_name from information_schema.tables where table_schema='public'`)).rows.map((r) => r.table_name));
     for (const t of NEW_TABLES) assert.ok(!have.has(t), `${t} should be gone`);

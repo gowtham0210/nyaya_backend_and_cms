@@ -9,6 +9,8 @@ exports.start = asyncHandler(async (req, res) => success(res, await quiz.startSe
 exports.getSession = asyncHandler(async (req, res) => success(res, await quiz.getSession(req.user.id, req.valid.params.id)));
 exports.getQuestions = asyncHandler(async (req, res) => success(res, await quiz.getQuestions(req.user.id, req.valid.params.id)));
 exports.answer = asyncHandler(async (req, res) => success(res, await quiz.submitAnswer(req.user.id, req.valid.params.id, req.valid.body)));
+exports.fiftyFifty = asyncHandler(async (req, res) => success(res, await quiz.useFiftyFifty(req.user.id, req.valid.params.id, req.valid.body)));
+exports.poll = asyncHandler(async (req, res) => success(res, await quiz.usePoll(req.user.id, req.valid.params.id, req.valid.body)));
 exports.complete = asyncHandler(async (req, res) => success(res, await quiz.complete(req.user.id, req.valid.params.id)));
 exports.result = asyncHandler(async (req, res) => success(res, await quiz.getResult(req.user.id, req.valid.params.id)));
 exports.history = asyncHandler(async (req, res) => paged(res, await quiz.history(req.user.id, req.valid.query)));

@@ -1,10 +1,10 @@
-// Release schema safeguard. This backend release REQUIRES migrations 009 (normalized CMS tables) and 010 (learner
-// normalization). It cannot run on an older schema, and the previous release cannot run on this one. This module only
+// Release schema safeguard. This backend release REQUIRES migrations 009 (normalized CMS tables), 010 (learner
+// normalization) and 011 (Legal FAQs). It cannot run on an older schema, and the previous release cannot run on this one. This module only
 // READS (select statements on schema_migrations and the catalogs); it never changes anything and never throws.
 //   inspectSchema(db)    -> { status, ... } used by /health
 //   verifyStartupSchema  -> used by src/server.js: refuses to start when the schema is not complete
 // scripts/migrate.js does not load this module or src/server.js, so migrations can always be run.
-const REQUIRED_MIGRATIONS = ['009_cms_content_tables.sql', '010_learner_normalization.sql'];
+const REQUIRED_MIGRATIONS = ['009_cms_content_tables.sql', '010_learner_normalization.sql', '011_legal_faqs.sql', '012_quiz_lifelines.sql'];
 const REQUIRED_TABLES = [
   // 009
   'content_goals', 'content_subjects', 'content_passages', 'cms_content_state', 'cms_settings', 'cms_questions', 'cms_flashcards',
@@ -13,10 +13,15 @@ const REQUIRED_TABLES = [
   // 010
   'battle_questions', 'quiz_session_questions', 'exam_attempt_sections', 'exam_attempt_questions', 'league_season_tiers',
   'auth_sessions', 'migration_archive_010',
+  // 011 (the last one is the learner view)
+  'legal_faq_categories', 'legal_faqs', 'legal_faqs_published',
+  // 012
+  'quiz_session_lifelines',
 ];
 const REQUIRED_CONSTRAINTS = ['user_profiles_deleted_consistent', 'battle_answers_question_fk', 'quiz_session_answers_question_fk',
-  'exam_attempt_answers_question_fk', 'league_season_results_tier_fk', 'auth_refresh_tokens_session_fk'];
-const REQUIRED_TRIGGERS = ['auth_accounts_email_mirror', 'user_profiles_goal_sync', 'user_settings_goal_force'];
+  'exam_attempt_answers_question_fk', 'league_season_results_tier_fk', 'auth_refresh_tokens_session_fk',
+  'legal_faq_categories_slug_key', 'legal_faqs_category_id_fkey', 'legal_faqs_status_published_at'];
+const REQUIRED_TRIGGERS = ['auth_accounts_email_mirror', 'user_profiles_goal_sync', 'user_settings_goal_force', 'legal_faqs_maintain_dates', 'legal_faq_categories_touch'];
 
 /**
  * status: 'ok' | 'outdated' (a required migration is not recorded) | 'incomplete' (recorded, but a table, constraint or trigger
@@ -52,7 +57,7 @@ async function inspectSchema(db) {
   return out;
 }
 
-const STEPS = 'Apply migrations 009 and 010 together as described in docs/DATABASE_MIGRATION_PLAN.md (backup first, then `npm run migrate`), then start this release. Nothing was changed.';
+const STEPS = 'Apply migrations 009, 010, 011 and 012 as described in docs/DATABASE_MIGRATION_PLAN.md (backup first, then `npm run migrate`), then start this release. Nothing was changed.';
 
 /** Human-readable, credential-free explanation of a failed check (names of migrations, tables and constraints only). */
 function describeProblem(s) {
@@ -62,7 +67,7 @@ function describeProblem(s) {
   if (s.missingTables.length) parts.push(`missing tables: ${s.missingTables.join(', ')}`);
   if (s.missingConstraints.length) parts.push(`missing constraints: ${s.missingConstraints.join(', ')}`);
   if (s.missingTriggers.length) parts.push(`missing triggers: ${s.missingTriggers.join(', ')}`);
-  return `This backend release requires migrations 009 and 010; ${parts.join('; ')}.`;
+  return `This backend release requires migrations 009, 010, 011 and 012; ${parts.join('; ')}.`;
 }
 
 /**

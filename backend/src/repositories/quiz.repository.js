@@ -74,4 +74,41 @@ async function countStartedOnDay(userId, day, timezone, excludeKinds) {
 const hasCompletedKindOnDay = async (userId, kind, day) =>
   (await db.query(`select 1 from public.quiz_sessions where user_id = $1 and kind = $2 and status = 'completed' and local_day = $3::date limit 1`, [userId, kind, day])).rowCount > 0;
 
-module.exports = { createSession, findSession, markStatus, listAnswers, insertAnswer, completeSession, listSessions, countStartedOnDay, hasCompletedKindOnDay };
+
+// ---- Lifelines (50-50 and Poll) ---------------------------------------------------------------
+const toLifeline = (r) => (r ? { kind: r.kind, questionId: r.question_id, hiddenIndexes: r.hidden_indexes, percentages: r.percentages, sampleSize: r.sample_size } : null);
+
+async function findLifeline(sessionId, questionId, kind, q = db) {
+  const r = await q.query('select kind, question_id, hidden_indexes, percentages, sample_size from public.quiz_session_lifelines where session_id = $1 and question_id = $2 and kind = $3', [sessionId, questionId, kind]);
+  return toLifeline(r.rows[0]);
+}
+const countLifelines = async (sessionId, kind, q = db) =>
+  (await q.query('select count(*)::int as n from public.quiz_session_lifelines where session_id = $1 and kind = $2', [sessionId, kind])).rows[0].n;
+async function insertLifeline(sessionId, questionId, kind, { hiddenIndexes = null, percentages = null, sampleSize = null }, q = db) {
+  await q.query(
+    'insert into public.quiz_session_lifelines (session_id, question_id, kind, hidden_indexes, percentages, sample_size) values ($1, $2, $3, $4::smallint[], $5::smallint[], $6)',
+    [sessionId, questionId, kind, hiddenIndexes, percentages, sampleSize]);
+}
+/** Options the session's owner may no longer choose for this question (hidden by 50-50). */
+async function hiddenOptions(sessionId, questionId, q = db) {
+  return (await findLifeline(sessionId, questionId, 'fifty_fifty', q))?.hiddenIndexes || [];
+}
+/**
+ * Real votes for one question: ONE vote per OTHER learner (their latest answer), from quiz sessions only. Exam and battle
+ * answers live in other tables and are never read. Returns the number of distinct voters and the votes per option.
+ */
+async function pollVotes(questionId, excludeUserId, optionCount, q = db) {
+  const r = await q.query(
+    `select chosen_index, count(*)::int as n from (
+       select distinct on (s.user_id) s.user_id, a.chosen_index
+         from public.quiz_session_answers a join public.quiz_sessions s on s.id = a.session_id
+        where a.question_id = $1 and s.user_id <> $2
+        order by s.user_id, a.answered_at desc
+     ) v group by chosen_index`,
+    [questionId, excludeUserId]);
+  const votes = Array(optionCount).fill(0);
+  for (const row of r.rows) if (row.chosen_index < optionCount) votes[row.chosen_index] += row.n;
+  return { voters: votes.reduce((a, b) => a + b, 0), votes };
+}
+
+module.exports = { findLifeline, countLifelines, insertLifeline, hiddenOptions, pollVotes, createSession, findSession, markStatus, listAnswers, insertAnswer, completeSession, listSessions, countStartedOnDay, hasCompletedKindOnDay };

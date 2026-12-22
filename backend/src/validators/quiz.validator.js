@@ -9,6 +9,7 @@ module.exports = {
     z.object({ kind: z.literal('judgment'), judgmentId: id }).strict(),
   ]),
   sessionParams: z.object({ id: z.string().uuid() }),
+  lifelineBody: z.object({ questionId: id }).strict(),
   answerBody: z.object({ questionId: id, chosenIndex: z.number().int().min(0).max(9) }).strict(),
   historyQuery: z.object({
     ...pagination,

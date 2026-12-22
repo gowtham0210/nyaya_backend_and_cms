@@ -14,6 +14,8 @@ router.post('/quiz-sessions', auth, validate({ body: v.startBody }), c.start);
 router.get('/quiz-sessions/:id', auth, validate({ params: v.sessionParams }), c.getSession);
 router.get('/quiz-sessions/:id/questions', auth, validate({ params: v.sessionParams }), c.getQuestions);
 router.post('/quiz-sessions/:id/answers', auth, validate({ params: v.sessionParams, body: v.answerBody }), c.answer);
+router.post('/quiz-sessions/:id/lifelines/fifty-fifty', auth, validate({ params: v.sessionParams, body: v.lifelineBody }), c.fiftyFifty);
+router.post('/quiz-sessions/:id/lifelines/poll', auth, validate({ params: v.sessionParams, body: v.lifelineBody }), c.poll);
 router.post('/quiz-sessions/:id/complete', auth, validate({ params: v.sessionParams }), c.complete);
 router.get('/quiz-sessions/:id/result', auth, validate({ params: v.sessionParams }), c.result);
 

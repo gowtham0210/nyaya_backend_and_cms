@@ -1,0 +1,443 @@
+{
+  "note": "Sample content copied from the dummy FAQ UI in the Flutter preview. Plain-language summaries for learning, not legal advice. Review before publishing.",
+  "categories": [
+    {
+      "name": "RTI Act",
+      "slug": "rti-act",
+      "description": "",
+      "sortOrder": 10,
+      "isActive": true
+    },
+    {
+      "name": "Marriage Law",
+      "slug": "marriage-law",
+      "description": "",
+      "sortOrder": 20,
+      "isActive": true
+    },
+    {
+      "name": "Family Law",
+      "slug": "family-law",
+      "description": "",
+      "sortOrder": 30,
+      "isActive": true
+    },
+    {
+      "name": "Consumer Protection",
+      "slug": "consumer-protection",
+      "description": "",
+      "sortOrder": 40,
+      "isActive": true
+    },
+    {
+      "name": "Property Law",
+      "slug": "property-law",
+      "description": "",
+      "sortOrder": 50,
+      "isActive": true
+    },
+    {
+      "name": "Criminal Law",
+      "slug": "criminal-law",
+      "description": "",
+      "sortOrder": 60,
+      "isActive": true
+    },
+    {
+      "name": "Constitutional Law",
+      "slug": "constitutional-law",
+      "description": "",
+      "sortOrder": 70,
+      "isActive": true
+    },
+    {
+      "name": "Cyber Law",
+      "slug": "cyber-law",
+      "description": "",
+      "sortOrder": 80,
+      "isActive": true
+    },
+    {
+      "name": "Labour Law",
+      "slug": "labour-law",
+      "description": "",
+      "sortOrder": 90,
+      "isActive": true
+    },
+    {
+      "name": "Women and Child Rights",
+      "slug": "women-and-child-rights",
+      "description": "",
+      "sortOrder": 100,
+      "isActive": true
+    }
+  ],
+  "faqs": [
+    {
+      "category": "RTI Act",
+      "question": "What is the RTI Act 2005?",
+      "answer": "The **Right to Information Act, 2005** empowers Indian citizens to request information from **public authorities**. It promotes **transparency and accountability** in government administration.",
+      "sortOrder": 10
+    },
+    {
+      "category": "RTI Act",
+      "question": "Who can file an RTI application?",
+      "answer": "Any **citizen of India** can file an RTI application. The applicant does **not have to give a reason** for asking for the information.",
+      "sortOrder": 20
+    },
+    {
+      "category": "RTI Act",
+      "question": "What is the fee for filing an RTI application?",
+      "answer": "For Central Government bodies the application fee is **₹10**. Applicants **below the poverty line** are exempt. Extra charges apply for **copies and inspection**, and State rules can differ.",
+      "sortOrder": 30
+    },
+    {
+      "category": "RTI Act",
+      "question": "How long does a Public Information Officer take to reply to an RTI request?",
+      "answer": "The **Public Information Officer (PIO)** must reply within **30 days**. If the information concerns the **life or liberty** of a person, the reply is due within **48 hours**.",
+      "sortOrder": 40
+    },
+    {
+      "category": "RTI Act",
+      "question": "What can I do if my RTI request is refused or ignored?",
+      "answer": "File a **first appeal** with the **First Appellate Authority** within **30 days**. If that fails, make a **second appeal** to the **Information Commission** within **90 days**.",
+      "sortOrder": 50
+    },
+    {
+      "category": "RTI Act",
+      "question": "Which information is exempt from disclosure under the RTI Act?",
+      "answer": "**Section 8** exempts information such as matters affecting the **sovereignty and security of India**, **Cabinet papers** (until the decision is taken), and information a **court has forbidden** to be published.",
+      "sortOrder": 60
+    },
+    {
+      "category": "RTI Act",
+      "question": "Does the RTI Act 2005 apply to private companies?",
+      "answer": "Not directly. It applies to **public authorities**, including bodies **substantially financed** by the government. A citizen can also seek information about a private body that a **public authority holds**.",
+      "sortOrder": 70
+    },
+    {
+      "category": "Marriage Law",
+      "question": "What is the minimum legal age for marriage in India?",
+      "answer": "Under the **Prohibition of Child Marriage Act, 2006**, the minimum age is **21 years for men** and **18 years for women**. A marriage below these ages is **voidable**, not automatically void.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Marriage Law",
+      "question": "What is the difference between a void and a voidable marriage?",
+      "answer": "A **void marriage** is invalid from the start, for example a **bigamous** marriage. A **voidable marriage** is valid until a court annuls it, for example when consent was obtained by **force or fraud**.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Marriage Law",
+      "question": "What are the grounds for divorce under the Hindu Marriage Act, 1955?",
+      "answer": "**Section 13** lists grounds such as **adultery, cruelty, desertion for two years, conversion** to another religion and **unsound mind**. Spouses can also divorce by **mutual consent** under Section 13B.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Marriage Law",
+      "question": "What is divorce by mutual consent?",
+      "answer": "Under **Section 13B**, both spouses file a **joint petition** after living apart for **one year**. A **six-month** waiting period normally follows, which courts may **waive** in suitable cases.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Marriage Law",
+      "question": "Can a couple of different religions marry under the Special Marriage Act, 1954?",
+      "answer": "Yes. The **Special Marriage Act, 1954** allows **inter-faith and inter-caste** marriage without conversion. The couple gives **30 days' notice** to the **Marriage Officer**, who invites objections before registering.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Marriage Law",
+      "question": "Is registration of a marriage compulsory in India?",
+      "answer": "In **Seema v. Ashwani Kumar (2006)** the **Supreme Court** directed that marriages of all religions be **registered**. A **marriage certificate** is important proof for visas, name change and succession claims.",
+      "sortOrder": 60
+    },
+    {
+      "category": "Family Law",
+      "question": "What is maintenance under Section 144 of the BNSS?",
+      "answer": "**Section 144 of the BNSS, 2023** (earlier Section 125 CrPC) lets a **wife, child or parent** who cannot support themselves claim **monthly maintenance** from a person with sufficient means.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Family Law",
+      "question": "Who is the natural guardian of a Hindu minor child?",
+      "answer": "Under the **Hindu Minority and Guardianship Act, 1956**, the **father** and then the **mother**. Courts decide custody on the **welfare of the child**, and a child under **five** normally stays with the mother.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Family Law",
+      "question": "Can a single person adopt a child in India?",
+      "answer": "Yes. Under the **Juvenile Justice Act, 2015** and **CARA** rules a single person can adopt. A **single woman** may adopt a child of any gender, but a **single man** cannot adopt a girl.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Family Law",
+      "question": "What is a Hindu Undivided Family?",
+      "answer": "A **Hindu Undivided Family (HUF)** consists of lineal descendants of a **common ancestor**, with their wives and unmarried daughters. The senior member is the **Karta**, and an HUF is taxed as a **separate entity**.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Family Law",
+      "question": "What are the basic conditions for a valid Hindu adoption?",
+      "answer": "Under the **Hindu Adoptions and Maintenance Act, 1956**, the child must be a **Hindu below 15 years** and unmarried, unless custom allows otherwise. The ceremony of **giving and taking** must actually take place.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Family Law",
+      "question": "What rights does a wife have in her husband's property?",
+      "answer": "During his life she has a right to **maintenance and residence**, but not ownership of his **self-acquired property**. If he dies without a will she is a **Class I heir** to his estate.",
+      "sortOrder": 60
+    },
+    {
+      "category": "Consumer Protection",
+      "question": "What is the Consumer Protection Act, 2019?",
+      "answer": "It replaced the **1986 Act** and protects buyers against **unfair trade practices, defective goods and deficient services**. It also created the **Central Consumer Protection Authority (CCPA)**.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Consumer Protection",
+      "question": "Who is a consumer under the Consumer Protection Act?",
+      "answer": "A person who **buys goods or hires services for a price**. Someone who buys for **resale or a commercial purpose** is generally **not** a consumer.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Consumer Protection",
+      "question": "Where can I file a consumer complaint?",
+      "answer": "It depends on the value paid: the **District Commission** up to **₹50 lakh**, the **State Commission** from ₹50 lakh to **₹2 crore**, and the **National Commission** above **₹2 crore**.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Consumer Protection",
+      "question": "What is the time limit for filing a consumer complaint?",
+      "answer": "A complaint must be filed within **two years** from when the **cause of action** arises. A late complaint can still be heard if the delay is explained by **sufficient cause**.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Consumer Protection",
+      "question": "Can I file a consumer complaint online?",
+      "answer": "Yes. Complaints can be filed through the **e-Daakhil** portal. The **National Consumer Helpline (1915)** also gives guidance and helps settle disputes before a case is filed.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Consumer Protection",
+      "question": "What is product liability under consumer law?",
+      "answer": "A **manufacturer, seller or service provider** can be held liable for **harm caused by a defective product** or service. The injured consumer can claim **compensation** from the Consumer Commission.",
+      "sortOrder": 60
+    },
+    {
+      "category": "Property Law",
+      "question": "What is a sale deed?",
+      "answer": "A **sale deed** is the document that transfers **ownership** of immovable property from seller to buyer. It must be **registered** and the correct **stamp duty** paid to be valid proof of title.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Property Law",
+      "question": "Is registration of property compulsory?",
+      "answer": "Yes. **Section 17 of the Registration Act, 1908** requires a sale of immovable property worth **₹100 or more** to be **registered**. An unregistered sale deed does not pass legal title.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Property Law",
+      "question": "What is the difference between ownership and possession of property?",
+      "answer": "**Ownership** is the legal title, with the right to sell or transfer. **Possession** is physical control. A **tenant** has possession of a house without being its owner.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Property Law",
+      "question": "What is adverse possession?",
+      "answer": "Under the **Limitation Act, 1963**, a person in **open, continuous and hostile** possession of private land for **12 years** (**30 years** for government land) may claim **title** to it.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Property Law",
+      "question": "What does the Hindu Succession (Amendment) Act, 2005 say about a daughter's right in property?",
+      "answer": "It gives daughters **equal coparcenary rights** in **ancestral property**, the same as sons. In **Vineeta Sharma (2020)** the **Supreme Court** held this applies even if the father died before 2005.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Property Law",
+      "question": "Does a power of attorney transfer ownership of property?",
+      "answer": "No. A **power of attorney** only authorises an **agent** to act for the owner. The **Supreme Court** has held that ownership passes only through a **registered sale deed**.",
+      "sortOrder": 60
+    },
+    {
+      "category": "Criminal Law",
+      "question": "What is the difference between cognizable and non-cognizable offences?",
+      "answer": "In a **cognizable offence**, such as murder, the police can **arrest without a warrant** and investigate on their own. In a **non-cognizable offence** they need a **magistrate's permission**.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Criminal Law",
+      "question": "What is an FIR?",
+      "answer": "A **First Information Report** is the first written record of a **cognizable offence**. Under **Section 173 of the BNSS** it can be given **orally, in writing or electronically**.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Criminal Law",
+      "question": "What is a Zero FIR?",
+      "answer": "A **Zero FIR** can be registered at **any police station**, whatever the area where the crime happened. The police then **transfer it** to the station that has jurisdiction.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Criminal Law",
+      "question": "What is the difference between bail and anticipatory bail?",
+      "answer": "**Bail** is release after an arrest. **Anticipatory bail**, under **Section 482 of the BNSS** (earlier Section 438 CrPC), is sought **before arrest** when a person fears being arrested.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Criminal Law",
+      "question": "What are the rights of an arrested person?",
+      "answer": "An arrested person must be told the **grounds of arrest**, may **inform a relative**, and may **consult a lawyer**. They must be produced before a **magistrate within 24 hours** under **Article 22**.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Criminal Law",
+      "question": "What is the Bharatiya Nyaya Sanhita, 2023?",
+      "answer": "The **Bharatiya Nyaya Sanhita (BNS)** replaced the **Indian Penal Code, 1860**. It came into force on **1 July 2024**, together with the **BNSS** and the **BSA**.",
+      "sortOrder": 60
+    },
+    {
+      "category": "Constitutional Law",
+      "question": "What are Fundamental Rights?",
+      "answer": "**Part III** of the Constitution (**Articles 12 to 35**) guarantees rights such as **equality, freedom, protection against exploitation, freedom of religion**, cultural and educational rights, and the **right to constitutional remedies**.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Constitutional Law",
+      "question": "What is the basic structure doctrine?",
+      "answer": "In **Kesavananda Bharati v. State of Kerala (1973)** the **Supreme Court** held that Parliament may amend the Constitution but **cannot destroy its basic structure**.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Constitutional Law",
+      "question": "What is a writ petition?",
+      "answer": "A person can approach the **Supreme Court** (**Article 32**) or a **High Court** (**Article 226**) for a writ. The five writs are **habeas corpus, mandamus, certiorari, prohibition** and **quo warranto**.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Constitutional Law",
+      "question": "What is the difference between Fundamental Rights and Directive Principles?",
+      "answer": "**Fundamental Rights** are **justiciable**: a court can enforce them. **Directive Principles** (**Articles 36 to 51**) are **non-justiciable** guidelines for the State.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Constitutional Law",
+      "question": "What does Article 21 guarantee?",
+      "answer": "**Article 21** protects **life and personal liberty**, which can be taken away only by a **procedure established by law**. Courts have read into it the **right to privacy**, **livelihood** and a **clean environment**.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Constitutional Law",
+      "question": "What is the right to education under the Constitution?",
+      "answer": "**Article 21A** (added by the **86th Amendment, 2002**) makes **free and compulsory education** a fundamental right for children aged **6 to 14**.",
+      "sortOrder": 60
+    },
+    {
+      "category": "Cyber Law",
+      "question": "What is the Information Technology Act, 2000?",
+      "answer": "It gives legal recognition to **electronic records and digital signatures**, and defines **cyber offences** such as hacking, identity theft and publishing obscene material online.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Cyber Law",
+      "question": "What is the punishment for identity theft under the IT Act?",
+      "answer": "**Section 66C** punishes fraudulent use of another person's **password, digital signature or identity** with up to **three years** in prison and a fine of up to **₹1 lakh**.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Cyber Law",
+      "question": "Where can I report a cyber crime in India?",
+      "answer": "Report online at the **National Cyber Crime Reporting Portal** (cybercrime.gov.in). For **financial fraud**, call the helpline **1930** immediately so the money can be frozen.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Cyber Law",
+      "question": "Is hacking a crime in India?",
+      "answer": "Yes. **Section 66** read with **Section 43** of the IT Act punishes **unauthorised access** to a computer with up to **three years** in prison, a fine of up to **₹5 lakh**, or both.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Cyber Law",
+      "question": "What is the Digital Personal Data Protection Act, 2023?",
+      "answer": "It governs how **digital personal data** is processed. People get rights to **consent, access, correction and erasure**, and a **Data Protection Board** hears complaints.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Cyber Law",
+      "question": "Is sharing obscene content online punishable?",
+      "answer": "**Section 67** of the IT Act punishes **publishing or transmitting obscene material** in electronic form. A first conviction can mean up to **three years** in prison and a fine of up to **₹5 lakh**.",
+      "sortOrder": 60
+    },
+    {
+      "category": "Labour Law",
+      "question": "What is the minimum wage?",
+      "answer": "The **minimum wage** is the lowest pay an employer may lawfully give. It was fixed under the **Minimum Wages Act, 1948**, and the **Code on Wages, 2019** consolidates the law.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Labour Law",
+      "question": "What is gratuity and who is eligible for it?",
+      "answer": "Under the **Payment of Gratuity Act, 1972**, an employee who completes **five years of continuous service** is eligible. It is paid on **retirement, resignation or death**.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Labour Law",
+      "question": "What are the working hours under the Factories Act, 1948?",
+      "answer": "An adult worker may work at most **9 hours a day** and **48 hours a week**. **Overtime** must be paid at **twice the normal rate**.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Labour Law",
+      "question": "What is the Employees' Provident Fund?",
+      "answer": "A retirement savings scheme run by the **EPFO**. The employee and the employer each contribute **12% of basic wages**, and the balance earns **interest** set by the government.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Labour Law",
+      "question": "How much paid leave does the Maternity Benefit Act give?",
+      "answer": "The **Maternity Benefit Act, 1961**, as amended in **2017**, gives **26 weeks** of paid leave for the **first two children**. An employer cannot **dismiss** a woman because she is on maternity leave.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Labour Law",
+      "question": "What is the Industrial Disputes Act, 1947?",
+      "answer": "It provides ways to settle **disputes between employers and workers**, such as **conciliation and adjudication**, and has rules on **lay-off, retrenchment and strikes**.",
+      "sortOrder": 60
+    },
+    {
+      "category": "Women and Child Rights",
+      "question": "What is the Domestic Violence Act 2005?",
+      "answer": "The **Protection of Women from Domestic Violence Act, 2005** protects women from **physical, sexual, emotional and economic abuse** at home. It gives a **right to reside** in the shared household and allows **protection orders**.",
+      "sortOrder": 10
+    },
+    {
+      "category": "Women and Child Rights",
+      "question": "What is the POSH Act, 2013?",
+      "answer": "The **Sexual Harassment of Women at Workplace Act, 2013** requires every employer with **10 or more employees** to set up an **Internal Committee** to receive and inquire into complaints.",
+      "sortOrder": 20
+    },
+    {
+      "category": "Women and Child Rights",
+      "question": "What is the POCSO Act, 2012?",
+      "answer": "The **Protection of Children from Sexual Offences Act, 2012** protects **children below 18** from sexual abuse. It provides **child-friendly procedures** and **special courts**.",
+      "sortOrder": 30
+    },
+    {
+      "category": "Women and Child Rights",
+      "question": "What is the Right to Education Act, 2009?",
+      "answer": "It makes **free and compulsory education** a right for children aged **6 to 14**. Private schools must reserve **25% of seats** for children from **disadvantaged groups**.",
+      "sortOrder": 40
+    },
+    {
+      "category": "Women and Child Rights",
+      "question": "Where can a woman or child get free legal aid?",
+      "answer": "The **Legal Services Authorities Act, 1987** gives **free legal services** to **women and children** through **NALSA** and **District Legal Services Authorities**. Helplines: **181** for women, **1098** for children.",
+      "sortOrder": 50
+    },
+    {
+      "category": "Women and Child Rights",
+      "question": "What is the minimum age for a child to work?",
+      "answer": "The **Child and Adolescent Labour (Prohibition and Regulation) Act, 1986** bans work for children **below 14** and bans **adolescents (14 to 18)** from **hazardous** work.",
+      "sortOrder": 60
+    }
+  ]
+}

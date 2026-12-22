@@ -5,6 +5,7 @@ import { Btn, ToastHost } from './ui';
 import { CrudScreen, dailyQuizzes, flashcards, league, oldNew, opponents, tips, updates } from './sections/Crud';
 import { ExamsScreen } from './sections/Exams';
 import { JudgmentsScreen } from './sections/Judgments';
+import { LegalFaqCategoriesScreen, LegalFaqsScreen } from './sections/LegalFaqs';
 import { LawsScreen } from './sections/Laws';
 import { Dashboard, DataScreen, LearnersScreen } from './sections/Misc';
 import { QuestionsScreen } from './sections/Questions';
@@ -71,6 +72,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     ['exams', 'Mock tests', doc.exams.length],
     ['opponents', 'Battle opponents', doc.opponents.length],
     ['league', 'Weekly league', doc.league.length],
+    ['legalfaqs', 'Legal FAQs'],
+    ['legalfaqcats', 'FAQ categories'],
     ['learners', 'Learners'],
     ['data', 'Data & export'],
   ];
@@ -88,6 +91,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
       case 'exams': return <ExamsScreen />;
       case 'opponents': return <CrudScreen cfg={opponents} />;
       case 'league': return <CrudScreen cfg={league} />;
+      case 'legalfaqs': return <LegalFaqsScreen />;
+      case 'legalfaqcats': return <LegalFaqCategoriesScreen />;
       case 'learners': return <LearnersScreen />;
       case 'data': return <DataScreen />;
       default: return <Dashboard go={setPage} />;

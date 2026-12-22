@@ -25,6 +25,13 @@ services:
     env_file:
       - path: backend.env
         format: raw # values are used exactly as written, so a $ in a password is safe
+    # Reward settings live here, not in backend.env, so merging this file and deploying switches rewards on.
+    # An entry in "environment" overrides the same name in backend.env. Reward amounts stay in the code.
+    # To switch rewards off again, change REWARDS_ENABLED here and deploy.
+    environment:
+      REWARDS_ENABLED: "true"
+      REWARD_DAILY_XP_CAP: "935"
+      REWARD_DAILY_COIN_CAP: "130"
     networks: [edge, database]
 
   nyaya-v3-cms:

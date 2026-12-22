@@ -152,10 +152,70 @@ async function submitAnswer(userId, sessionId, { questionId, chosenIndex }) {
   const q = (await snap()).questions.find((x) => x.id === questionId);
   if (!q) throw new AppError('Question is no longer available', 410, 'QUESTION_UNAVAILABLE');
   if (chosenIndex >= q.options.length) throw new AppError('Option index out of range', 400, 'VALIDATION_ERROR', [{ field: 'chosenIndex', message: `Must be 0-${q.options.length - 1}` }]);
+  if ((await quizRepo.hiddenOptions(s.id, questionId)).includes(chosenIndex)) throw new AppError('This option was removed by 50-50', 400, 'OPTION_ELIMINATED');
   const isCorrect = chosenIndex === q.answer; // decided here, never by the client
   const inserted = await quizRepo.insertAnswer(s.id, { questionId, chosenIndex, isCorrect });
   if (!inserted) throw new AppError('This question was already answered', 409, 'ALREADY_ANSWERED');
   return { questionId, chosenIndex, correct: isCorrect, ...feedback(q) };
+}
+
+// ---- Lifelines ---------------------------------------------------------------------------------
+// 50-50 hides two WRONG options; Poll shows how other learners really answered. Neither response contains the correct
+// answer, and neither is allowed once the question is answered. A lifeline is only recorded (spent) when it succeeded.
+async function lifelinePrelude(tx, userId, sessionId, questionId, kind) {
+  const s = await loadOwned(sessionId, userId, tx, true); // row lock: two parallel calls cannot both pass the limit
+  await assertActive(s, tx);
+  if (!s.questionIds.includes(questionId)) throw new AppError('This question is not part of the quiz session', 400, 'QUESTION_NOT_IN_SESSION');
+  const q = (await snap()).questions.find((x) => x.id === questionId);
+  if (!q) throw new AppError('Question is no longer available', 410, 'QUESTION_UNAVAILABLE');
+  const earlier = await quizRepo.findLifeline(s.id, questionId, kind, tx);
+  if ((await quizRepo.listAnswers(s.id, tx)).some((a) => a.questionId === questionId)) throw new AppError('This question was already answered', 409, 'ALREADY_ANSWERED');
+  return { s, q, earlier };
+}
+const spendCheck = async (tx, s, kind) => {
+  if ((await quizRepo.countLifelines(s.id, kind, tx)) >= config.quiz.lifelineLimit) throw new AppError('No uses of this lifeline are left in this quiz', 409, 'LIFELINE_LIMIT_REACHED', { limit: config.quiz.lifelineLimit });
+};
+const usesLeft = async (tx, s, kind) => Math.max(0, config.quiz.lifelineLimit - (await quizRepo.countLifelines(s.id, kind, tx)));
+
+async function useFiftyFifty(userId, sessionId, { questionId }) {
+  return db.transaction(async (tx) => {
+    const { s, q, earlier } = await lifelinePrelude(tx, userId, sessionId, questionId, 'fifty_fifty');
+    if (earlier) return { questionId, hiddenIndexes: earlier.hiddenIndexes, usesLeft: await usesLeft(tx, s, 'fifty_fifty'), repeated: true }; // a retry: same answer, not spent again
+    if (q.options.length < 4) throw new AppError('50-50 needs a question with at least four options', 422, 'LIFELINE_NOT_AVAILABLE');
+    await spendCheck(tx, s, 'fifty_fifty');
+    const wrong = q.options.map((_, i) => i).filter((i) => i !== q.answer);
+    for (let i = wrong.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [wrong[i], wrong[j]] = [wrong[j], wrong[i]]; }
+    const hiddenIndexes = wrong.slice(0, 2).sort((a, b) => a - b);
+    await quizRepo.insertLifeline(s.id, questionId, 'fifty_fifty', { hiddenIndexes }, tx);
+    return { questionId, hiddenIndexes, usesLeft: await usesLeft(tx, s, 'fifty_fifty'), repeated: false };
+  });
+}
+
+/** Largest-remainder rounding so the shown percentages add up to exactly 100. */
+function toPercentages(votes, total) {
+  const exact = votes.map((v) => (100 * v) / total);
+  const out = exact.map(Math.floor);
+  let left = 100 - out.reduce((a, b) => a + b, 0);
+  const order = exact.map((e, i) => [e - Math.floor(e), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; left > 0; k++, left--) out[order[k % order.length][1]] += 1;
+  return out;
+}
+
+async function usePoll(userId, sessionId, { questionId }) {
+  return db.transaction(async (tx) => {
+    const { s, q, earlier } = await lifelinePrelude(tx, userId, sessionId, questionId, 'poll');
+    if (earlier) return { questionId, available: true, percentages: earlier.percentages, sampleSize: earlier.sampleSize, usesLeft: await usesLeft(tx, s, 'poll'), repeated: true };
+    await spendCheck(tx, s, 'poll');
+    const { voters, votes } = await quizRepo.pollVotes(questionId, userId, q.options.length, tx);
+    if (voters < config.quiz.pollMinVotes) {
+      // Not spent: nothing is recorded (the transaction ends with no insert). The sample size says how far away it is.
+      throw new AppError('Not enough real votes yet for a poll on this question', 409, 'NOT_ENOUGH_VOTES', { minVotes: config.quiz.pollMinVotes, sampleSize: voters });
+    }
+
+    const percentages = toPercentages(votes, voters);
+    await quizRepo.insertLifeline(s.id, questionId, 'poll', { percentages, sampleSize: voters }, tx);
+    return { questionId, available: true, percentages, sampleSize: voters, usesLeft: await usesLeft(tx, s, 'poll'), repeated: false };
+  });
 }
 
 // ---- Completing --------------------------------------------------------------------------------
@@ -242,4 +302,4 @@ const rewardHistory = async (userId, { kind, page, limit }) => {
   return { items, meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
 };
 
-module.exports = { getDailyQuiz, startSession, getSession, getQuestions, submitAnswer, complete, getResult, history, quizStats, rewardHistory, pickDailyQuiz };
+module.exports = { getDailyQuiz, startSession, getSession, getQuestions, submitAnswer, useFiftyFifty, usePoll, complete, getResult, history, quizStats, rewardHistory, pickDailyQuiz };
