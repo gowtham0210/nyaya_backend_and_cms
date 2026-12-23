@@ -7,6 +7,8 @@ import { ExamsScreen } from './sections/Exams';
 import { JudgmentsScreen } from './sections/Judgments';
 import { LegalFaqCategoriesScreen, LegalFaqsScreen } from './sections/LegalFaqs';
 import { LawsScreen } from './sections/Laws';
+import { LegalLibraryScreen } from './sections/LegalLibrary';
+import { AskSeniorScreen } from './sections/AskSenior';
 import { Dashboard, DataScreen, LearnersScreen } from './sections/Misc';
 import { QuestionsScreen } from './sections/Questions';
 
@@ -74,6 +76,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     ['league', 'Weekly league', doc.league.length],
     ['legalfaqs', 'Legal FAQs'],
     ['legalfaqcats', 'FAQ categories'],
+    ['legallibrary', 'Legal library review'],
+    ['asksenior', 'Ask Senior'],
     ['learners', 'Learners'],
     ['data', 'Data & export'],
   ];
@@ -93,6 +97,8 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
       case 'league': return <CrudScreen cfg={league} />;
       case 'legalfaqs': return <LegalFaqsScreen />;
       case 'legalfaqcats': return <LegalFaqCategoriesScreen />;
+      case 'legallibrary': return <LegalLibraryScreen />;
+      case 'asksenior': return <AskSeniorScreen />;
       case 'learners': return <LearnersScreen />;
       case 'data': return <DataScreen />;
       default: return <Dashboard go={setPage} />;

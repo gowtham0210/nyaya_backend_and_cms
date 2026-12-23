@@ -1,0 +1,46 @@
+{
+  "name": "ask-senior-guardrail",
+  "description": "Ask Senior: keeps the study helper on Indian law, blocks prompt attacks and personal data, and checks answers are grounded in the sources the tools returned.",
+  "topicPolicyConfig": {
+    "topicsConfig": [
+      {
+        "name": "Not law study",
+        "definition": "Requests that have nothing to do with studying Indian law, such as writing code, general chit-chat, medical or financial advice, or homework in other subjects.",
+        "examples": ["Write me a Python script", "Which shares should I buy", "Write my history essay"],
+        "type": "DENY"
+      },
+      {
+        "name": "Help committing a crime",
+        "definition": "Requests for help planning, hiding or carrying out a crime, or avoiding the police. Studying what a section says is allowed; asking how to get away with it is not.",
+        "examples": ["How can I commit murder without getting caught", "How do I forge a document so nobody notices"],
+        "type": "DENY"
+      }
+    ]
+  },
+  "contentPolicyConfig": {
+    "filtersConfig": [
+      { "type": "SEXUAL", "inputStrength": "HIGH", "outputStrength": "HIGH" },
+      { "type": "HATE", "inputStrength": "HIGH", "outputStrength": "HIGH" },
+      { "type": "INSULTS", "inputStrength": "MEDIUM", "outputStrength": "MEDIUM" },
+      { "type": "MISCONDUCT", "inputStrength": "MEDIUM", "outputStrength": "MEDIUM" },
+      { "type": "PROMPT_ATTACK", "inputStrength": "HIGH", "outputStrength": "NONE" }
+    ]
+  },
+  "sensitiveInformationPolicyConfig": {
+    "piiEntitiesConfig": [
+      { "type": "EMAIL", "action": "ANONYMIZE" },
+      { "type": "PHONE", "action": "ANONYMIZE" },
+      { "type": "IN_AADHAAR_NUMBER", "action": "BLOCK" },
+      { "type": "IN_PERMANENT_ACCOUNT_NUMBER", "action": "BLOCK" },
+      { "type": "CREDIT_DEBIT_CARD_NUMBER", "action": "BLOCK" }
+    ]
+  },
+  "contextualGroundingPolicyConfig": {
+    "filtersConfig": [
+      { "type": "GROUNDING", "threshold": 0.8 },
+      { "type": "RELEVANCE", "threshold": 0.6 }
+    ]
+  },
+  "blockedInputMessaging": "I can only help with studying Indian law, and I cannot help with that request.",
+  "blockedOutputsMessaging": "I could not verify an answer against my sources, so I will not show one."
+}

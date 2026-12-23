@@ -358,6 +358,9 @@ test('a failed statement inside a transaction leaves no partial data (rolls back
 test('the new tables can be dropped in reverse order without touching the 18 existing tables (rollback path)', async () => {
   await pg.exec('begin');
   try {
+    // migrations 014 and 013 (chat and the legal library) are rolled back first: they reference user_profiles and auth_accounts
+    await pg.exec('drop table public.chat_reports, public.chat_traces, public.chat_messages, public.chat_conversations, public.chat_usage_daily, public.chat_service_usage_daily, public.chat_service_state');
+    await pg.exec('drop view public.law_judgments_approved, public.law_sections_current; drop table public.law_judgment_paragraphs, public.law_judgment_links, public.law_judgment_citations, public.law_judgments, public.law_old_new_map, public.law_section_parts, public.law_section_versions, public.law_sections, public.law_acts');
     await pg.exec('drop view public.legal_faqs_published; drop table public.legal_faqs, public.legal_faq_categories'); // migration 011 is rolled back first: it references auth_accounts
     await pg.exec('drop table public.auth_sessions, public.cms_audit_log, public.cms_daily_quiz_questions, public.cms_daily_quizzes, public.cms_exam_section_questions, public.cms_exam_sections, public.cms_exams, public.cms_judgment_questions, public.cms_judgments, public.cms_feed_items, public.cms_act_sections, public.cms_acts, public.cms_old_new, public.cms_tips, public.cms_flashcards, public.cms_questions, public.cms_settings, public.cms_content_state, public.content_passages, public.content_subjects, public.content_goals, public.cms_content_history, public.cms_content, public.auth_password_resets, public.auth_refresh_tokens, public.auth_accounts');
     const have = new Set((await pg.query(`select table_name from information_schema.tables where table_schema='public'`)).rows.map((r) => r.table_name));

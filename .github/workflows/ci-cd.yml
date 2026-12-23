@@ -37,6 +37,9 @@ jobs:
       - name: Test the backend
         run: npm test
         working-directory: backend
+      - name: Ask Senior golden test set (stub model; must pass every case)
+        run: npm run eval:chat
+        working-directory: backend
       - name: Install the CMS
         run: npm ci --no-audit --no-fund
         working-directory: cms-web

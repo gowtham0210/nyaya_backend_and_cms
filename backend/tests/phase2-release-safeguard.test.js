@@ -17,7 +17,7 @@ async function build(upto) {
   const pg = new PGlite();
   await pg.exec('create table public.admins (user_id uuid primary key)');
   await pg.exec('create table public.schema_migrations (name text primary key, applied_at timestamptz not null default now())');
-  for (const f of fs.readdirSync(MIG).filter((x) => x.endsWith('.sql')).sort()) {
+  for (const f of fs.readdirSync(MIG).filter((x) => x.endsWith('.sql') && !/_pgvector\.sql$/.test(x)).sort()) { // PGlite has no pgvector
     if (upto && f > upto) break;
     await pg.exec(fs.readFileSync(path.join(MIG, f), 'utf8'));
     await pg.query('insert into public.schema_migrations(name) values ($1) on conflict do nothing', [f]);
@@ -41,7 +41,7 @@ test('inspectSchema: fully migrated schema is ok; no required item is missing', 
   const s = await inspectSchema(wrap(full));
   assert.strictEqual(s.status, 'ok');
   assert.deepStrictEqual([s.missingMigrations, s.missingTables, s.missingConstraints, s.missingTriggers], [[], [], [], []]);
-  assert.strictEqual(s.latestApplied, '012_quiz_lifelines.sql');
+  assert.strictEqual(s.latestApplied, '014_chat.sql'); // the newest migration the test database applies (015 needs pgvector, which PGlite lacks); not a REQUIRED migration
   assert.ok(REQUIRED_MIGRATIONS.includes('011_legal_faqs.sql'), '011 (Legal FAQs) is a required migration');
   assert.ok(REQUIRED_MIGRATIONS.includes('012_quiz_lifelines.sql') && REQUIRED_TABLES.includes('quiz_session_lifelines'), '012 (lifelines) is required');
   assert.ok(REQUIRED_TABLES.length >= 27);
@@ -139,7 +139,7 @@ test('GET /health: migrated schema -> status ok, release 0.2.0, schema ok, no co
   assert.strictEqual(d.status, 'ok'); assert.strictEqual(d.version, '0.2.0');
   assert.strictEqual(d.schema.status, 'ok');
   assert.deepStrictEqual(d.schema.required, REQUIRED_MIGRATIONS);
-  assert.strictEqual(d.schema.latestApplied, '012_quiz_lifelines.sql');
+  assert.strictEqual(d.schema.latestApplied, '014_chat.sql');
   const body = JSON.stringify(res.body);
   for (const bad of ['password', 'postgres://', '5434', 'nyaya_v3_dev', 'host']) assert.ok(!body.toLowerCase().includes(bad.toLowerCase()), bad);
 });

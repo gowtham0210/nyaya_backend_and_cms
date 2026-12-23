@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/assets.dart';
+import '../../core/l10n/strings.dart';
+import '../../data/remote/chat_api.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/buttons.dart';
@@ -67,7 +69,7 @@ class _ChatThreadState extends ConsumerState<ChatThread> {
           _Bubble(
             msg: m,
             isLast: i == chat.messages.length - 1 && !chat.typing,
-            onFollowUp: (t) => ref.read(chatProvider.notifier).send(t),
+            onFollowUp: (t) => ref.read(chatProvider.notifier).send(t.startsWith('Try again: ') ? t.substring(11) : t, lang: AppLang.of(context)),
           ),
         if (chat.typing) const _Typing(),
       ],
@@ -137,21 +139,25 @@ class _Bubble extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(msg.text, style: AppText.body(15, color: p.ink, height: 1.5)),
+                      Text(msg.text, style: AppText.body(15, color: msg.isNotice ? p.muted : p.ink, height: 1.5)),
+                      if (msg.partial) ...[
+                        const SizedBox(height: 8),
+                        Text('Parts of this answer could not be checked against my sources, so I left them out.', style: AppText.caption(color: p.muted, w: FontWeight.w500)),
+                      ],
                       if (msg.sources.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Text('SOURCES', style: AppText.caption(color: p.muted).copyWith(letterSpacing: 0.8)),
                         const SizedBox(height: 6),
                         RefChips(msg.sources, onTap: (r) => openReference(context, ref, r)),
                       ],
-                      if (msg.sources.isNotEmpty) ...[
+                      if (msg.id != null && !msg.isNotice) ...[
                         const SizedBox(height: 8),
                         Row(
                           children: [
                             RoundIconButtonSmall('thumb_up', () => showToast(context, 'Thanks for the feedback', icon: 'thumb_up')),
-                            RoundIconButtonSmall('thumb_down', () => showToast(context, 'Thanks. We will review this answer', icon: 'thumb_down')),
+                            RoundIconButtonSmall('thumb_down', () => _reportSheet(context, ref, msg.id!)),
                             const Spacer(),
-                            Pressable(onTap: () => showToast(context, 'Reported for review', icon: 'flag'), child: Row(children: [Sym('flag', size: 16, color: p.muted), const SizedBox(width: 4), Text('Report answer', style: AppText.caption(color: p.muted, w: FontWeight.w500))])),
+                            Pressable(onTap: () => _reportSheet(context, ref, msg.id!), child: Row(children: [Sym('flag', size: 16, color: p.muted), const SizedBox(width: 4), Text('Report answer', style: AppText.caption(color: p.muted, w: FontWeight.w500))])),
                           ],
                         ),
                       ],
@@ -225,7 +231,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
   void _send() {
     final t = ctrl.text.trim();
     if (t.isEmpty) return;
-    ref.read(chatProvider.notifier).send(t);
+    ref.read(chatProvider.notifier).send(t, lang: AppLang.of(context));
     ctrl.clear();
     setState(() {});
   }
@@ -233,12 +239,13 @@ class _ChatInputState extends ConsumerState<ChatInput> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final left = ref.watch(chatProvider.select((c) => c.remaining));
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Text('Senior can make mistakes. Check the sources. Not legal advice.', textAlign: TextAlign.center, style: AppText.caption(color: p.muted, w: FontWeight.w500)),
+          child: Text('Senior can make mistakes. Check the sources. Not legal advice.${left == null ? '' : ' · $left free question${left == 1 ? '' : 's'} left today'}', textAlign: TextAlign.center, style: AppText.caption(color: p.muted, w: FontWeight.w500)),
         ),
         Row(
           children: [
@@ -297,8 +304,10 @@ class _AskSeniorState extends ConsumerState<AskSeniorScreen> {
   void initState() {
     super.initState();
     Future.microtask(() {
+      if (!mounted) return;
       ref.read(chatProvider.notifier).reset();
-      if (widget.initial != null) ref.read(chatProvider.notifier).send(widget.initial!);
+      ref.read(chatProvider.notifier).refreshRemaining();
+      if (widget.initial != null) ref.read(chatProvider.notifier).send(widget.initial!, lang: AppLang.of(context));
     });
   }
 
@@ -340,6 +349,33 @@ class _AskSeniorState extends ConsumerState<AskSeniorScreen> {
       ),
     );
   }
+}
+
+/// Asks why an answer is wrong and sends the report to the review queue.
+void _reportSheet(BuildContext context, WidgetRef ref, String messageId) {
+  showAppSheet<void>(
+    context,
+    builder: (ctx) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('What is wrong with this answer?', style: AppText.heading(18, color: ctx.p.ink)),
+          const SizedBox(height: 10),
+          for (final e in ChatApi.reportReasons.entries)
+            Pressable(
+              onTap: () async {
+                Navigator.of(ctx).pop();
+                final ok = await ref.read(chatProvider.notifier).report(messageId, e.key);
+                if (context.mounted) showToast(context, ok ? 'Thanks. We will review this answer' : 'Could not send the report. Try again', icon: ok ? 'flag' : 'error');
+              },
+              child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(e.value, style: AppText.body(15, color: ctx.p.ink))),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Bottom sheet used by the quiz "Why? Ask Senior" button.

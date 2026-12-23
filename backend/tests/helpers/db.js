@@ -18,7 +18,9 @@ async function setupDatabase() {
   const pg = new PGlite();
   // The CMS developer's `admins` table (supabase/schema.sql) is created without the auth.users reference.
   await pg.exec('create table public.admins (user_id uuid primary key)');
-  for (const f of fs.readdirSync(MIGRATIONS).filter((x) => x.endsWith('.sql')).sort()) {
+  // PGlite has no pgvector; the embeddings migration (needs the real extension) is checked on a real database, not here.
+  const NEEDS_PGVECTOR = /_pgvector\.sql$/;
+  for (const f of fs.readdirSync(MIGRATIONS).filter((x) => x.endsWith('.sql') && !NEEDS_PGVECTOR.test(x)).sort()) {
     await pg.exec(fs.readFileSync(path.join(MIGRATIONS, f), 'utf8'));
   }
   db.setAdapter({ ...wrap(pg), transaction: (fn) => pg.transaction((tx) => fn(wrap(tx))) });

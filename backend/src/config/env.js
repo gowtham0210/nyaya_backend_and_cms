@@ -28,6 +28,22 @@ module.exports = {
     // LEGACY transition switch: while true, Supabase access tokens are still accepted next to the backend's own.
     allowSupabase: process.env.AUTH_ALLOW_SUPABASE !== 'false',
   },
+  // Ask Senior (AI study helper). provider: 'stub' (no AWS, deterministic, for development and tests) or 'bedrock'.
+  chat: {
+    provider: (process.env.CHAT_PROVIDER || 'stub').toLowerCase(),
+    maxSteps: parseInt(process.env.CHAT_MAX_STEPS, 10) || 6, // model calls per question
+    maxToolCalls: parseInt(process.env.CHAT_MAX_TOOL_CALLS, 10) || 8,
+    // Price of the model in US dollars per million tokens. Set both from the AWS price list: the daily spending cap is counted from them (0 = unknown).
+    pricing: { inputUsdPerMTok: parseFloat(process.env.CHAT_PRICE_INPUT_USD_PER_MTOK) || 0, outputUsdPerMTok: parseFloat(process.env.CHAT_PRICE_OUTPUT_USD_PER_MTOK) || 0 },
+    bedrock: {
+      region: process.env.AWS_REGION || 'ap-south-1',
+      modelId: process.env.BEDROCK_MODEL_ID || '',
+      embeddingModelId: process.env.BEDROCK_EMBEDDING_MODEL_ID || '',
+      guardrailId: process.env.BEDROCK_GUARDRAIL_ID || '',
+      guardrailVersion: process.env.BEDROCK_GUARDRAIL_VERSION || 'DRAFT',
+      maxTokens: parseInt(process.env.BEDROCK_MAX_TOKENS, 10) || 4096,
+    },
+  },
   // Backend-owned authentication (replaces Supabase Auth). The JWT secret must be a random string of at least
   // 32 characters, different for every environment. Without it the sign-in endpoints answer 503 AUTH_NOT_CONFIGURED.
   jwt: {

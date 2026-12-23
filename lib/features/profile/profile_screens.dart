@@ -23,6 +23,7 @@ import '../../data/mock/mock_user_arena.dart' show careerRanks;
 import '../../data/remote/backend_auth.dart';
 import '../../data/models/user.dart';
 import '../../state/app_state.dart';
+import '../../state/chat_state.dart';
 import '../../state/arena_server_state.dart';
 import '../../state/progress_state.dart';
 import '../../state/server_sync.dart';
@@ -460,6 +461,12 @@ class SettingsScreen extends ConsumerWidget {
               n.update((x) => x.copyWith(signedIn: false));
               context.go(R.signIn);
             }
+          }),
+          ListRow(icon: 'delete_sweep', title: 'Delete my Ask Senior chats', chevron: false, onTap: () async {
+            final ok = await confirmDialog(context, title: 'Delete your chats?', message: 'This deletes every question you asked Senior and every answer, from our servers. It cannot be undone.', confirm: 'Delete', danger: true);
+            if (!ok || !context.mounted) return;
+            final done = await ref.read(chatProvider.notifier).deleteAll();
+            if (context.mounted) showToast(context, done ? 'Your Ask Senior chats were deleted' : 'Could not delete your chats. Check your connection and try again', icon: done ? 'delete_sweep' : 'error');
           }),
           ListRow(icon: 'delete', title: 'Delete account', titleColor: AppColors.wrongText, iconColor: AppColors.wrong, chevron: false, onTap: () async {
             final ok = await confirmDialog(context, title: 'Delete account?', message: 'This removes your profile and progress from this device. It cannot be undone.', confirm: 'Delete', danger: true);

@@ -1,5 +1,4 @@
 import '../models/exam.dart';
-import '../models/learning.dart';
 
 const List<String> _clatInstructions = [
   'The test has five sections. You can move between sections at any time.',
@@ -214,73 +213,3 @@ const List<PracticeSet> aibePracticeSets = [
   PracticeSet(id: 'ps-aibe-ica', title: 'Contract Act', subtitle: '9 questions', minutes: 9, icon: 'handshake', questionIds: ['ica-1', 'ica-2', 'ica-3', 'ica-4', 'ica-5', 'ica-6', 'ica-7', 'ica-8', 'ica-9']),
   PracticeSet(id: 'ps-aibe-torts', title: 'Law of Torts', subtitle: '5 questions', minutes: 5, icon: 'balance', questionIds: ['tort-1', 'tort-2', 'tort-3', 'tort-4', 'tort-5']),
 ];
-
-// ---------------- Ask Senior (offline canned replies) ----------------
-
-class SeniorBrain {
-  static const _topics = <List<String>, ChatMsg>{
-    ['420', 'cheating']: ChatMsg(
-      fromUser: false,
-      text: 'IPC 420 is now BNS Sec. 318(4). Cheating itself is defined in Sec. 318(1): deceiving a person and dishonestly inducing them to deliver property. The punishment for cheating that induces delivery of property is up to seven years and fine.',
-      sources: ['BNS Sec. 318', 'Old: IPC 420'],
-      followUps: ['Cheating vs theft?', 'Quiz me on BNS'],
-    ),
-    ['anticipatory', 'bail']: ChatMsg(
-      fromUser: false,
-      text: 'Anticipatory bail lets a person who fears arrest for a non-bailable offence ask the High Court or Court of Session for bail in advance. In the BNSS this is Sec. 482 (old CrPC 438).',
-      sources: ['BNSS Sec. 482', 'Old: CrPC 438'],
-      followUps: ['Regular bail in BNSS?', 'Default bail rules'],
-    ),
-    ['article 21', 'art 21', 'right to life']: ChatMsg(
-      fromUser: false,
-      text: 'Article 21: no person shall be deprived of life or personal liberty except according to procedure established by law. After Maneka Gandhi (1978) the procedure must be fair, just and reasonable, and the Article now covers privacy, speedy trial, legal aid and a clean environment.',
-      sources: ['Constitution Art. 21', 'Maneka Gandhi (1978)', 'Puttaswamy (2017)'],
-      followUps: ['Explain simpler', 'हिंदी में'],
-    ),
-    ['fir', 'zero fir']: ChatMsg(
-      fromUser: false,
-      text: 'You can report a cognizable offence at any police station. A Zero FIR is registered even if the crime happened elsewhere and is then transferred. You can also report electronically, then sign within three days.',
-      sources: ['BNSS Sec. 173'],
-      followUps: ['What if police refuse?', 'Quiz me on FIR'],
-    ),
-    ['murder', 'culpable']: ChatMsg(
-      fromUser: false,
-      text: 'Culpable homicide (BNS Sec. 100) becomes murder (Sec. 101) when the injury is sufficient in the ordinary course of nature to cause death, or is done with intention of causing death. If the injury is only likely to cause death, it is culpable homicide not amounting to murder.',
-      sources: ['BNS Sec. 100', 'BNS Sec. 101', 'Reg. v. Govinda (1876)'],
-      followUps: ['Memory trick?', 'Quiz me on this'],
-    ),
-    ['arrest', '24 hours']: ChatMsg(
-      fromUser: false,
-      text: 'An arrested person must be told the grounds, may consult a lawyer, and must be produced before a Magistrate within 24 hours, not counting travel time.',
-      sources: ['Constitution Art. 22', 'BNSS Sec. 58'],
-      followUps: ['Rights of women in arrest', 'D.K. Basu guidelines'],
-    ),
-    ['contract', 'offer']: ChatMsg(
-      fromUser: false,
-      text: 'A contract needs an offer, absolute acceptance, lawful consideration, competent parties, free consent and a lawful object. Remember: a counter-offer rejects the original offer.',
-      sources: ['ICA Sec. 2', 'ICA Sec. 10'],
-      followUps: ['What is consideration?', 'Quiz me on contracts'],
-    ),
-    ['privacy']: ChatMsg(
-      fromUser: false,
-      text: 'In K.S. Puttaswamy v. Union of India (2017) nine judges held that privacy is a fundamental right under Article 21 and Part III. Any limit must meet legality, necessity and proportionality.',
-      sources: ['Constitution Art. 21', 'Puttaswamy (2017)'],
-      followUps: ['Facts of the case', 'Quiz me on this'],
-    ),
-  };
-
-  static const _fallback = ChatMsg(
-    fromUser: false,
-    text: 'I do not have a verified answer for that in my sources yet. Try asking about a section, an Article or a case, for example "What is BNS Sec. 103?" or "Explain Article 21".',
-    sources: [],
-    followUps: ['Explain Article 21', 'What replaced IPC 420?'],
-  );
-
-  static ChatMsg reply(String input) {
-    final q = input.toLowerCase();
-    for (final e in _topics.entries) {
-      if (e.key.any(q.contains)) return e.value;
-    }
-    return _fallback;
-  }
-}

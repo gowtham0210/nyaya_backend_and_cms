@@ -17,9 +17,13 @@
     "backfill:cms": "node scripts/backfill-cms-content.js",
     "export:cms": "node scripts/cms-document-export.js",
     "import:supabase-users": "node scripts/import-supabase-users.js",
-    "check:integrity": "node scripts/check-integrity.js"
+    "check:integrity": "node scripts/check-integrity.js",
+    "check:bedrock": "node scripts/bedrock-check.js",
+    "import:legal": "node scripts/import-legal-library.js",
+    "eval:chat": "node scripts/eval-chat.js"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1195.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",

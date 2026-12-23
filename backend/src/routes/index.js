@@ -35,4 +35,10 @@ router.use('/', require('./cms-items.routes'));
 // CMS: Legal FAQ categories and FAQs (admin only). Migration 011.
 router.use('/', require('./legal-faq-admin.routes'));
 
+// Ask Senior: the learner chat API and its admin settings. Migration 014.
+router.use('/', require('./chat.routes'));
+
+// CMS: review and approve the Ask Senior legal library (admin only). Migration 013.
+router.use('/', require('./legal-review.routes'));
+
 module.exports = router;

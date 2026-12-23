@@ -139,11 +139,22 @@ class Tip {
 }
 
 class ChatMsg {
-  const ChatMsg({required this.fromUser, required this.text, this.sources = const [], this.followUps = const []});
+  const ChatMsg({required this.fromUser, required this.text, this.sources = const [], this.followUps = const [], this.id, this.isNotice = false, this.partial = false});
   final bool fromUser;
   final String text;
+
+  /// Source chips as shown to the learner ("BNS Sec. 103").
   final List<String> sources;
   final List<String> followUps;
+
+  /// The server's id for an answer (needed to report it). Null for the learner's own messages and local notices.
+  final String? id;
+
+  /// A message from the app, not from Senior: a limit, a network problem. Shown muted, never reportable.
+  final bool isNotice;
+
+  /// Senior removed parts of this answer that it could not check against its sources.
+  final bool partial;
 }
 
 /// The quiz behind the Home "Today's daily quiz" card.
