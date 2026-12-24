@@ -5,6 +5,7 @@
 //   map:<old act>:<sec>:<new act>:<sec>   map:ipc:302:bns:103      (an omitted section ends in :none)
 //   jud:<key>                      jud:2024-insc-123    (the judgment's passage_id without its "jud-" prefix)
 //   jud:<key>:p<N>                 jud:2024-insc-123:p45
+//   quiz:<id>  card:<id>           study material (a quiz question, a flashcard): never proof of a legal point
 // Everything is lower-case. Section numbers may contain letters and brackets ("304a", "3(5)").
 const lc = (s) => String(s).trim().toLowerCase();
 
@@ -13,6 +14,8 @@ const mappingId = (oldAct, oldSection, newAct, newSection) => `map:${lc(oldAct)}
 const judgmentKey = (passageId) => lc(passageId).replace(/^jud-/, '');
 const judgmentId = (passageId) => `jud:${judgmentKey(passageId)}`;
 const webId = (url) => `web:${require('node:crypto').createHash('sha1').update(String(url)).digest('hex').slice(0, 10)}`;
+const quizId = (id) => `quiz:${lc(id).replace(/[^a-z0-9_-]+/g, '-')}`;
+const cardId = (id) => `card:${lc(id).replace(/[^a-z0-9_-]+/g, '-')}`;
 const paragraphId = (passageId, paraNo) => `${judgmentId(passageId)}:p${paraNo}`;
 
 /** Reads an ID back. Returns null for anything that is not a well-formed ID of ours. */
@@ -26,9 +29,13 @@ function parseId(id) {
   if (m) return { kind: 'jud', key: m[1], para: Number(m[2]) };
   m = /^jud:([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(s);
   if (m) return { kind: 'jud', key: m[1], para: null };
+  m = /^quiz:([a-z0-9_-]+)$/.exec(s);
+  if (m) return { kind: 'quiz', key: m[1] };
+  m = /^card:([a-z0-9_-]+)$/.exec(s);
+  if (m) return { kind: 'card', key: m[1] };
   m = /^web:([a-f0-9]{10})$/.exec(s);
   if (m) return { kind: 'web', key: m[1] };
   return null;
 }
 
-module.exports = { sectionId, mappingId, judgmentKey, judgmentId, paragraphId, webId, parseId };
+module.exports = { sectionId, mappingId, judgmentKey, judgmentId, paragraphId, webId, quizId, cardId, parseId };

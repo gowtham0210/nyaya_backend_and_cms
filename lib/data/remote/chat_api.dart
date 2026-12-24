@@ -1,3 +1,4 @@
+import '../models/learning.dart';
 import 'backend_auth.dart';
 
 /// One source behind an answer, as the server lists it: [id] like `sec:bns:103`, [kind] section, mapping, judgment, ..., and a readable [label].
@@ -31,6 +32,13 @@ class ChatReply {
 
   /// Free questions left today. Null for Pro (unlimited) or when unknown.
   final int? remaining;
+}
+
+class ChatConversation {
+  const ChatConversation(this.id, this.title, this.updatedAt);
+  final String id;
+  final String title;
+  final DateTime? updatedAt;
 }
 
 class ChatFailure {
@@ -93,6 +101,39 @@ class ChatApi {
       remaining: d['remaining'] is int ? d['remaining'] as int : null,
     ));
   }
+
+  /// A saved message from the server as the chat screen shows it. A learner's own message has no id; an answer with no sources is a notice (not reportable).
+  static ChatMsg parseMessage(Map m) {
+    final fromUser = m['role'] == 'user';
+    final sources = [for (final s in (m['sources'] as List? ?? const [])) if (s is Map) ChatSource('${s['id']}', '${s['kind']}', '${s['label']}').chip];
+    return ChatMsg(
+      fromUser: fromUser,
+      text: fromUser ? '${m['content']}' : cleanText('${m['content']}'),
+      id: fromUser ? null : '${m['id']}',
+      sources: sources,
+      partial: m['status'] == 'partial',
+      isNotice: !fromUser && sources.isEmpty,
+      followUps: const [],
+    );
+  }
+
+  /// Past conversations, newest first. Null when they could not be loaded.
+  Future<List<ChatConversation>?> conversations() async {
+    final r = await _auth.call('GET', '/chat/conversations?limit=50');
+    final d = r.data;
+    if (r.status != 200 || d is! List) return null;
+    return [for (final c in d) if (c is Map) ChatConversation('${c['id']}', '${c['title'] ?? ''}', DateTime.tryParse('${c['updatedAt']}')?.toLocal())];
+  }
+
+  /// One conversation with its messages, or null.
+  Future<({String id, List<ChatMsg> messages})?> conversation(String id) async {
+    final r = await _auth.call('GET', '/chat/conversations/${Uri.encodeComponent(id)}');
+    final d = r.data;
+    if (r.status != 200 || d is! Map || d['messages'] is! List) return null;
+    return (id: '${d['id']}', messages: [for (final m in d['messages'] as List) if (m is Map) parseMessage(m)]);
+  }
+
+  Future<bool> deleteConversation(String id) async => (await _auth.call('DELETE', '/chat/conversations/${Uri.encodeComponent(id)}')).status == 200;
 
   /// Questions left today (null for Pro or when it cannot be read).
   Future<int?> remaining() async {

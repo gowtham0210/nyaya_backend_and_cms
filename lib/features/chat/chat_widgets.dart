@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/routes.dart';
 import '../../core/constants/assets.dart';
 import '../../core/l10n/strings.dart';
 import '../../data/remote/chat_api.dart';
@@ -334,6 +335,7 @@ class _AskSeniorState extends ConsumerState<AskSeniorScreen> {
                       ],
                     ),
                   ),
+                  RoundIconButton('history', label: 'Your chats', color: p.muted, onTap: () => context.push(R.askHistory)),
                   RoundIconButton('refresh', label: 'New chat', color: p.muted, onTap: () => ref.read(chatProvider.notifier).reset()),
                 ],
               ),

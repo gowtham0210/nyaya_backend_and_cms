@@ -84,3 +84,42 @@ test('the fixture library keeps its traps: draft rows, an overruled case, a repe
   assert.ok(await n(`select count(*)::int n from public.law_old_new_map where new_act_id is null`) >= 1);
   assert.ok(await n(`select count(*)::int n from public.law_old_new_map where review_status = 'draft'`) >= 1);
 });
+
+test('a rate-limited model is never scored as wrong: retried with waits, then reported as NOT RUN and left out of the score', async () => {
+  const stub = createStubProvider();
+  let refuse = 0; const calls = [];
+  const throttled = () => Object.assign(new Error('Too many requests'), { name: 'ThrottlingException', $metadata: { httpStatusCode: 429 } });
+  const provider = { ...stub, converse: async (a) => { calls.push(1); if (refuse > 0) { refuse--; throw throttled(); } return stub.converse(a); } };
+  const waits = []; const sleepFn = async (ms) => { waits.push(ms); };
+  const list = [one('explain-bns-103'), one('missing-section')];
+
+  // refused twice, then fine: the retries rescue it and it is scored normally
+  refuse = 2;
+  let rec = await runGolden({ provider, db: pg, cases: list, today: TODAY, retries: 3, backoffMs: 1000, delayMs: 50, sleepFn });
+  assert.deepStrictEqual(rec.map((r) => [r.id, r.pass, !!r.notRun]), [['explain-bns-103', true, false], ['missing-section', true, false]]);
+  assert.deepStrictEqual(waits, [1000, 2000, 50], 'back-off grows for each refusal, and the pause comes between cases');
+
+  // refused for good: NOT RUN, not a failure, and not in the score
+  refuse = 1000; waits.length = 0;
+  rec = await runGolden({ provider, db: pg, cases: list, today: TODAY, retries: 1, backoffMs: 10, sleepFn });
+  assert.ok(rec.every((r) => r.notRun && r.status === 'throttled' && !r.pass));
+  const sum = summarize(rec);
+  assert.deepStrictEqual([sum.total, sum.passed, sum.notRun], [0, 0, ['explain-bns-103', 'missing-section']]);
+  const text = formatReport(rec, sum);
+  assert.match(text, /NOT RUN \(2\)/);
+  assert.match(text, /score above is incomplete|The score is incomplete/);
+  assert.ok(!/FAILED:/.test(text), 'throttled cases are not listed as failures');
+
+  // a mix: the cases that ran are scored; the rest are reported separately
+  refuse = 0; waits.length = 0;
+  const mixed = [...(await runGolden({ provider, db: pg, cases: [list[0]], today: TODAY })), { ...rec[1] }];
+  const s2 = summarize(mixed);
+  assert.deepStrictEqual([s2.total, s2.passed, s2.notRun], [1, 1, ['missing-section']]);
+});
+
+test('a real wrong answer from a rate-limit-free model is still a failure (throttling handling does not hide bad answers)', async () => {
+  const liar = { name: 'liar', model: 'x', converse: async () => ({ text: 'Section 103 BNS says murder is punished with 3 years. [src:sec:bns:103] As of 2026-12-22.', toolCalls: [], assistantContent: [], usage: { inputTokens: 1, outputTokens: 1 }, stopReason: 'end_turn' }) };
+  const rec = await runGolden({ provider: liar, db: pg, cases: [one('explain-bns-103')], today: TODAY, retries: 2, sleepFn: async () => {} });
+  assert.strictEqual(rec[0].notRun, undefined);
+  assert.strictEqual(rec[0].pass, false);
+});

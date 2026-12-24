@@ -5,6 +5,7 @@ import '../data/models/exam.dart';
 import '../features/arena/arena_screens.dart';
 import '../features/auth/auth_screens.dart';
 import '../features/chat/chat_widgets.dart';
+import '../features/chat/chat_history_screen.dart';
 import '../features/discover/discover_screens.dart';
 import '../features/home/home_screen.dart';
 import '../features/laws/laws_screens.dart';
@@ -59,6 +60,7 @@ GoRouter createRouter({String initialLocation = R.splash}) {
       _r(R.quiz, (_, _) => const QuizScreen()),
       _r(R.quizResult, (_, _) => const QuizResultScreen()),
       _r(R.ask, (_, s) => AskSeniorScreen(initial: s.extra as String?)),
+      _r(R.askHistory, (_, _) => const ChatHistoryScreen()),
       _r(R.review, (_, _) => const ReviewIntroScreen()),
       _r(R.reviewSession, (_, _) => const ReviewSessionScreen()),
       _r(R.reviewSummary, (_, _) => const ReviewSummaryScreen()),

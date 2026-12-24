@@ -234,7 +234,7 @@ class _StreakRiskCard extends StatelessWidget {
                     Row(children: [
                       Sym('schedule', size: 16, color: p.dark ? Colors.white70 : AppColors.wrongText),
                       const SizedBox(width: 4),
-                      Text('${left.inHours}h ${left.inMinutes % 60}m left · one quiz saves it', style: AppText.small(color: p.dark ? Colors.white70 : AppColors.wrongText)),
+                      Flexible(child: Text('${left.inHours}h ${left.inMinutes % 60}m left · one quiz saves it', maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.small(color: p.dark ? Colors.white70 : AppColors.wrongText))),
                     ]),
                   ],
                 ),
@@ -249,7 +249,7 @@ class _StreakRiskCard extends StatelessWidget {
             children: [
               const Sym('shield', size: 16, color: AppColors.wrongText, fill: true),
               const SizedBox(width: 6),
-              Text('$stayOrders Stay Order available if you miss today', style: AppText.caption(color: p.dark ? Colors.white70 : AppColors.wrongText, w: FontWeight.w500)),
+              Flexible(child: Text('$stayOrders Stay Order available if you miss today', maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: AppText.caption(color: p.dark ? Colors.white70 : AppColors.wrongText, w: FontWeight.w500))),
             ],
           ),
         ],

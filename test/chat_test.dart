@@ -197,6 +197,53 @@ void main() {
     expect(ChatApi.cleanText('Murder [src:sec:bns:103], then more.'), 'Murder, then more.');
   });
 
+  test('past chats: the list, opening one (messages, chips, no report button on notices), and deleting one', () async {
+    final convos = [
+      {'id': 'c1', 'title': 'Explain Section 103', 'language': 'en', 'updatedAt': '2026-12-20T10:00:00Z'},
+      {'id': 'c2', 'title': '', 'language': 'en', 'updatedAt': 'not a date'},
+    ];
+    chatHandler = (req, body) {
+      final path = req.url.path.replaceFirst('/api/v1', '');
+      if (path == '/chat/conversations' && req.method == 'GET') return ok(convos);
+      if (path == '/chat/conversations/c1' && req.method == 'GET') {
+        return ok({
+          'id': 'c1',
+          'messages': [
+            {'id': 'u1', 'role': 'user', 'content': 'Explain Section 103', 'status': 'complete', 'sources': []},
+            {'id': 'a1', 'role': 'assistant', 'content': 'Murder is punished. [src:sec:bns:103]', 'status': 'complete', 'sources': [{'id': 'sec:bns:103', 'kind': 'section', 'label': 'x'}]},
+            {'id': 'a2', 'role': 'assistant', 'content': 'I could not find this in my sources.', 'status': 'not_found', 'sources': []},
+          ],
+        });
+      }
+      if (path == '/chat/conversations/c1' && req.method == 'DELETE') return ok({'deleted': 1});
+      if (path == '/chat/conversations/nope') return err(404, 'NOT_FOUND');
+      return err(404, 'NOT_FOUND');
+    };
+    final api = ChatApi(auth: auth);
+    final list = await api.conversations();
+    expect(list!.map((x) => x.title), ['Explain Section 103', '']);
+    expect(list.first.updatedAt, isNotNull);
+    expect(list.last.updatedAt, isNull, reason: 'a bad date must not crash the list');
+
+    final n = c.read(chatProvider.notifier);
+    expect(await n.openConversation('nope'), isFalse);
+    expect(c.read(chatProvider).messages.length, 1, reason: 'a failed open leaves the chat as it was');
+    expect(await n.openConversation('c1'), isTrue);
+    final s = c.read(chatProvider);
+    expect(s.conversationId, 'c1');
+    expect(s.messages.map((m) => m.fromUser), [true, false, false]);
+    expect(s.messages[0].id, isNull);
+    expect(s.messages[1].text, 'Murder is punished.');
+    expect(s.messages[1].sources, ['BNS Sec. 103']);
+    expect(s.messages[1].id, 'a1');
+    expect(s.messages[2].isNotice, isTrue);
+
+    expect(await n.deleteConversation('nope'), isFalse);
+    expect(c.read(chatProvider).messages.length, 3);
+    expect(await n.deleteConversation('c1'), isTrue);
+    expect(c.read(chatProvider).messages.length, 1, reason: 'deleting the open chat starts a fresh one');
+  });
+
   test('deleting my chats clears the chat on screen only after the server confirmed', () async {
     final n = c.read(chatProvider.notifier);
     await n.send('Explain Article 21');

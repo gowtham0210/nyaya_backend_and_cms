@@ -28,6 +28,7 @@ abstract final class R {
   static const quiz = '/quiz';
   static const quizResult = '/quiz/result';
   static const ask = '/ask';
+  static const askHistory = '/ask/history';
   static const review = '/review';
   static const reviewSession = '/review/session';
   static const reviewSummary = '/review/summary';

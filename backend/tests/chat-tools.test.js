@@ -284,7 +284,7 @@ test('runTool: unknown tools, bad input and unknown fields are refused; a failin
 
 test('toolSpecs: every tool has a name, a description and a plain JSON-schema object', () => {
   const specs = toolSpecs();
-  assert.deepStrictEqual(specs.map((s) => s.name).sort(), ['check_citation', 'get_judgment', 'get_section', 'learner_context', 'old_to_new_law', 'search_judgments', 'search_law', 'web_search'].sort());
+  assert.deepStrictEqual(specs.map((s) => s.name).sort(), ['check_citation', 'find_flashcards', 'get_judgment', 'get_quiz_question', 'get_section', 'learner_context', 'old_to_new_law', 'practice_questions', 'search_judgments', 'search_law', 'web_search'].sort());
   assert.deepStrictEqual(toolNames().sort(), specs.map((s) => s.name).sort());
   for (const s of specs) {
     assert.ok(s.description.length > 40, s.name);
@@ -325,4 +325,42 @@ test('the tools only ever read: no write statement appears in any tool source', 
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     assert.ok(!/\b(insert\s+into|update\s+public\.|delete\s+from|drop\s+table|truncate\s)/i.test(src), `${f} contains a write statement`);
   }
+});
+
+test('practice tools: the open quiz question, practice questions with the answer hidden from the learner, and flashcards; all labelled study material', async () => {
+  await q(`insert into public.cms_questions (id, position, subject_id, topic, stem, options, answer, explanation, refs, section) values
+    ('pq-1', 900, 'bns', 'Bail', 'Which court may grant anticipatory bail?', array['Magistrate','Court of Session','Police','Any court'], 1, 'Only the High Court or Court of Session.', array['BNSS Sec. 482'], 'BNSS 482'),
+    ('pq-2', 901, 'bns', 'Cheating', 'Cheating is defined in?', array['Sec. 318','Sec. 103'], 0, null, null, null)`);
+  await q(`insert into public.cms_flashcards (id, position, front, back, subject_id, ref) values ('pf-1', 900, 'Anticipatory bail', 'Bail before arrest', 'bns', 'BNSS Sec. 482')`);
+
+  // the question the learner has open is read from the app's own entry, never from the model
+  const open = await run('get_quiz_question', {}, { entry: { type: 'quiz', id: 'pq-1' } });
+  assert.strictEqual(open.passages[0].id, 'quiz:pq-1');
+  assert.strictEqual(open.passages[0].kind, 'quiz');
+  assert.match(open.passages[0].text, /Correct answer: B\. Court of Session/);
+  assert.match(open.passages[0].text, /BNSS Sec\. 482.*get_section/);
+  assert.strictEqual(open.passages[0].canQuoteAsHeld, false);
+  assert.strictEqual((await run('get_quiz_question', {})).notFound.reason, 'no_question');
+  assert.strictEqual((await run('get_quiz_question', { questionId: 'nope' })).notFound.reason, 'no_match');
+  assert.strictEqual((await run('get_quiz_question', { questionId: 'pq-2' })).passages[0].id, 'quiz:pq-2');
+
+  const prac = await run('practice_questions', { topic: 'bail' });
+  assert.strictEqual(prac.passages.length, 1);
+  assert.match(prac.passages[0].text, /Do NOT tell the learner until they have answered/);
+  assert.ok(prac.notes[0].includes('ONE question'));
+  assert.strictEqual((await run('practice_questions', { topic: 'zzzz nothing' })).notFound.reason, 'no_match');
+  assert.strictEqual((await run('practice_questions', { topic: 'a' })).error.code, 'invalid_input');
+  assert.strictEqual((await run('practice_questions', { topic: 'cheating', count: 99 })).error.code, 'invalid_input');
+  // a "%" typed by the model is a plain character, not a wildcard that matches everything
+  assert.strictEqual((await run('practice_questions', { topic: '%%' })).notFound.reason, 'no_match');
+
+  const cards = await run('find_flashcards', { topic: 'anticipatory' });
+  assert.strictEqual(cards.passages[0].id, 'card:pf-1');
+  assert.match(cards.passages[0].text, /Front: Anticipatory bail\nBack: Bail before arrest/);
+  assert.strictEqual((await run('find_flashcards', { topic: 'zzzz nothing' })).notFound.reason, 'no_match');
+  assert.match(renderForModel(cards), /\[id: card:pf-1\]/);
+
+  assert.deepStrictEqual(ids.parseId('quiz:pq-1'), { kind: 'quiz', key: 'pq-1' });
+  assert.deepStrictEqual(ids.parseId('card:pf-1'), { kind: 'card', key: 'pf-1' });
+  assert.strictEqual(ids.parseId('quiz:'), null);
 });

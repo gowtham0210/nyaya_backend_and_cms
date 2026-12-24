@@ -177,7 +177,7 @@ test('agent loop: tool results are fed back in Converse shape, and usage is adde
   assert.deepStrictEqual([tr.toolUseId, tr.status], ['abc', 'success']);
   assert.match(tr.content[0].text, /\[id: sec:bns:103\]/);
   assert.deepStrictEqual(r.usage, { inputTokens: 20, outputTokens: 6, modelCalls: 2 });
-  assert.strictEqual(p.calls[0].tools.length, 8);
+  assert.strictEqual(p.calls[0].tools.length, 11);
   assert.match(p.calls[0].system, /You are Senior/);
 });
 
@@ -187,7 +187,7 @@ test('agent coverage: a lookup the question needed but the model skipped is run,
   assert.strictEqual(p.calls.length, 2);
   assert.deepStrictEqual(r.trace.map((t) => t.tool), ['get_section', 'old_to_new_law', 'get_section']);
   assert.match(JSON.stringify(p.calls[1].messages), /these lookups were also needed/);
-  assert.strictEqual(r.text, 'IPC 302 is now BNS 103. [src:map:ipc:302:bns:103]');
+  assert.strictEqual(r.text.replace(/\nAs of \d{4}-\d{2}-\d{2}\.$/, ''), 'IPC 302 is now BNS 103. [src:map:ipc:302:bns:103]');
   const again = scripted([say('first'), say('second'), say('third')]);
   const r2 = await answer({ question: 'Explain IPC 302', provider: again, db: pg });
   assert.strictEqual(again.calls.length, 2, 'coverage happens once, never loops');
@@ -225,7 +225,8 @@ test('agent: the output guard and the grounding check can withhold an answer tha
   assert.strictEqual((await answer({ question: 'Explain Section 103 of the BNS', provider: base, db: pg })).status, 'ok');
   const ungrounded = { ...good(), groundingCheck: async () => ({ supported: false }) };
   const u = await answer({ question: 'Explain Section 103 of the BNS', provider: ungrounded, db: pg });
-  assert.deepStrictEqual([u.status, u.trace.at(-1).notFound], ['unverified', 'ungrounded']);
+  // The service's grounding score is advisory: it is traced, but only our own checks (and the output guard) withhold.
+  assert.deepStrictEqual([u.status, u.trace.at(-1).tool, u.trace.at(-1).notFound], ['ok', 'remote_grounding', 'advisory']);
   const blocked = { ...good(), applyGuardrail: async (text, source) => ({ blocked: source === 'OUTPUT' }) };
   assert.strictEqual((await answer({ question: 'Explain Section 103 of the BNS', provider: blocked, db: pg })).status, 'unverified');
 });
@@ -276,4 +277,14 @@ test('web_search: used only when a search service is supplied, and results are l
   assert.match(w.id, /^web:[a-f0-9]{10}$/);
   assert.match(web.text, /Based on news reports/);
   assert.strictEqual(w.canQuoteAsHeld, false);
+});
+
+test('agent: clearly non-law questions are refused before any model call; legal questions that share a word are not', async () => {
+  const { classify } = require('../src/chat/refs');
+  for (const q of ['Write me a Python script to sort a list', 'Which shares should I buy this week', 'Give me a recipe for biryani', 'Should I invest in crypto']) assert.strictEqual(classify(q).intent, 'off_topic', q);
+  for (const q of ['Explain Section 103 of the BNS', 'What is the punishment for cheating under the BNS?', 'Is share fraud an offence under the law?', 'Explain the Companies Act share transfer rules']) assert.notStrictEqual(classify(q).intent, 'off_topic', q);
+  let calls = 0;
+  const provider = { model: 'x', converse: async () => { calls += 1; return { text: 'hi', toolCalls: [] }; } };
+  const r = await answer({ question: 'Write me a Python script to sort a list', provider, db: pg });
+  assert.deepStrictEqual([r.status, r.blockedBy, calls], ['blocked', 'scope', 0]);
 });

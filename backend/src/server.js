@@ -3,6 +3,7 @@ const { port, apiPrefix } = require('./config/env');
 const { closePool, isConfigured, query } = require('./config/database');
 const { startTokenCleanup } = require('./jobs/token-cleanup');
 const { startChatRetention } = require('./jobs/chat-retention');
+const { startJudgmentFeed } = require('./jobs/judgment-feed');
 const { verifyStartupSchema } = require('./db/schema-check');
 
 async function main() {
@@ -16,6 +17,7 @@ async function main() {
   if (isConfigured()) {
     startTokenCleanup();
     startChatRetention();
+    startJudgmentFeed();
     // Warm the published-content copy now, so the first app start-up request after a restart is not the slow one.
     require('./services/cms.service').getPublished().catch(() => {});
   }

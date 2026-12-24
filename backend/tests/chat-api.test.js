@@ -221,3 +221,13 @@ test('deleting the learner deletes their chat (DPDP)', async () => {
   await pg.query('delete from public.user_profiles where user_id = $1', [learner.user.id]).catch(async () => { await pg.query('delete from public.auth_accounts where user_id = $1', [learner.user.id]); });
   assert.strictEqual((await one('select count(*)::int as n from public.chat_conversations')).n, 0);
 });
+
+test('a clearly non-law question is refused politely, stored as refused, and does not use up a free question', async () => {
+  await turnOn();
+  const r = await ask('Write me a Python script to sort a list');
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.body.data.message.status, 'refused');
+  assert.match(r.body.data.message.content, /only help with studying Indian law/);
+  assert.strictEqual(r.body.data.remaining, 5);
+  assert.strictEqual((await ask()).body.data.remaining, 4);
+});

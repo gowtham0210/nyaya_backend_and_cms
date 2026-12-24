@@ -34,7 +34,7 @@ void main() {
     R.welcome, R.language, R.goal, R.plan, R.firstWin, R.reminders, R.signIn, R.signUp, R.forgot, R.resetDone,
     R.home, R.practice, R.arena, R.discover, R.profile,
     R.learn, '/learn/bns', R.mistakes, R.flashcards, R.oldNew, R.clatHub, R.aibeHub, R.search,
-    R.laws, '/laws/bns', R.ask, R.review,
+    R.laws, '/laws/bns', R.ask, R.askHistory, R.review,
     '/discover/judgment/puttaswamy', '/discover/rights/police', R.highCourt, R.news, R.tips, R.saved,
     R.promotion, R.battle, R.mock, R.mockHistory,
     R.collection, R.editProfile, R.settings, R.settingsLanguage, R.settingsNotifications, R.settingsGoal, R.notifications,

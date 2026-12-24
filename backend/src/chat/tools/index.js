@@ -13,6 +13,7 @@ const tools = [
   ...require('./mapping').tools,
   ...require('./judgments').tools,
   ...require('./learner').tools,
+  ...require('./practice').tools,
   ...require('./web').tools,
 ];
 const byName = new Map(tools.map((t) => [t.name, t]));

@@ -120,3 +120,19 @@ test('a table header row is a label, not a claim; a section named inside a verba
   assert.deepStrictEqual(codes(quoted), []);
   assert.deepStrictEqual(codes('The Court said: "Privacy is protected under Article 99 of the Constitution of India." [src:jud:puttaswamy:p45] As of 2026-12-22.'), ['fail:quote_not_verbatim'], 'a fake quotation cannot hide a reference');
 });
+
+test('one source tag at the end of a short paragraph covers the sentences before it on that line, and nothing else', () => {
+  const sec = { id: 'sec:bns:103', kind: 'section', label: 'Sec. 103 BNS · Murder', text: 'Whoever commits murder shall be punished with death or imprisonment for life, and shall also be liable to fine.', meta: { validFrom: '2024-07-01', asOf: '2026-12-22' }, canQuoteAsHeld: false };
+  const run = (text) => checkAnswer({ text, passages: [sec] }).violations.map((v) => `${v.severity}:${v.code}`).filter((c) => c.startsWith('fail'));
+  // two sentences, one tag at the end of the line: fine
+  assert.deepStrictEqual(run('Section 103 of the BNS punishes murder. It has applied since 1 July 2024. [src:sec:bns:103]\nAs of 2026-12-22.'), []);
+  // a tag on the NEXT line does not cover an earlier line
+  assert.deepStrictEqual(run('Section 103 of the BNS punishes murder.\nIt has applied since 1 July 2024. [src:sec:bns:103]\nAs of 2026-12-22.'), ['fail:untagged_claim']);
+  // a tag BEFORE a sentence does not cover it
+  assert.deepStrictEqual(run('It has applied since 1 July 2024. [src:sec:bns:103] Section 103 of the BNS punishes murder.\nAs of 2026-12-22.'), ['fail:untagged_claim']);
+  // the shared source must really support the reference: a made-up section in the covered sentence is still caught
+  assert.deepStrictEqual(run('Section 999 of the BNS punishes murder. It has applied since 1 July 2024. [src:sec:bns:103]\nAs of 2026-12-22.'), ['fail:unsourced_ref']);
+  // and trimming still finds the sentence as written
+  const v = checkAnswer({ text: 'Section 999 of the BNS punishes murder. It has applied since 1 July 2024. [src:sec:bns:103]\nAs of 2026-12-22.', passages: [sec] }).violations.filter((x) => x.severity === 'fail');
+  assert.ok(v.every((x) => x.sentence === 'Section 999 of the BNS punishes murder.'));
+});

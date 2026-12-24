@@ -108,6 +108,21 @@ class ChatController extends Notifier<ChatState> {
   /// Reports an answer to the review queue. Returns false when it could not be sent.
   Future<bool> report(String messageId, String reason) => ref.read(chatApiProvider).report(messageId, reason);
 
+  /// Opens a saved conversation so the learner can read it and carry on. False when it could not be loaded.
+  Future<bool> openConversation(String id) async {
+    final c = await ref.read(chatApiProvider).conversation(id);
+    if (c == null || !ref.mounted) return false;
+    state = ChatState(messages: c.messages, conversationId: c.id, remaining: state.remaining);
+    return true;
+  }
+
+  /// Deletes one conversation on the server; if it is the one on screen, the chat starts fresh.
+  Future<bool> deleteConversation(String id) async {
+    final ok = await ref.read(chatApiProvider).deleteConversation(id);
+    if (ok && ref.mounted && state.conversationId == id) reset();
+    return ok;
+  }
+
   /// Deletes every Ask Senior conversation of this learner on the server, then clears the chat on screen. False when the server could not be reached.
   Future<bool> deleteAll() async {
     final ok = await ref.read(chatApiProvider).deleteAll();

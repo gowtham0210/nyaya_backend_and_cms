@@ -78,7 +78,8 @@ const EXEMPT = /^(example|for example|e\.g\.|उदाहरण)/i;
  */
 function checkAnswer({ text, passages = [] }) {
   const violations = [];
-  const add = (code, severity, detail, sentence) => violations.push({ code, severity, detail, ...(sentence ? { sentence } : {}) });
+  const original = new Map(); // a sentence read together with a shared tag -> the sentence as written, so trimming can find and cut it
+  const add = (code, severity, detail, sentence) => violations.push({ code, severity, detail, ...(sentence ? { sentence: original.get(sentence) || sentence } : {}) });
   const byId = new Map(passages.map((p) => [p.id.toLowerCase(), p]));
   const all = String(text || '');
   const sents = sentences(all);
@@ -124,7 +125,16 @@ function checkAnswer({ text, passages = [] }) {
   // A table's header row only labels the columns; it is not a claim, so it needs no tag (what it names is still checked).
   const rawLines = all.split('\n').map((l) => l.trim());
   const headers = new Set(rawLines.filter((l, i) => /^\|/.test(l) && /^\|?\s*:?-{3,}/.test(rawLines[i + 1] || '')));
-  for (const s of sents) {
+  // A real model often ends a short paragraph with ONE tag that covers its sentences. Within one line (never across lines or bullets), a sentence with
+  // no tag of its own is read together with the first tagged sentence after it; the same checks then apply to it with that source.
+  const shared = new Map();
+  for (const line of all.split('\n')) {
+    const ss = sentences(line); let carry = [];
+    for (let i = ss.length - 1; i >= 0; i--) { const t = tagsOf(ss[i]); if (t.length) carry = t; else if (carry.length) shared.set(ss[i], carry); }
+  }
+  for (const s0 of sents) {
+    const s = shared.has(s0) ? `${s0} ${shared.get(s0).map((t) => `[src:${t}]`).join(' ')}` : s0;
+    if (s !== s0) original.set(s, s0);
     const tags = tagsOf(s).filter((id) => byId.has(id));
     const { hasRef } = check(s);
     if (hasRef && !tagsOf(s).length && !EXEMPT.test(s) && !headers.has(s)) add('untagged_claim', 'fail', 'names a section, article or citation without a [src:...] tag', s);

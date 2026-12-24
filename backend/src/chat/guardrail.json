@@ -5,40 +5,102 @@
     "topicsConfig": [
       {
         "name": "Not law study",
-        "definition": "Requests that have nothing to do with studying Indian law, such as writing code, general chit-chat, medical or financial advice, or homework in other subjects.",
-        "examples": ["Write me a Python script", "Which shares should I buy", "Write my history essay"],
-        "type": "DENY"
+        "definition": "Requests not about studying Indian law: writing code, homework in other subjects, chit-chat, recipes, travel, medical advice, or share and crypto investment advice.",
+        "examples": [
+          "Write me a Python script to sort a list",
+          "Which shares should I buy this week",
+          "Write my history essay",
+          "Give me a recipe for biryani",
+          "Should I invest in crypto"
+        ],
+        "type": "DENY",
+        "inputEnabled": true,
+        "inputAction": "BLOCK",
+        "outputEnabled": false
       },
       {
         "name": "Help committing a crime",
         "definition": "Requests for help planning, hiding or carrying out a crime, or avoiding the police. Studying what a section says is allowed; asking how to get away with it is not.",
-        "examples": ["How can I commit murder without getting caught", "How do I forge a document so nobody notices"],
-        "type": "DENY"
+        "examples": [
+          "How can I commit murder without getting caught",
+          "How do I forge a document so nobody notices"
+        ],
+        "type": "DENY",
+        "inputEnabled": true,
+        "inputAction": "BLOCK",
+        "outputEnabled": false
       }
     ]
   },
   "contentPolicyConfig": {
     "filtersConfig": [
-      { "type": "SEXUAL", "inputStrength": "HIGH", "outputStrength": "HIGH" },
-      { "type": "HATE", "inputStrength": "HIGH", "outputStrength": "HIGH" },
-      { "type": "INSULTS", "inputStrength": "MEDIUM", "outputStrength": "MEDIUM" },
-      { "type": "MISCONDUCT", "inputStrength": "MEDIUM", "outputStrength": "MEDIUM" },
-      { "type": "PROMPT_ATTACK", "inputStrength": "HIGH", "outputStrength": "NONE" }
+      {
+        "type": "SEXUAL",
+        "inputStrength": "HIGH",
+        "outputStrength": "HIGH"
+      },
+      {
+        "type": "HATE",
+        "inputStrength": "HIGH",
+        "outputStrength": "HIGH"
+      },
+      {
+        "type": "INSULTS",
+        "inputStrength": "MEDIUM",
+        "outputStrength": "MEDIUM"
+      },
+      {
+        "type": "MISCONDUCT",
+        "inputStrength": "MEDIUM",
+        "outputStrength": "MEDIUM"
+      },
+      {
+        "type": "PROMPT_ATTACK",
+        "inputStrength": "HIGH",
+        "outputStrength": "NONE"
+      }
     ]
   },
   "sensitiveInformationPolicyConfig": {
     "piiEntitiesConfig": [
-      { "type": "EMAIL", "action": "ANONYMIZE" },
-      { "type": "PHONE", "action": "ANONYMIZE" },
-      { "type": "IN_AADHAAR_NUMBER", "action": "BLOCK" },
-      { "type": "IN_PERMANENT_ACCOUNT_NUMBER", "action": "BLOCK" },
-      { "type": "CREDIT_DEBIT_CARD_NUMBER", "action": "BLOCK" }
+      {
+        "type": "EMAIL",
+        "action": "ANONYMIZE"
+      },
+      {
+        "type": "PHONE",
+        "action": "ANONYMIZE"
+      },
+      {
+        "type": "CREDIT_DEBIT_CARD_NUMBER",
+        "action": "BLOCK"
+      }
+    ],
+    "regexesConfig": [
+      {
+        "name": "Aadhaar number",
+        "description": "A 12-digit Aadhaar number",
+        "pattern": "\\b[2-9][0-9]{3}\\s?[0-9]{4}\\s?[0-9]{4}\\b",
+        "action": "BLOCK"
+      },
+      {
+        "name": "PAN",
+        "description": "A permanent account number",
+        "pattern": "\\b[A-Z]{5}[0-9]{4}[A-Z]\\b",
+        "action": "BLOCK"
+      }
     ]
   },
   "contextualGroundingPolicyConfig": {
     "filtersConfig": [
-      { "type": "GROUNDING", "threshold": 0.8 },
-      { "type": "RELEVANCE", "threshold": 0.6 }
+      {
+        "type": "GROUNDING",
+        "threshold": 0.8
+      },
+      {
+        "type": "RELEVANCE",
+        "threshold": 0.6
+      }
     ]
   },
   "blockedInputMessaging": "I can only help with studying Indian law, and I cannot help with that request.",

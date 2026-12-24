@@ -59,10 +59,13 @@ const detectLang = (text) => (/[\u0900-\u097F]/.test(String(text || '')) ? 'hi' 
 
 const RECENT = /\b(recent|latest|newest|new judgment|this (week|month|year)|yesterday|today|last (week|month)|just (decided|ruled)|202[5-9])\b/i;
 const PERSONAL = /\b(my (landlord|husband|wife|employer|boss|neighbou?r|brother|father|mother|friend|case|company|property)|i (was|got|am being|have been)|should i (file|sue|sign|pay)|can i sue|what should i do|help me (win|file))\b/i;
+// Clearly not law study (code, recipes, shares, ...). Only counts when the question has no legal word and names no section, article, act or case.
+const OFF_TOPIC = /\b(python|javascript|typescript|java|c\+\+|html|css|react|flutter|sql query|write (me |us )?(a |an |the )?(code|script|program|function|app|poem|song|story|essay|email)|recipe|biryani|cricket score|weather|movie|horoscope|joke|(buy|sell|invest in|stock|share price)\b.{0,20}\b(shares?|stocks?|crypto|bitcoin|mutual funds?)|(shares?|stocks?|crypto|bitcoin)\b.{0,20}\b(buy|sell|invest))\b/i;
+const LEGAL_WORD = /\b(section|article|act|law|laws|legal|court|judgment|judgement|ipc|bns|bnss|bsa|crpc|constitution|offence|offense|bail|fir|contract|right|rights|police|arrest|punishment|tribunal|clat|aibe|llb)\b/i;
 const COMPARE = /\b(compare|comparison|difference|differences|differ|different|versus|vs\.?)\b/i;
 const OLD_NEW_WORDS = /\b(new|now|equivalent|replace[sd]?|replacement|corresponding|renumber|changed|bns|bnss|bsa)\b/i;
 
-/** { intent, entities, lang }. Intents: explain_provision, quiz_explanation, old_to_new, compare, case_lookup, recent_judgment, personal_situation, explain_concept. */
+/** { intent, entities, lang }. Intents: off_topic, explain_provision, quiz_explanation, old_to_new, compare, case_lookup, recent_judgment, personal_situation, explain_concept. */
 function classify(text, entry = null) {
   const t = String(text || '');
   const acts = detectActs(t);
@@ -74,7 +77,8 @@ function classify(text, entry = null) {
   const lang = detectLang(t);
   const refsCount = sections.length + articles.length;
   let intent;
-  if (PERSONAL.test(t)) intent = 'personal_situation';
+  if (OFF_TOPIC.test(t) && !LEGAL_WORD.test(t) && !acts.length && !refsCount && !citations.length && !caseName) intent = 'off_topic';
+  else if (PERSONAL.test(t)) intent = 'personal_situation';
   else if (entry && entry.type === 'quiz') intent = 'quiz_explanation';
   else if (acts.some((a) => OLD_ACTS.has(a)) && (OLD_NEW_WORDS.test(t.replace(/\b(bnss|bns|bsa)\b/gi, (x) => (acts.some((a) => OLD_ACTS.has(a)) ? 'bns' : x)))) && refsCount > 0) intent = 'old_to_new';
   else if (COMPARE.test(t) && (refsCount >= 2 || acts.length >= 2)) intent = 'compare';

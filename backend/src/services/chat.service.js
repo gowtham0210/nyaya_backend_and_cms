@@ -10,11 +10,13 @@ const config = require('../config/env');
 const AppError = require('../utils/AppError');
 const { getProvider } = require('../chat/providers');
 const { answer } = require('../chat/agent');
+const { createWebSearch } = require('../chat/web-search');
 const { skillVersion } = require('../chat/skill');
 
 const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
 const MICRO = 1_000_000;
 const inFlight = new Set();
+const webSearch = () => createWebSearch(); // built per question: cheap, and picks up the configured provider
 
 const STATUS = { ok: 'complete', repaired: 'complete', trimmed: 'partial', blocked: 'refused', unverified: 'not_found', incomplete: 'error' };
 const usd = (micro) => Number(micro) / MICRO;
@@ -84,6 +86,7 @@ async function ask(user, { conversationId, question, entry, lang }, { signal, on
     const result = await answer({
       question, userId: user.id, entry: entry || (conv && conv.entry && conv.entry.type ? conv.entry : null), history, lang: lang || (conv && conv.language),
       provider, db, signal, onEvent,
+      webSearch: webSearch() || undefined,
       embed: provider.embed && cfg.embeddingModelId ? provider.embed.bind(provider) : undefined,
     });
     if (result.status === 'error' || result.status === 'empty') { await refund(user); reserved = false; throw new AppError(result.text, 503, 'CHAT_FAILED'); }
@@ -96,19 +99,22 @@ async function ask(user, { conversationId, question, entry, lang }, { signal, on
         conv = (await tx.query('insert into public.chat_conversations (user_id, title, language, entry) values ($1, $2, $3, $4::jsonb) returning id', [user.id, question.slice(0, 60), result.lang, JSON.stringify(entry || {})])).rows[0];
       }
       await tx.query("insert into public.chat_messages (conversation_id, role, content, created_at) values ($1, 'user', $2, clock_timestamp())", [conv.id, question]);
-      const report = { ...result.check, ...(result.withheld ? { withheld: String(result.withheld).slice(0, 4000) } : {}) };
+      const report = { ...(result.check || {}), ...(result.withheld ? { withheld: String(result.withheld).slice(0, 4000) } : {}) };
       const m = (await tx.query(
         `insert into public.chat_messages (conversation_id, role, content, intent, status, sources, checker_report, content_version, skill_version, created_at)
          values ($1, 'assistant', $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8, clock_timestamp() + interval '1 millisecond') returning id, role, content, status, sources, created_at`,
         [conv.id, result.text, result.intent, STATUS[result.status] || 'complete', JSON.stringify(sources), JSON.stringify(report), result.contentDate, skillVersion()])).rows[0];
       await tx.query(
         `insert into public.chat_traces (message_id, model, steps, input_tokens, output_tokens, cost_micro_usd, latency_ms, retried) values ($1, $2, $3::jsonb, $4, $5, $6, $7, $8)`,
-        [m.id, String(result.model || 'unknown').slice(0, 200), JSON.stringify([{ step: 'plan', intent: result.intent, needs: result.needs.map((n) => n.tool), unmet: result.unmet.map((n) => n.tool), check: result.check.outcome }, ...result.trace.map((t) => ({ step: 'tool', ...t }))]), result.usage.inputTokens, result.usage.outputTokens, cost, result.ms, result.status === 'repaired']);
+        [m.id, String(result.model || 'unknown').slice(0, 200), JSON.stringify([{ step: 'plan', intent: result.intent, needs: result.needs.map((n) => n.tool), unmet: result.unmet.map((n) => n.tool), check: (result.check || {}).outcome }, ...result.trace.map((t) => ({ step: 'tool', ...t }))]), result.usage.inputTokens, result.usage.outputTokens, cost, result.ms, result.status === 'repaired']);
       await tx.query(`update public.chat_usage_daily set cost_micro_usd = cost_micro_usd + $2 where user_id = $1 and day = ${TODAY}`, [user.id, cost]);
       await tx.query(`update public.chat_service_usage_daily set cost_micro_usd = cost_micro_usd + $1 where day = ${TODAY}`, [cost]);
       return m;
     });
-    return { conversationId: conv.id, message: viewMessage(saved), remaining: remainingAfter };
+    // A refusal (off topic or blocked by the guardrail) cost no model call: it does not use up a free question.
+    let remaining = remainingAfter;
+    if (result.status === 'blocked') { await refund(user); reserved = false; if (typeof remaining === 'number') remaining += 1; }
+    return { conversationId: conv.id, message: viewMessage(saved), remaining };
   } catch (e) {
     if (reserved && !(e instanceof AppError && e.code === 'CHAT_FAILED')) await refund(user).catch(() => {});
     throw e;

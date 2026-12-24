@@ -12,6 +12,7 @@ const { breakdown, unmet, followUps } = require('./breakdown');
 const { buildSystem } = require('./skill');
 const { toolSpecs, runTool, renderForModel } = require('./tools');
 const { checkAnswer, trimAnswer, describe } = require('./checker');
+const { groundingReport } = require('./grounding');
 
 const MAX_QUESTION = 1000;
 const MAX_HISTORY_TURNS = 6;
@@ -60,6 +61,8 @@ async function answer({ question, userId = null, entry = null, history = [], pro
   const base = { intent: parsed.intent, entities: parsed.entities, lang: language, trace: [], passages: [], citedIds: [], unknownCitations: [], needs: [], unmet: [], usage: { inputTokens: 0, outputTokens: 0, modelCalls: 0 }, model: provider && provider.model, contentDate: today };
   const done = (status, text, extra = {}) => ({ ...base, status, text, ms: Date.now() - started, ...extra });
   if (!q) return done('empty', T.empty);
+  // Not law study at all: refuse before any model call (no cost, cannot be argued with).
+  if (parsed.intent === 'off_topic') return done('blocked', T.blocked, { blockedBy: 'scope' });
 
   try {
     // 1. Input guard. A configured guardrail that fails blocks (fail closed): see providers/bedrock.js.
@@ -149,9 +152,19 @@ async function answer({ question, userId = null, entry = null, history = [], pro
     if (finalText && outcome !== 'unverified') {
       const cited = citedIds(finalText);
       const sources = passages.filter((p) => cited.includes(p.id.toLowerCase())).map((p) => p.text).join('\n\n');
-      const grounding = sources ? await (provider.groundingCheck ? provider.groundingCheck({ answer: finalText, sources, question: q }) : { skipped: true }) : { skipped: true, supported: true };
+      const remote = sources ? await (provider.groundingCheck ? provider.groundingCheck({ answer: finalText, sources, question: q }) : { skipped: true }) : { skipped: true, supported: true };
+      const local = groundingReport({ answer: finalText, passages, lang: language });
+      // The service's grounding score is advisory: it marks plain-language explanations ("it does not list...") as ungrounded, so it is only traced. Our own check (quotes, tags, lexical grounding) decides.
+      if (remote.supported === false) base.trace.push({ tool: 'remote_grounding', ok: false, notFound: 'advisory' });
+      const grounding = { supported: local.supported };
+      if (local.ungrounded.length) base.trace.push({ tool: 'grounding', ok: local.supported, notFound: local.supported ? null : 'ungrounded', checked: local.checked, ungrounded: local.ungrounded.length });
       const outGuard = provider.applyGuardrail ? await provider.applyGuardrail(finalText, 'OUTPUT') : null;
       if (grounding.supported === false || (outGuard && outGuard.blocked)) { outcome = 'unverified'; base.trace.push({ tool: 'output_guard', ok: false, notFound: grounding.supported === false ? 'ungrounded' : 'blocked' }); }
+    }
+    // The date is a server fact: drop any date line the model wrote and add the content date ourselves.
+    if (finalText && outcome !== 'unverified' && citedIds(finalText).length) {
+      const withoutDate = finalText.split('\n').filter((l) => !/^[\s*_>-]*as of\s+\d{4}-\d{2}-\d{2}\.?[\s*_]*$/i.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+      finalText = `${withoutDate}\nAs of ${today}.`;
     }
     const ids = citedIds(finalText);
     const known = new Set(passages.map((p) => p.id.toLowerCase()));
@@ -164,7 +177,7 @@ async function answer({ question, userId = null, entry = null, history = [], pro
     return done(outcome === 'ok' ? 'ok' : outcome, finalText, result);
   } catch (e) {
     console.error(JSON.stringify({ chatAgent: 'failed', error: e && e.message })); // details stay in the log; the learner gets a plain line
-    return done('error', T.fail, { passages: base.passages });
+    return done('error', T.fail, { passages: base.passages, throttled: !!e && (e.name === 'ThrottlingException' || (e.$metadata && e.$metadata.httpStatusCode === 429)) });
   }
 }
 

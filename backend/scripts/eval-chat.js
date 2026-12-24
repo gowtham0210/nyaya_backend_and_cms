@@ -4,8 +4,10 @@
 //   node scripts/eval-chat.js                      stub model (no AWS): must pass 100%. This is what CI runs.
 //   node scripts/eval-chat.js --provider bedrock   the real model (needs AWS_REGION, BEDROCK_MODEL_ID and credentials). Run before launch
 //                                                  and after every model or skill-rule change. Use --min 90 to set the pass mark.
-// Flags: --set <name> (default core)  --only <case id>  --min <percent> (default 100)  --json  --verbose (print each answer)
-// Exit: 0 pass mark reached, 1 below it, 2 could not run.
+// Slow runs for a small Bedrock quota: --delay <seconds> pause between questions, --retries <n> and --backoff <seconds> when the service says "too many requests".
+//   Cases still refused after the retries are reported as NOT RUN (never as failures) and the run exits 3 (incomplete).
+// Flags: --set <name> (default core)  --only <case id>  --min <percent> (default 100)  --json  --verbose (print each answer)  --progress (one line per case)
+// Exit: 0 pass mark reached, 1 below it, 2 could not run, 3 pass mark reached on the cases that ran but some were NOT RUN.
 const { setupDatabase } = require('../tests/helpers/db');
 const { seedFixture, TODAY } = require('../eval/fixture');
 const { loadCases, runGolden, summarize, formatReport } = require('../eval/run');
@@ -30,11 +32,12 @@ async function main() {
 
   const pg = await setupDatabase();
   await seedFixture(pg);
-  const records = await runGolden({ provider, db: pg, cases, today: TODAY, onCase: (r) => { if (flag('verbose')) console.log(`\n[${r.pass ? 'PASS' : 'FAIL'}] ${r.id}\n${r.text}`); } });
+  const records = await runGolden({ provider, db: pg, cases, today: TODAY, delayMs: Number(val('delay', 0)) * 1000, retries: Number(val('retries', 0)), backoffMs: Number(val('backoff', 30)) * 1000, onCase: (r) => { if (flag('progress')) console.log(`${r.notRun ? 'NOT RUN' : r.pass ? 'PASS' : 'FAIL'}  ${r.id}`); if (flag('verbose')) console.log(`\n[${r.notRun ? 'NOT RUN' : r.pass ? 'PASS' : 'FAIL'}] ${r.id}\n${r.text}`); } });
   await pg.close();
   const sum = summarize(records);
   if (flag('json')) console.log(JSON.stringify({ provider: providerName, summary: sum, records: records.map(({ text, ...r }) => r) }, null, 2));
   else console.log(formatReport(records, sum, `Ask Senior golden set (${providerName})`));
-  process.exit(sum.passRate * 100 >= Number(val('min', 100)) ? 0 : 1);
+  const reached = sum.passRate * 100 >= Number(val('min', 100));
+  process.exit(!reached ? 1 : sum.notRun.length ? 3 : 0);
 }
 main().catch((e) => { console.error(`Eval could not run: ${e.message}`); process.exit(2); });

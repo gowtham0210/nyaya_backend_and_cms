@@ -35,6 +35,10 @@ module.exports = {
     maxToolCalls: parseInt(process.env.CHAT_MAX_TOOL_CALLS, 10) || 8,
     // Price of the model in US dollars per million tokens. Set both from the AWS price list: the daily spending cap is counted from them (0 = unknown).
     pricing: { inputUsdPerMTok: parseFloat(process.env.CHAT_PRICE_INPUT_USD_PER_MTOK) || 0, outputUsdPerMTok: parseFloat(process.env.CHAT_PRICE_OUTPUT_USD_PER_MTOK) || 0 },
+    // Web search for recent news (empty provider = off). tavily or brave; the key stays on the server.
+    // Daily judgment intake (drafts only). Empty url = off.
+    judgmentFeed: { url: process.env.CHAT_JUDGMENT_FEED_URL || '', key: process.env.CHAT_JUDGMENT_FEED_KEY || '' },
+    webSearch: { provider: (process.env.CHAT_WEB_SEARCH_PROVIDER || '').toLowerCase(), apiKey: process.env.CHAT_WEB_SEARCH_API_KEY || '' },
     bedrock: {
       region: process.env.AWS_REGION || 'ap-south-1',
       modelId: process.env.BEDROCK_MODEL_ID || '',
