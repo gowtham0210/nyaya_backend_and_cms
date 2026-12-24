@@ -243,7 +243,16 @@ test('agent: bad tool calls come back as errors the model can read; too many loo
   const r2 = await answer({ question: 'What is murder?', provider: loop, db: pg });
   assert.strictEqual(r2.status, 'incomplete');
   assert.match(r2.text, /will not guess/);
-  assert.ok(loop.calls.length <= require('../src/config/env').chat.maxSteps);
+  // maxSteps looping turns, plus the one tool-less "write the answer now" turn before giving up
+  assert.ok(loop.calls.length <= require('../src/config/env').chat.maxSteps + 1);
+});
+
+test('agent: a model that returns no text gets one tool-less turn to write the answer before the agent gives up', async () => {
+  // empty, then (after the coverage lookups) empty again, then the tool-less turn writes the answer
+  const p = scripted([say(''), say(''), say('Section 103 BNS is about murder. [src:sec:bns:103]')]);
+  const r = await answer({ question: 'Explain Section 103 of the BNS', provider: p, db: pg });
+  assert.notStrictEqual(r.status, 'incomplete');
+  assert.ok(p.calls.some((c) => Array.isArray(c.tools) && c.tools.length === 0), 'one call was made with no tools');
 });
 
 test('agent: guardrail block, model crash and a failing emit listener are all handled without leaking', async () => {

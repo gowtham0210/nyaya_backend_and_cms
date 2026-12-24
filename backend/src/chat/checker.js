@@ -68,7 +68,8 @@ function knownRefs(passages) {
   return { known, numbers };
 }
 
-const HELD = /\b(held|holds|ruled|decided|laid down|observed that the court|court said)\b/i;
+// "decided" alone is often just the date or the bench ("decided by a nine-judge Bench on ..."), so only "decided that" counts as a holding.
+const HELD = /\b(held|holds|ruled|laid down|observed that the court|court said)\b|\bdecided\s+that\b/i;
 const OVERRULED_SAID = /overrul|no longer (good )?law|not (current|good) law|not current/i;
 const EXEMPT = /^(example|for example|e\.g\.|उदाहरण)/i;
 

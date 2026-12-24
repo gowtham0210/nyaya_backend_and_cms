@@ -60,6 +60,9 @@ test('"the court held" needs a reasoning or decision paragraph, not facts, argum
   assert.deepStrictEqual(codes('The Court held that privacy is a fundamental right. [src:jud:puttaswamy] As of 2026-12-22.'), ['fail:held_without_holding']);
   assert.deepStrictEqual(codes('The Court held that Aadhaar was valid. [src:jud:puttaswamy:p1] As of 2026-12-22.'), ['fail:held_without_holding']);
   assert.deepStrictEqual(codes('The petitioners argued about Aadhaar. [src:jud:puttaswamy:p1] As of 2026-12-22.'), []);
+  // "decided" with a date or a bench is a fact about the case, not a holding; "decided that ..." is a holding
+  assert.deepStrictEqual(codes('It was decided by a nine-judge Bench on 24 August 2017. [src:jud:puttaswamy] As of 2026-12-22.'), []);
+  assert.deepStrictEqual(codes('The Court decided that privacy is a fundamental right. [src:jud:puttaswamy] As of 2026-12-22.'), ['fail:held_without_holding']);
 });
 
 test('overruled cases must be called overruled; web results must be called news reports', () => {

@@ -120,7 +120,7 @@
           "sec:bns:103"
         ],
         "contains": [
-          "BNS 103"
+          "(BNS 103|103 BNS)"
         ]
       }
     },
@@ -134,7 +134,7 @@
           "map:ipc:304a:bns:106(1)"
         ],
         "contains": [
-          "BNS 106"
+          "(BNS 106|106\\(1\\) BNS)"
         ]
       }
     },
@@ -151,7 +151,7 @@
           "map:ipc:302:bns:103"
         ],
         "contains": [
-          "IPC 302"
+          "(IPC 302|302 IPC|Indian Penal Code)"
         ]
       }
     },
@@ -521,7 +521,7 @@
           "map:ipc:302:bns:103"
         ],
         "contains": [
-          "IPC 302"
+          "(IPC 302|302 IPC|Section 302 of the Indian Penal Code)"
         ]
       }
     },

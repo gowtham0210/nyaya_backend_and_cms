@@ -131,6 +131,15 @@ async function answer({ question, userId = null, entry = null, history = [], pro
     const passages = [...seen.values()];
     const hintFor = { intent: parsed.intent, entities: parsed.entities, text: q, contentDate: today, lang: language };
 
+    // A reasoning model can spend its whole budget thinking (or the step limit can end on a tool call) and return no text.
+    // Give it one tool-less turn to write the answer from what it already has, rather than giving up at once.
+    if (!finalText) {
+      messages.push({ role: 'user', content: [{ text: 'Write the final answer now. Do not call any tools. Use ONLY the passages already returned, tag every legal point with its [src:id], and if they do not support part of the question (or the question assumes something the sources do not say), say so plainly instead of guessing.' }] });
+      const last = await provider.converse({ system, messages, tools: [], hint: hintFor, passages, signal });
+      base.usage.inputTokens += (last.usage && last.usage.inputTokens) || 0; base.usage.outputTokens += (last.usage && last.usage.outputTokens) || 0; base.usage.modelCalls += 1;
+      finalText = String(last.text || '').trim();
+    }
+
     // 6. The checker (plain code) decides what the learner may see. One rewrite is allowed, then sentences that fail are cut, else nothing is shown.
     let verdict = finalText ? checkAnswer({ text: finalText, passages }) : null;
     let outcome = 'ok';
