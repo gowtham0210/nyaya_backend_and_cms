@@ -58,7 +58,7 @@
           "sec:coi:21"
         ],
         "contains": [
-          "life or personal liberty"
+          "life (or|and) personal liberty"
         ]
       }
     },

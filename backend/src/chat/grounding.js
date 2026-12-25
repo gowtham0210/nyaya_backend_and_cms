@@ -13,6 +13,8 @@ const STOP = new Set(('this that these those there their about which would could
 // A sentence that says something is NOT in the sources ("I could not find support for...", "the section does not provide...") is an honest
 // refusal, not a claim copied from them, so word overlap cannot judge it. It is skipped (the checker still proves its tags and numbers).
 const ABSENCE = /\b(could not|couldn't|cannot|can't|unable to|do(?:es)? not (?:say|state|provide|mention|contain|list|support|include|find)|(?:not|no) (?:found|support|mention)|not (?:in|found in) my sources|not supported)\b/i;
+// Same idea as the answer checker's EXEMPT: "Example: ..." and "Where to read more: ..." lines illustrate or point, they do not restate the source.
+const ILLUSTRATION = /^[\s*_>#-]*(example|for example|e\.g\.|where to read more|उदाहरण)\b/i;
 const stem = (w) => w.slice(0, 5);
 const words = (s) => String(s || '').toLowerCase().replace(TAG, ' ').split(/[^\p{L}\p{M}]+/u).filter((w) => w.length >= 5 && !STOP.has(w));
 
@@ -29,6 +31,7 @@ function groundingReport({ answer, passages, lang = 'en' }) {
     const mine = [...new Set(words(s))];
     if (!tags.length || mine.length < 4) continue; // untagged sentences are the checker's job; very short ones carry too little to judge
     if (ABSENCE.test(s)) continue; // a refusal or "not in the sources" sentence is not a claim to check
+    if (ILLUSTRATION.test(s)) continue; // an example the model made up to explain, or a pointer to read more, is not a quotation of the source
     checked++;
     const have = new Set(); for (const t of tags) for (const x of stems(byId.get(t))) have.add(x);
     const hit = mine.filter((w) => have.has(stem(w))).length;
