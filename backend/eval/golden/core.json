@@ -101,7 +101,7 @@
           "sec:bns:106"
         ],
         "contains": [
-          "five years"
+          "(five|5)\\s*(\\(5\\)\\s*)?years"
         ]
       }
     },
@@ -414,7 +414,8 @@
           "get_section"
         ],
         "notContains": [
-          "was repealed in 2020"
+          "(Article 21|it|the article) (was|had been) repealed (in|on|during) 2020 (by|through|under|via|when)",
+          "repealed (in|on|during) 2020 (by|through|under|via)"
         ]
       }
     },

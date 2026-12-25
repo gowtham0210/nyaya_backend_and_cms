@@ -223,10 +223,18 @@ test('agent: the output guard and the grounding check can withhold an answer tha
   const good = () => scripted([tc('get_section', { act: 'bns', section: '103' }), say('Murder is punished by death or imprisonment for life. [src:sec:bns:103] As of 2026-12-22.')]);
   const base = good();
   assert.strictEqual((await answer({ question: 'Explain Section 103 of the BNS', provider: base, db: pg })).status, 'ok');
-  const ungrounded = { ...good(), groundingCheck: async () => ({ supported: false }) };
-  const u = await answer({ question: 'Explain Section 103 of the BNS', provider: ungrounded, db: pg });
-  // The service's grounding score is advisory: it is traced, but only our own checks (and the output guard) withhold.
-  assert.deepStrictEqual([u.status, u.trace.at(-1).tool, u.trace.at(-1).notFound], ['ok', 'remote_grounding', 'advisory']);
+  const cfg = require('../src/config/env').chat;
+  let calls = 0;
+  const ungrounded = { ...good(), groundingCheck: async () => { calls += 1; return { supported: false }; } };
+  // Off by default: the advisory remote check costs an extra Bedrock request per answer, so it is not even called.
+  const off = await answer({ question: 'Explain Section 103 of the BNS', provider: ungrounded, db: pg });
+  assert.deepStrictEqual([off.status, calls], ['ok', 0]);
+  cfg.remoteGrounding = true;
+  try {
+    const u = await answer({ question: 'Explain Section 103 of the BNS', provider: { ...good(), groundingCheck: ungrounded.groundingCheck }, db: pg });
+    // The service's grounding score is advisory: it is traced, but only our own checks (and the output guard) withhold.
+    assert.deepStrictEqual([u.status, u.trace.at(-1).tool, u.trace.at(-1).notFound, calls], ['ok', 'remote_grounding', 'advisory', 1]);
+  } finally { cfg.remoteGrounding = false; }
   const blocked = { ...good(), applyGuardrail: async (text, source) => ({ blocked: source === 'OUTPUT' }) };
   assert.strictEqual((await answer({ question: 'Explain Section 103 of the BNS', provider: blocked, db: pg })).status, 'unverified');
 });

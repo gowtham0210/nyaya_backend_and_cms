@@ -35,6 +35,9 @@ module.exports = {
     maxToolCalls: parseInt(process.env.CHAT_MAX_TOOL_CALLS, 10) || 8,
     // Price of the model in US dollars per million tokens. Set both from the AWS price list: the daily spending cap is counted from them (0 = unknown).
     pricing: { inputUsdPerMTok: parseFloat(process.env.CHAT_PRICE_INPUT_USD_PER_MTOK) || 0, outputUsdPerMTok: parseFloat(process.env.CHAT_PRICE_OUTPUT_USD_PER_MTOK) || 0 },
+    // The Guardrails contextual-grounding score is advisory only (it is traced, never withholds an answer; our own local check decides).
+    // It costs one extra Bedrock request per answer, so it is OFF unless CHAT_REMOTE_GROUNDING=true.
+    remoteGrounding: String(process.env.CHAT_REMOTE_GROUNDING || '').toLowerCase() === 'true',
     // Web search for recent news (empty provider = off). tavily or brave; the key stays on the server.
     // Daily judgment intake (drafts only). Empty url = off.
     judgmentFeed: { url: process.env.CHAT_JUDGMENT_FEED_URL || '', key: process.env.CHAT_JUDGMENT_FEED_KEY || '' },

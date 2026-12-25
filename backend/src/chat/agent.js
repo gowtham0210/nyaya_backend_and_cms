@@ -161,7 +161,7 @@ async function answer({ question, userId = null, entry = null, history = [], pro
     if (finalText && outcome !== 'unverified') {
       const cited = citedIds(finalText);
       const sources = passages.filter((p) => cited.includes(p.id.toLowerCase())).map((p) => p.text).join('\n\n');
-      const remote = sources ? await (provider.groundingCheck ? provider.groundingCheck({ answer: finalText, sources, question: q }) : { skipped: true }) : { skipped: true, supported: true };
+      const remote = sources && config.chat.remoteGrounding ? await (provider.groundingCheck ? provider.groundingCheck({ answer: finalText, sources, question: q }) : { skipped: true }) : { skipped: true, supported: true };
       const local = groundingReport({ answer: finalText, passages, lang: language });
       // The service's grounding score is advisory: it marks plain-language explanations ("it does not list...") as ungrounded, so it is only traced. Our own check (quotes, tags, lexical grounding) decides.
       if (remote.supported === false) base.trace.push({ tool: 'remote_grounding', ok: false, notFound: 'advisory' });
