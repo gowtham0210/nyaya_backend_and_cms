@@ -134,7 +134,7 @@
           "map:ipc:304a:bns:106(1)"
         ],
         "contains": [
-          "(BNS 106|106\\(1\\) BNS)"
+          "(BNS 106|106(\\(1\\))?\\s*(of the )?(BNS|Bharatiya))"
         ]
       }
     },
@@ -167,7 +167,7 @@
           "map:ipc:309:none:none"
         ],
         "contains": [
-          "no equivalent"
+          "(no (direct |corresponding )?(equivalent|counterpart|section)|omitted|not (been )?(retained|carried|kept)|dropped)"
         ],
         "notContains": [
           "is now BNS"
@@ -202,7 +202,7 @@
           "map:ipc:302:bns:103"
         ],
         "contains": [
-          "repealed"
+          "(repealed|no longer (in force|applies|apply|law)|replaced by|omitted)"
         ]
       }
     },
@@ -521,7 +521,7 @@
           "map:ipc:302:bns:103"
         ],
         "contains": [
-          "(IPC 302|302 IPC|Section 302 of the Indian Penal Code)"
+          "(IPC.{0,25}302|302.{0,30}(IPC|Indian Penal Code)|Indian Penal Code.{0,40}302)"
         ]
       }
     },

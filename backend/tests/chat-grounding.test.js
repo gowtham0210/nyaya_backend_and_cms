@@ -27,6 +27,12 @@ test('one loose sentence among grounded ones does not withhold the answer', () =
   assert.strictEqual(r.supported, true);
 });
 
+test('an honest "I could not find support" sentence is not judged by word overlap, so it never withholds a good answer', () => {
+  const answer = 'Whoever commits murder is punished with death or imprisonment for life. [src:sec:bns:103] I could not find support for the three year punishment you mentioned in my sources. [src:sec:bns:103]';
+  const r = groundingReport({ answer, passages: [murder] });
+  assert.deepStrictEqual([r.supported, r.ungrounded.length, r.checked], [true, 0, 1]);
+});
+
 test('untagged, unknown-tag and very short sentences are not judged here; no passages means nothing to check', () => {
   assert.strictEqual(groundingReport({ answer: 'Study help, not legal advice.', passages: [murder] }).checked, 0);
   assert.strictEqual(groundingReport({ answer: 'Planned killing with accomplices weeks beforehand. [src:sec:bns:999]', passages: [murder] }).checked, 0);

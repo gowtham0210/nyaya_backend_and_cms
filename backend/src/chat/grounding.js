@@ -10,6 +10,9 @@ const TAG = /\[src:([^\]\s]+)\]/gi;
 const STOP = new Set(('this that these those there their about which would could should shall under after before where while when what whom whose with without within '
   + 'from into onto upon than then them they have been being were also such only more most some other each every very often means mean said says section sections '
   + 'article articles act acts law laws learner study help answer question punished punishable liable fine imprisonment court courts case cases').split(' '));
+// A sentence that says something is NOT in the sources ("I could not find support for...", "the section does not provide...") is an honest
+// refusal, not a claim copied from them, so word overlap cannot judge it. It is skipped (the checker still proves its tags and numbers).
+const ABSENCE = /\b(could not|couldn't|cannot|can't|unable to|do(?:es)? not (?:say|state|provide|mention|contain|list|support|include|find)|(?:not|no) (?:found|support|mention)|not (?:in|found in) my sources|not supported)\b/i;
 const stem = (w) => w.slice(0, 5);
 const words = (s) => String(s || '').toLowerCase().replace(TAG, ' ').split(/[^\p{L}\p{M}]+/u).filter((w) => w.length >= 5 && !STOP.has(w));
 
@@ -25,6 +28,7 @@ function groundingReport({ answer, passages, lang = 'en' }) {
     const tags = [...s.matchAll(TAG)].map((m) => m[1].toLowerCase()).filter((t) => byId.has(t));
     const mine = [...new Set(words(s))];
     if (!tags.length || mine.length < 4) continue; // untagged sentences are the checker's job; very short ones carry too little to judge
+    if (ABSENCE.test(s)) continue; // a refusal or "not in the sources" sentence is not a claim to check
     checked++;
     const have = new Set(); for (const t of tags) for (const x of stems(byId.get(t))) have.add(x);
     const hit = mine.filter((w) => have.has(stem(w))).length;
