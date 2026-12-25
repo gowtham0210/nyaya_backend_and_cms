@@ -20,7 +20,8 @@
     "check:integrity": "node scripts/check-integrity.js",
     "check:bedrock": "node scripts/bedrock-check.js",
     "import:legal": "node scripts/import-legal-library.js",
-    "eval:chat": "node scripts/eval-chat.js"
+    "eval:chat": "node scripts/eval-chat.js",
+    "import:law-text": "node scripts/import-law-text.js"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1195.0",
