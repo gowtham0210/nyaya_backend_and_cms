@@ -74,6 +74,7 @@ async function scrubAccount(userId) {
     await tx.query('delete from public.saved_items where user_id = $1', [userId]);
     await tx.query('delete from public.read_items where user_id = $1', [userId]);
     await tx.query('delete from public.user_settings where user_id = $1', [userId]);
+    await tx.query('delete from public.user_avatars where user_id = $1', [userId]); // the picture is personal data too
   });
 }
 

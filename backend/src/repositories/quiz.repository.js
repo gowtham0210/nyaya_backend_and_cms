@@ -71,8 +71,8 @@ async function countStartedOnDay(userId, day, timezone, excludeKinds) {
   return r.rows[0].n;
 }
 
-const hasCompletedKindOnDay = async (userId, kind, day) =>
-  (await db.query(`select 1 from public.quiz_sessions where user_id = $1 and kind = $2 and status = 'completed' and local_day = $3::date limit 1`, [userId, kind, day])).rowCount > 0;
+const hasCompletedKindOnDay = async (userId, kind, day, q = db) =>
+  (await q.query(`select 1 from public.quiz_sessions where user_id = $1 and kind = $2 and status = 'completed' and local_day = $3::date limit 1`, [userId, kind, day])).rowCount > 0;
 
 
 // ---- Lifelines (50-50 and Poll) ---------------------------------------------------------------
@@ -111,4 +111,33 @@ async function pollVotes(questionId, excludeUserId, optionCount, q = db) {
   return { voters: votes.reduce((a, b) => a + b, 0), votes };
 }
 
-module.exports = { findLifeline, countLifelines, insertLifeline, hiddenOptions, pollVotes, createSession, findSession, markStatus, listAnswers, insertAnswer, completeSession, listSessions, countStartedOnDay, hasCompletedKindOnDay };
+/**
+ * Which of these lessons the learner has PASSED (used to open a chapter chest): a completed lesson quiz whose marks reach `passPercent`
+ * of the marks available (one per question, see utils/passmark.js). A completed session below the pass mark does not count.
+ */
+async function completedLessonIds(userId, lessonIds, passPercent, q = db) {
+  if (!lessonIds.length) return new Set();
+  const r = await q.query(`select distinct ref_id from public.quiz_sessions where user_id = $1 and kind = 'lesson' and status = 'completed' and total > 0 and score * 100 >= total * $3 and ref_id = any($2::text[])`, [userId, lessonIds, passPercent]);
+  return new Set(r.rows.map((x) => x.ref_id));
+}
+
+/**
+ * One row per lesson the learner has finished at least once, taken from their completed lesson sessions (nothing is stored
+ * twice): the attempts, the best attempt, the latest one, and whether any attempt reached the pass mark.
+ * The learner's permanent learning progress is this query's answer, so it follows the account to any device.
+ */
+async function lessonProgress(userId, passPercent, q = db) {
+  const r = await q.query(
+    `select distinct on (ref_id) ref_id, score, total, correct, completed_at,
+            (count(*) over w)::int as attempts,
+            bool_or(total > 0 and score * 100 >= total * $2) over w as passed,
+            max(completed_at) over w as last_at
+       from public.quiz_sessions
+      where user_id = $1 and kind = 'lesson' and status = 'completed' and ref_id is not null
+     window w as (partition by ref_id)
+      order by ref_id, (score::float / nullif(total, 0)) desc nulls last, completed_at desc`,
+    [userId, passPercent]);
+  return r.rows.map((x) => ({ lessonId: x.ref_id, attempts: x.attempts, passed: x.passed, bestScore: x.score, bestTotal: x.total, bestCorrect: x.correct, lastAttemptAt: x.last_at }));
+}
+
+module.exports = { lessonProgress, completedLessonIds, findLifeline, countLifelines, insertLifeline, hiddenOptions, pollVotes, createSession, findSession, markStatus, listAnswers, insertAnswer, completeSession, listSessions, countStartedOnDay, hasCompletedKindOnDay };

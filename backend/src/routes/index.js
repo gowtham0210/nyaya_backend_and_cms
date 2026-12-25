@@ -7,6 +7,8 @@ router.use('/laws', require('./laws.routes'));
 router.use('/search', require('./search.routes'));
 // Legal FAQs: public, read-only (published FAQs under active categories).
 router.use('/legal-faqs', require('./legal-faq.routes'));
+// Profile pictures: public read; upload and removal are under /me/avatar.
+router.use('/avatars', require('./avatars.routes'));
 router.use('/', require('./learning.routes'));
 router.use('/', require('./discover.routes'));
 

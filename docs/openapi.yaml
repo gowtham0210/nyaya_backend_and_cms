@@ -1108,6 +1108,21 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /me/learning-progress:
+    get:
+      summary: Continue Learning progress
+      description: "The lessons the learner has finished, from their completed lesson quizzes: attempts, best score and whether the pass mark (LESSON_PASS_PERCENT, default 50% of the lesson's marks) was reached. completedLessonIds are the lessons that unlock the next one. Read after sign-in so progress follows the account to any device. Independent of the Daily Quiz and its reset."
+      operationId: getLearningProgress
+      tags: ["Quiz"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: "{ passPercent, completedLessonIds: [lessonId], lessons: [{ lessonId, attempts, passed, bestScore, bestTotal, bestCorrect, lastAttemptAt }] }"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
   /me/rewards:
     get:
       summary: Get reward history
@@ -1147,6 +1162,125 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /me/chapter-chests/{chapterId}/claim:
+    post:
+      summary: Claim a chapter's reward chest
+      description: "Pays the chapter chest coins once per learner per chapter, after every lesson of the chapter has a completed lesson quiz. The amount is decided by the server (REWARD_CHAPTER_CHEST_COINS). While rewards are off nothing is paid (`enabled:false`). 409 CHEST_LOCKED if a lesson is unfinished."
+      operationId: claimChapterChest
+      tags: ["Rewards, streaks and achievements"]
+      security:
+        - supabaseAuth: []
+      parameters:
+        - { name: chapterId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/daily-chest:
+    get:
+      summary: Get the daily reward chest
+      description: "The daily chest as the server sees it. `state` is `locked` (today's daily quiz is not finished), `available` or `claimed`. `serverTime` and `resetAt` (the start of the next calendar day in APP_TIMEZONE) come from the server clock, so a countdown to `resetAt` does not depend on the device clock. `enabled:false` while rewards are off or the amount is not configured."
+      operationId: getDailyChest
+      tags: ["Rewards, streaks and achievements"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/daily-chest/claim:
+    post:
+      summary: Claim the daily reward chest
+      description: "Pays the daily chest coins once per learner per calendar day (APP_TIMEZONE, REWARD_DAILY_CHEST_COINS) after that day's daily quiz is completed. Decided entirely by the server clock and ledger, so repeating the call, restarting the app or changing the device time never pays twice (`alreadyClaimed:true`). While rewards are off nothing is paid (`enabled:false`). 409 CHEST_LOCKED if the daily quiz is not done."
+      operationId: claimDailyChest
+      tags: ["Rewards, streaks and achievements"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /me/avatar:
+    put:
+      summary: Upload my profile picture
+      description: "multipart/form-data with one JPEG, PNG or WebP picture (at most 2 MB) in the field `file`. The type is checked from the file's bytes. Replaces any earlier picture and saves its address in the profile (`avatarUrl`, e.g. `/api/v1/avatars/<user id>?v=<version>`). 413 PAYLOAD_TOO_LARGE, 415 UNSUPPORTED_IMAGE."
+      operationId: uploadMyAvatar
+      tags: ["Profile"]
+      security:
+        - supabaseAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '415': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Remove my profile picture
+      description: "Deletes the stored picture and clears `avatarUrl`."
+      operationId: removeMyAvatar
+      tags: ["Profile"]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /avatars/{userId}:
+    get:
+      summary: Get a learner's profile picture
+      description: "Public (the picture is shown to other learners on leaderboards and in battles). The address contains the learner's unguessable id and a version, so it is cached for a day and a new picture has a new address."
+      operationId: getAvatar
+      tags: ["Profile"]
+      security: []
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The picture
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /me/achievements:
     get:
       summary: Get my achievements

@@ -8,6 +8,7 @@ const achievements = require('./achievement.service');
 const config = require('../config/env');
 const AppError = require('../utils/AppError');
 const { localDay } = require('../utils/time');
+const passmark = require('../utils/passmark');
 const crypto = require('node:crypto');
 
 const snap = () => contentRepository.getSnapshot();
@@ -221,6 +222,12 @@ async function usePoll(userId, sessionId, { questionId }) {
 // ---- Completing --------------------------------------------------------------------------------
 const accuracyOf = (correct, total) => (total ? Number((correct / total).toFixed(3)) : 0);
 
+function lessonPass(s) {
+  const percent = config.quiz.lessonPassPercent;
+  const marks = passmark.totalMarks(s.total);
+  return { percent, totalMarks: marks, marks: s.status === 'completed' ? s.score : null, requiredMarks: passmark.requiredMarks(marks, percent), passed: s.status === 'completed' && passmark.isPassed(s.score, marks, percent) };
+}
+
 async function buildResult(userId, s, { withReview = true } = {}) {
   const c = await snap();
   const byId = new Map(c.questions.map((q) => [q.id, q]));
@@ -234,6 +241,8 @@ async function buildResult(userId, s, { withReview = true } = {}) {
     accuracy: accuracyOf(s.correct, s.total), accuracyPercent: Math.round(accuracyOf(s.correct, s.total) * 100),
     timeTakenSeconds: s.timeTakenSeconds, completedAt: s.completedAt, localDay: s.localDay,
     rewards: { enabled: config.rewards.enabled, xp: earned.xp, coins: earned.coins },
+    // Lesson quizzes only: whether the learner reached the pass mark, so the next level may open. Decided here from the server's own marking.
+    pass: s.kind === 'lesson' ? lessonPass(s) : undefined,
     review: withReview ? s.questionIds.filter((id) => byId.has(id)).map((id) => {
       const q = byId.get(id);
       const a = given.get(id);
@@ -302,4 +311,18 @@ const rewardHistory = async (userId, { kind, page, limit }) => {
   return { items, meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
 };
 
-module.exports = { getDailyQuiz, startSession, getSession, getQuestions, submitAnswer, useFiftyFifty, usePoll, complete, getResult, history, quizStats, rewardHistory, pickDailyQuiz };
+/**
+ * The learner's Continue Learning progress, from what they have actually finished: every lesson attempted, its best score and
+ * whether it was passed, and the ids that unlock the next lesson. Never changed by the Daily Quiz or its reset.
+ */
+async function learningProgress(userId) {
+  const percent = config.quiz.lessonPassPercent;
+  const lessons = await quizRepo.lessonProgress(userId, percent);
+  return {
+    passPercent: percent,
+    completedLessonIds: lessons.filter((l) => l.passed).map((l) => l.lessonId),
+    lessons,
+  };
+}
+
+module.exports = { learningProgress, getDailyQuiz, startSession, getSession, getQuestions, submitAnswer, useFiftyFifty, usePoll, complete, getResult, history, quizStats, rewardHistory, pickDailyQuiz };

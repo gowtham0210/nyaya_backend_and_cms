@@ -234,6 +234,33 @@ Remaining PostgreSQL work: credentials; approve and apply migrations; test again
 | 86 | Battles | POST | `/api/v1/battles/{id}/cancel` | Cancel an open battle | Implemented |
 | 87 | Battles | GET | `/api/v1/me/battles` | Get my battle history | Implemented |
 | 88 | Battles | GET | `/api/v1/me/battle-stats` | Get my battle and arena statistics | Implemented |
+| 89 | Account and profile | PUT | `/api/v1/me/avatar` | Upload or replace my profile picture | Implemented |
+| 90 | Account and profile | DELETE | `/api/v1/me/avatar` | Remove my profile picture | Implemented |
+| 91 | Account and profile | GET | `/api/v1/avatars/{userId}` | Get a learner's profile picture (public) | Implemented |
+| 92 | Learning progress | GET | `/api/v1/me/learning-progress` | Get my learning progress | Implemented |
+| 93 | Rewards | GET | `/api/v1/me/daily-chest` | Get the daily chest state | Implemented |
+| 94 | Rewards | POST | `/api/v1/me/daily-chest/claim` | Claim the daily chest | Implemented |
+| 95 | Rewards | POST | `/api/v1/me/chapter-chests/{chapterId}/claim` | Claim a chapter chest | Implemented |
+| 96 | Quiz | POST | `/api/v1/quiz-sessions/{id}/lifelines/fifty-fifty` | Use the 50-50 lifeline | Implemented |
+| 97 | Quiz | POST | `/api/v1/quiz-sessions/{id}/lifelines/poll` | Use the Poll lifeline | Implemented |
+| 98 | Legal FAQs | GET | `/api/v1/legal-faqs/categories` | List FAQ categories (public) | Implemented |
+| 99 | Legal FAQs | GET | `/api/v1/legal-faqs` | List FAQs (public) | Implemented |
+| 100 | Legal FAQs | GET | `/api/v1/legal-faqs/{id}` | Get one FAQ (public) | Implemented |
+| 101 | CMS administration | GET | `/api/v1/admin/cms/legal-faq-categories` | List FAQ categories (admin) | Implemented |
+| 102 | CMS administration | POST | `/api/v1/admin/cms/legal-faq-categories` | Create an FAQ category | Implemented |
+| 103 | CMS administration | GET | `/api/v1/admin/cms/legal-faq-categories/{id}` | Get an FAQ category | Implemented |
+| 104 | CMS administration | PUT | `/api/v1/admin/cms/legal-faq-categories/{id}` | Replace an FAQ category | Implemented |
+| 105 | CMS administration | PATCH | `/api/v1/admin/cms/legal-faq-categories/{id}` | Change fields of an FAQ category | Implemented |
+| 106 | CMS administration | DELETE | `/api/v1/admin/cms/legal-faq-categories/{id}` | Delete an empty FAQ category | Implemented |
+| 107 | CMS administration | GET | `/api/v1/admin/cms/legal-faqs` | List FAQs (admin, drafts included) | Implemented |
+| 108 | CMS administration | POST | `/api/v1/admin/cms/legal-faqs` | Create an FAQ (always a draft) | Implemented |
+| 109 | CMS administration | POST | `/api/v1/admin/cms/legal-faqs/bulk` | Bulk-create FAQ drafts | Implemented |
+| 110 | CMS administration | GET | `/api/v1/admin/cms/legal-faqs/{id}` | Get an FAQ (admin) | Implemented |
+| 111 | CMS administration | PUT | `/api/v1/admin/cms/legal-faqs/{id}` | Replace an FAQ | Implemented |
+| 112 | CMS administration | PATCH | `/api/v1/admin/cms/legal-faqs/{id}` | Change fields of an FAQ | Implemented |
+| 113 | CMS administration | POST | `/api/v1/admin/cms/legal-faqs/{id}/publish` | Publish an FAQ | Implemented |
+| 114 | CMS administration | POST | `/api/v1/admin/cms/legal-faqs/{id}/unpublish` | Unpublish an FAQ | Implemented |
+| 115 | CMS administration | DELETE | `/api/v1/admin/cms/legal-faqs/{id}` | Delete an FAQ | Implemented |
 
 ## 8. Implementation status by phase
 
@@ -302,7 +329,7 @@ Nothing below is an approved rule. Each is a configurable setting or a documente
 | Free daily session limit | **none** (`FREE_DAILY_SESSION_LIMIT` unset); Flutter uses 3 | Flutter client | Decision: value and exempt kinds (Flutter exempts daily, review, warmup; backend default exempts `daily`) |
 | Replay farming | A lesson can be replayed repeatedly and pays each time (Flutter allows it) | Flutter behaviour | Decision: cap rewards per lesson per day? |
 | Pro status | `user_profiles.is_pro`, settable only in the database | n/a | Needs payment design |
-| Audience poll, 50-50, adjourn lifelines | client-side only (poll needs real answer statistics, not collected yet) | Flutter | Pending |
+| Audience poll, 50-50, adjourn lifelines | **50-50 and Poll are now server-side** (Step 11 addition; migration 012). Adjourn is still client-side only and has no endpoint | Flutter | 50-50 and Poll implemented; adjourn pending |
 | Exam duration, marks per correct answer, negative marking | Read from each exam record in the CMS document (CLAT 35 / 14 min, +1 / -0.25; AIBE 30 / 20 min, +1 / 0; judiciary sample 20 min, +1 / -0.33). **Never defaulted**: a record without them is unavailable | CMS document (Flutter `mockExams`) | Please confirm these are the approved rules; the CLAT and AIBE official papers have their own patterns |
 | Exam score | correct x marks - wrong x negative marks, not clamped at 0; percentage = score / maximum | Flutter `ExamScoring` | Please confirm (clamp at 0? rounding?) |
 | Exam category and difficulty | `category`: a field on the record, else `pastPaper`, else title contains "Sectional", else full mock. `difficulty`: rounded average of the question difficulties | **Derived by the backend** | Decision: add `category` / `difficulty` to the CMS exam record |
@@ -329,7 +356,7 @@ The Flutter app and CMS in this repository (`lib/`) now authenticate and publish
 - Replace `MockContentSource` / `CmsContentSource` with an API-backed `ContentSource`; the content response fields already match the Flutter models.
 - **Auth:** the app keeps using Supabase Auth to sign in and sends the access token as `Authorization: Bearer ...` to this API. Sign-up / sign-in / OTP / reset screens must be wired to Supabase Auth.
 - **Quiz flow change (required):** the app must stop reading `Question.answer`, `explanation`, `refs`, `memoryTrick` and `chosenPct` from the local question bank. New flow: `POST /quiz-sessions` -> `GET .../questions` -> per question `POST .../answers` (the response carries the feedback shown after "Check") -> `POST .../complete` (the server's score, XP, coins, streak, unlocked achievements). `QuizController.commit`, `ProgressNotifier.finishQuiz`, `UserNotifier.applyProgress` and `ExamScoring` must no longer decide official numbers.
-- `QuizPlans` should send `kind` + id (`lessonId`, `subjectId`, `judgmentId`) rather than question ids. 50-50 and adjourn stay client-side.
+- `QuizPlans` should send `kind` + id (`lessonId`, `subjectId`, `judgmentId`) rather than question ids. 50-50 and Poll are server-side lifelines (see "Step 11 addition"); adjourn stays client-side.
 - Bookmarks and read state: load `GET /me/library` at start (same `q:`, `law:`, `feed:`, `judg:`, `tip:` keys), then call the PUT/DELETE endpoints on toggle.
 - `GET /me` supplies `lifetimeXp`, `coins`, `streak`, `bestStreak`, `accuracy`, `questionsAnswered`, `isPro`; `battlesWon`, `battlesLost` and `leagueIndex` (Phase 5). `followers` and `following` are not provided (social features are undecided).
 - `Subject.mastery` / `accuracy` and `StudyUnit.complete` / `current` are not provided yet (progress API pending).
@@ -8154,3 +8181,517 @@ All `/admin/*` routes need a signed-in **admin** (`auth_accounts.role = 'admin'`
 **`GET /me`** adds `rewardsEnabled` (boolean).
 
 **Integrity** (`npm run check:integrity`, read-only) now compares each learner's stored XP and coin totals with the sum of their reward-ledger rows, and checks ledger rows against their sources (quiz sessions, exam attempts, battles), duplicate ledger keys, negative totals, the 80 XP exam ceiling and that no exam paid coins.
+
+
+## Step 10 addition: profile pictures, daily and chapter chests, Lesson Pass, Learning Progress
+
+Base path `/api/v1`. Every response uses the standard envelope (section 2). **Authentication** for all routes below except `GET /avatars/{userId}`: `Authorization: Bearer <access token>` issued by this backend (section 3 and the Authentication module); without it the answer is 401 `UNAUTHENTICATED`, and a deactivated or deleted account gets 403 `ACCOUNT_DEACTIVATED` / `ACCOUNT_DELETED`. The examples below are real responses of the implementation (arrays and long text shortened). Database change: **migration 015** (`user_avatars`) is the only one these features need; the chests, Lesson Pass and Learning Progress use existing tables.
+
+### 89. Upload or replace my profile picture
+
+| | |
+|---|---|
+| **Method and URL** | `PUT /api/v1/me/avatar` |
+| **Authentication** | Required (Bearer) |
+| **Content type** | `multipart/form-data` with exactly one file in the field named **`file`** |
+| **Data source** | PostgreSQL table `user_avatars` (migration 015), one row per learner |
+
+**Rules**
+
+- Supported formats: **JPEG, PNG, WebP**. The type is decided from the file's first bytes; the file name and the declared content type are never trusted (an SVG or text file named `x.png` is refused).
+- Maximum size: **2 MB** (2,097,152 bytes). A larger file is refused.
+- One picture per learner. A new upload **replaces** the old one and gets a new address (the `v` number in the URL changes), so apps and caches show the new picture.
+- The profile's `avatarUrl` (returned by `GET /me`, leaderboards and battles) is set to the picture's address, so it survives logout, login and a new device.
+
+**Example request**
+
+```bash
+curl -X PUT "http://localhost:5000/api/v1/me/avatar" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -F "file=@photo.png;type=image/png"
+```
+
+**Success response** `200`
+
+```json
+{
+  "success": true,
+  "data": { "avatarUrl": "/api/v1/avatars/a2606199-9066-4594-b665-373002183cfb?v=1798191245535" }
+}
+```
+
+**Error responses**
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | No file was sent, or the file is in another field than `file`, or the upload could not be read |
+| 401 | `UNAUTHENTICATED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` / `SESSION_REVOKED` | Missing, invalid or ended access token |
+| 413 | `PAYLOAD_TOO_LARGE` | The file is larger than 2 MB |
+| 415 | `UNSUPPORTED_IMAGE` | The file is not a JPEG, PNG or WebP picture |
+| 403 | `ACCOUNT_DEACTIVATED` / `ACCOUNT_DELETED` | The account cannot use the API |
+
+### 90. Remove my profile picture
+
+| | |
+|---|---|
+| **Method and URL** | `DELETE /api/v1/me/avatar` |
+| **Authentication** | Required (Bearer) |
+| **Request body** | None |
+
+Deletes the stored picture and clears the profile's `avatarUrl` when it points to an uploaded picture (`/api/v1/avatars/...`). Succeeds (idempotent) when there is no picture. Another `avatarUrl` saved with `PATCH /me` (an https address) is left alone.
+
+**Success response** `200`
+
+```json
+{ "success": true, "data": { "avatarUrl": null } }
+```
+
+**Error responses:** 401 `UNAUTHENTICATED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` / `SESSION_REVOKED`; 403 `ACCOUNT_DEACTIVATED` / `ACCOUNT_DELETED`.
+
+### 91. Get a learner's profile picture (public)
+
+| | |
+|---|---|
+| **Method and URL** | `GET /api/v1/avatars/{userId}` |
+| **Authentication** | **None.** Leaderboards, leagues and battles show other learners' pictures, so the picture can be fetched without a token. The address contains the learner's unguessable id. |
+| **Path parameter** | `userId` (UUID) |
+| **Response** | The image itself (`Content-Type: image/jpeg`, `image/png` or `image/webp`), not the JSON envelope |
+
+Headers on success: `Cache-Control: public, max-age=86400`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: cross-origin` (so a web build can show it). Use the `avatarUrl` exactly as returned: its `?v=` number changes with every new upload.
+
+**Error responses**
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | `userId` is not a UUID (`details`: `{field: "userId", message: "Invalid UUID"}`) |
+| 404 | `NOT_FOUND` | The learner has no picture (never uploaded, removed, or the account was deleted) |
+
+**Account deletion:** `DELETE /me {confirm:"DELETE"}` also erases the learner's stored picture and clears `avatarUrl`; afterwards `GET /avatars/{userId}` answers 404. (The `user_avatars` row also has `ON DELETE CASCADE` to the profile.)
+
+### 92. Get my learning progress
+
+| | |
+|---|---|
+| **Method and URL** | `GET /api/v1/me/learning-progress` |
+| **Authentication** | Required (Bearer) |
+| **Parameters** | None |
+
+**How it is saved and restored.** There is no separate "save progress" call. The server derives progress from the learner's **completed lesson quiz sessions** (`POST /quiz-sessions {kind:"lesson", lessonId}` followed by `POST /quiz-sessions/{id}/complete`), so nothing is stored twice and it cannot get out of step. It belongs to the **account**, not the device: after logout and login, on a new phone, or after reinstalling, the same call returns the same answer. A guest account keeps its progress too, and `POST /auth/upgrade` keeps the same user id. Deleting the account unlinks the quiz history from the person (see "Delete account"), so the progress is then gone for them. The Daily Quiz neither adds to nor removes from it.
+
+**Success response** `200`
+
+```json
+{
+  "success": true,
+  "data": {
+    "passPercent": 50,
+    "completedLessonIds": ["bns-body-1", "bns-body-2"],
+    "lessons": [
+      { "lessonId": "bns-body-1", "attempts": 2, "passed": true, "bestScore": 5, "bestTotal": 5, "bestCorrect": 5, "lastAttemptAt": "2026-12-25T09:34:05.774Z" },
+      { "lessonId": "bns-body-3", "attempts": 1, "passed": false, "bestScore": 0, "bestTotal": 5, "bestCorrect": 0, "lastAttemptAt": "2026-12-25T09:40:11.120Z" }
+    ]
+  }
+}
+```
+
+A learner with no completed lesson gets `{"passPercent":50,"completedLessonIds":[],"lessons":[]}`.
+
+| Field | Meaning |
+|---|---|
+| `passPercent` | The pass mark in force (`LESSON_PASS_PERCENT`, default 50) |
+| `completedLessonIds` | Lessons the learner has **passed**. Use these to open the next level and to show completed lessons |
+| `lessons[]` | One row per lesson attempted (a completed attempt exists), never duplicated |
+| `attempts` | Number of completed attempts of that lesson (an abandoned, unfinished session does not count) |
+| `passed` | `true` once any attempt reached the pass mark. **A later worse attempt never undoes a pass** |
+| `bestScore`, `bestTotal`, `bestCorrect` | The best attempt (highest share correct; the latest wins a tie) |
+| `lastAttemptAt` | When the lesson was last completed |
+
+**Error responses:** 401 `UNAUTHENTICATED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` / `SESSION_REVOKED`; 403 `ACCOUNT_DEACTIVATED` / `ACCOUNT_DELETED`.
+
+### Lesson Pass (50 percent)
+
+**Rule.** A lesson quiz (`kind: "lesson"`) is **passed** when the learner's marks reach **at least 50 percent of the marks available**. Each question is worth one mark, and the requirement is rounded **up**: `requiredMarks = ceil(totalMarks x percent / 100)`. So 4 questions need 2, 5 need 3, 10 need 5; one mark less fails. A quiz with no questions never passes. The percent is the server setting `LESSON_PASS_PERCENT` (1 to 100, default **50**); the app must show the `percent` the server returns and never hard-code it.
+
+**Where the verdict appears.** For lesson quizzes only, `POST /quiz-sessions/{id}/complete` (and the later `GET /quiz-sessions/{id}/result`) carries a `pass` object next to the existing fields. Other quiz kinds (daily, subject, exam) have no `pass` field. The verdict is decided on the server from its own marking; the app never sends it.
+
+```json
+{ "pass": { "percent": 50, "totalMarks": 5, "marks": 5, "requiredMarks": 3, "passed": true } }
+```
+
+A failed attempt returns the same shape with `"marks": 0, "passed": false` (real example: 0 of 5, `requiredMarks` 3).
+
+**What a failed attempt does.**
+
+- The attempt is kept in the history (`attempts` goes up and `GET /me/learning-progress` lists the lesson with `passed: false`), but the lesson is **not** in `completedLessonIds`.
+- The learner may retry the lesson **any number of times**; the first passing attempt completes it for good.
+- The **chapter chest stays locked** until every lesson of the chapter has a passing attempt (`409 CHEST_LOCKED`), so one failed final lesson blocks it until a retry passes.
+- Opening the **next lesson (level)** is decided by the app from `completedLessonIds` / `pass.passed`. The server does not refuse to start a lesson quiz, so do not rely on it to enforce the order.
+- How quiz XP and coins are calculated (per correct answer, see the Rewards module) does not depend on the pass verdict.
+
+### 93. Get the daily chest state
+
+| | |
+|---|---|
+| **Method and URL** | `GET /api/v1/me/daily-chest` |
+| **Authentication** | Required (Bearer) |
+| **Parameters** | None |
+
+Everything is decided on the server: which day it is (the **server clock** in the application timezone `APP_TIMEZONE`, default `Asia/Kolkata`; never the device's clock), and whether today's daily quiz is finished.
+
+**Success response** `200` (`state` is `locked`, `available` or `claimed`)
+
+```json
+{
+  "success": true,
+  "data": {
+    "day": "2026-12-25",
+    "serverTime": "2026-12-25T09:34:06.044Z",
+    "resetAt": "2026-12-25T18:30:00.000Z",
+    "enabled": true,
+    "coins": 25,
+    "state": "available"
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `day` | The server's calendar day (application timezone) |
+| `serverTime`, `resetAt` | ISO instants from the server clock. `resetAt` is the start of the next server day (midnight in the application timezone; `18:30Z` for India). The app counts down from `serverTime` to `resetAt`, so a wrong device clock changes nothing |
+| `enabled` | `true` only when rewards are on **and** the chest amount is above 0. When `false`, `state` is always `locked` |
+| `coins` | The configured chest amount |
+| `state` | `locked`: today's daily quiz is not finished (or the chest is disabled). `available`: finished and not yet claimed. `claimed`: already claimed today |
+
+### 94. Claim the daily chest
+
+| | |
+|---|---|
+| **Method and URL** | `POST /api/v1/me/daily-chest/claim` |
+| **Authentication** | Required (Bearer) |
+| **Request body** | None |
+
+**Rules**
+
+- Needs a **completed Daily Quiz for today's server day**; otherwise 409 `CHEST_LOCKED`.
+- Pays **once per learner per day**. The payout is a row in the same idempotent reward ledger as every other reward (`reward_transactions`, reason `daily_chest`, source = the day), so a repeated call, a retry, a restart or a changed device clock can never pay it twice. It is saved on the server, shows in `GET /me/rewards`, and is part of the coin total.
+- Resets at `resetAt`: from the next server day a new chest can be earned again (after that day's daily quiz).
+- While rewards are off (`REWARDS_ENABLED` not `true`) or the amount is 0, nothing is paid and nothing is recorded: the answer is `200` with `enabled` as configured, `claimed: false`, `coins: 0`.
+
+**Success response** `200`
+
+```json
+{
+  "success": true,
+  "data": {
+    "day": "2026-12-25", "serverTime": "2026-12-25T09:34:06.050Z", "resetAt": "2026-12-25T18:30:00.000Z",
+    "enabled": true, "claimed": true, "alreadyClaimed": false, "coins": 25, "coinsTotal": 25
+  }
+}
+```
+
+A second call the same day returns `"claimed": false, "alreadyClaimed": true, "coins": 0` with the unchanged `coinsTotal`.
+
+**Error responses:** 409 `CHEST_LOCKED` ("Finish today's daily quiz to open the chest"); 401 `UNAUTHENTICATED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` / `SESSION_REVOKED`; 403 `ACCOUNT_DEACTIVATED` / `ACCOUNT_DELETED`.
+
+### 95. Claim a chapter chest
+
+| | |
+|---|---|
+| **Method and URL** | `POST /api/v1/me/chapter-chests/{chapterId}/claim` |
+| **Authentication** | Required (Bearer) |
+| **Path parameter** | `chapterId`: a chapter id from `GET /chapters` (1 to 100 characters) |
+| **Request body** | None |
+
+**Rules**
+
+- The chapter must exist, and **every lesson of the chapter must have a passing attempt** (the 50 percent Lesson Pass above) for this learner. A lesson attempted but failed does not count. Otherwise 409 `CHEST_LOCKED`.
+- Pays **once per learner per chapter**, through the same idempotent ledger (reason `chapter_chest`, source = the chapter id). Claiming again, from any device, pays nothing and answers `alreadyClaimed: true`. It is saved on the server and shows in `GET /me/rewards`.
+- A chapter with no lessons cannot be claimed (422 `CHEST_NOT_AVAILABLE`).
+- While rewards are off or the amount is 0, nothing is paid or recorded (`enabled: false` or `coins: 0` with `claimed: false`), even when the chest would be open.
+
+**Success response** `200`
+
+```json
+{
+  "success": true,
+  "data": { "chapterId": "bns-body", "enabled": true, "claimed": true, "alreadyClaimed": false, "coins": 50, "coinsTotal": 100 }
+}
+```
+
+Second call: `{"chapterId":"bns-body","enabled":true,"claimed":false,"alreadyClaimed":true,"coins":0,"coinsTotal":100}`. Rewards off: `{"chapterId":"bns-body","enabled":false,"claimed":false,"alreadyClaimed":false,"coins":0}`.
+
+**Error responses**
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | `chapterId` is longer than 100 characters |
+| 401 | `UNAUTHENTICATED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` / `SESSION_REVOKED` | Missing, invalid or ended access token |
+| 404 | `NOT_FOUND` | Unknown chapter ("Chapter not found: ...") |
+| 409 | `CHEST_LOCKED` | A lesson of the chapter has not been passed |
+| 422 | `CHEST_NOT_AVAILABLE` | The chapter has no lessons |
+| 403 | `ACCOUNT_DEACTIVATED` / `ACCOUNT_DELETED` | The account cannot use the API |
+
+### Chest reward amounts and the settings that switch them on
+
+| Chest | Amount | Setting | Default |
+|---|---|---|---|
+| Daily chest | coins, once per learner per server day | `REWARD_DAILY_CHEST_COINS` | **25** |
+| Chapter chest | coins, once per learner per chapter | `REWARD_CHAPTER_CHEST_COINS` | **50** |
+| Pass mark | percent of marks | `LESSON_PASS_PERCENT` | **50** |
+
+- **A chest pays only when both** `REWARDS_ENABLED=true` **and** its amount is above 0. Setting an amount to `0` switches that chest off (write `0`; an empty value falls back to the default). The amounts are coins only, no XP.
+- The two defaults come from the numbers the Flutter app showed. **They are not yet approved reward amounts** (section 9) and must be confirmed before the chests are switched on in production.
+- Chest coins are **not** part of the optional daily quiz caps (`REWARD_DAILY_XP_CAP`, `REWARD_DAILY_COIN_CAP`), which limit quiz XP and coins only.
+- `GET /me/rewards` lists each chest payout as a ledger row with `reason` `daily_chest` or `chapter_chest`; `GET /me` reports `rewardsEnabled`.
+
+
+## Step 11 addition: quiz lifelines (50-50, Poll) and Legal FAQs
+
+Base path `/api/v1`. Responses use the standard envelope (section 2). Examples are real responses of the implementation (long text shortened). Database: **migration 012** (`quiz_session_lifelines`) for the lifelines and **migration 011** (`legal_faq_categories`, `legal_faqs` and the view `legal_faqs_published`) for the Legal FAQs.
+
+### Quiz lifelines
+
+Two lifelines, decided on the server: **50-50** and **Poll**. Both are used inside a quiz session (`POST /quiz-sessions`, kinds `daily`, `lesson`, `subject`, `judgment`). They are not available in mock exams or battles. The app must not hide options or show percentages by itself any more; it shows what these endpoints return. The correct answer is never part of either response.
+
+| | |
+|---|---|
+| **Authentication** | Required (Bearer access token of the session's owner). 401 `UNAUTHENTICATED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` / `SESSION_REVOKED` otherwise; 403 `ACCOUNT_DEACTIVATED` / `ACCOUNT_DELETED` |
+| **Path parameter** | `id`: the quiz session id (UUID) |
+| **Request body** | `{ "questionId": "<id of a question of this session>" }`. No other field is accepted (400 `VALIDATION_ERROR`) |
+
+**Limits and persistence (both lifelines).**
+
+- Each lifeline may be used on **two different questions per quiz session** (approved limit; fixed in the server configuration, not an environment setting). The two lifelines have separate counters: two 50-50 and two Poll per session.
+- Every use is **recorded** in `quiz_session_lifelines` (one row per session, question and lifeline, with the result), and the record is removed with its session. `usesLeft` in every response says how many uses of that lifeline remain.
+- **A retry is free.** Calling the same lifeline again for the same question in the same session returns the stored result unchanged, with `"repeated": true`, and does not use up another use (even when the limit is reached). The result can never change for that question.
+- **A refused call spends nothing and records nothing.**
+- The session must belong to the caller and be active (not completed, not expired), and the question must be one of the session's questions and not answered yet.
+- Lifelines do not touch XP, coins or the reward ledger.
+
+**Common error responses**
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | The session id is not a UUID, `questionId` is missing, or an unknown field is sent |
+| 400 | `QUESTION_NOT_IN_SESSION` | The question is not part of this session |
+| 404 | `NOT_FOUND` | Unknown session, or a session of another account (the two look the same) |
+| 409 | `ALREADY_ANSWERED` | The question was already answered in this session |
+| 409 | `LIFELINE_LIMIT_REACHED` | Both uses of this lifeline are spent (`details.limit` = 2) |
+| 409 | `SESSION_NOT_ACTIVE` | The session is completed or no longer active |
+| 410 | `SESSION_EXPIRED` | The session has expired |
+| 410 | `QUESTION_UNAVAILABLE` | The question no longer exists in the content |
+
+### 96. Use the 50-50 lifeline
+
+| | |
+|---|---|
+| **Method and URL** | `POST /api/v1/quiz-sessions/{id}/lifelines/fifty-fifty` |
+
+**How it works.** The server picks **two wrong options at random** and hides them, so two options remain: the correct one and one wrong one. The response lists only the indexes to hide (`hiddenIndexes`, ascending, zero-based, in the order of the `options` returned by `GET /quiz-sessions/{id}/questions`). It never says which remaining option is correct. The choice is stored, so the same two options stay hidden for that question for the whole session.
+
+- Needs a question with **at least four options**; otherwise 422 `LIFELINE_NOT_AVAILABLE`.
+- Afterwards, `POST /quiz-sessions/{id}/answers` for that question refuses a hidden option with 400 `OPTION_ELIMINATED`; nothing is recorded and the learner can still answer with a remaining option.
+
+**Example request**
+
+```bash
+curl -X POST "http://localhost:5000/api/v1/quiz-sessions/$SESSION_ID/lifelines/fifty-fifty" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"questionId":"bns-13"}'
+```
+
+**Success response** `200`
+
+```json
+{ "success": true, "data": { "questionId": "bns-13", "hiddenIndexes": [0, 3], "usesLeft": 1, "repeated": false } }
+```
+
+The same call again returns the same `hiddenIndexes` with `"repeated": true`. After the second question, `usesLeft` is `0`.
+
+**Error responses** (besides the common ones): 422 `LIFELINE_NOT_AVAILABLE` ("50-50 needs a question with at least four options"). Using it on a third question: 409 `LIFELINE_LIMIT_REACHED`, `{"error":{"code":"LIFELINE_LIMIT_REACHED","message":"No uses of this lifeline are left in this quiz","details":{"limit":2}}}`. Answering a hidden option: 400 `OPTION_ELIMINATED` ("This option was removed by 50-50").
+
+### 97. Use the Poll lifeline
+
+| | |
+|---|---|
+| **Method and URL** | `POST /api/v1/quiz-sessions/{id}/lifelines/poll` |
+
+**How it works.** It shows how **other learners really answered the same question**; nothing is invented and the percentages written in the content (`chosenPct`) are never used.
+
+- Only answers given in **quiz sessions** count (not mock exams, not battles).
+- **The caller's own answers are excluded.** Each other learner counts **once**, by their latest answer to that question.
+- A poll needs **at least 20 distinct other learners** (approved minimum). With fewer, the answer is 409 `NOT_ENOUGH_VOTES` with `details: {"minVotes": 20, "sampleSize": <how many there are>}`; **nothing is stored and no use is spent**, so the app can show "Not enough votes yet" and let the learner try other help.
+- `percentages` has one whole number per option, in the order of `options`, and **always adds up to 100** (rounded by the largest-remainder method). `sampleSize` is the number of learners behind it.
+- The percentages are stored at the first use, so a retry returns the same numbers.
+
+**Success response** `200`
+
+```json
+{ "success": true, "data": { "questionId": "bns-9", "available": true, "percentages": [0, 60, 25, 15], "sampleSize": 20, "usesLeft": 1, "repeated": false } }
+```
+
+**Not enough votes** `409`
+
+```json
+{ "success": false, "error": { "code": "NOT_ENOUGH_VOTES", "message": "Not enough real votes yet for a poll on this question", "details": { "minVotes": 20, "sampleSize": 0 } } }
+```
+
+**Error responses:** the common ones (including `LIFELINE_LIMIT_REACHED` after two successful polls) and 409 `NOT_ENOUGH_VOTES`.
+
+### Legal FAQs
+
+Questions and answers on legal topics, written in the CMS and shown in the app. They are grouped in **categories**.
+
+**Text format.** An answer is **plain text with one markup only: `**bold**`**. No HTML is stored or accepted. Question: 3 to 300 characters, no `**`. Answer: 1 to 10,000 characters, every `**` must be closed. Control characters (except tab and line break) and HTML tags (`<b>`, `</p>`, `<!--`) are refused.
+
+**What learners can see.** Only a FAQ that is **published** and whose category is **active**. A draft, an unpublished FAQ and a FAQ in an inactive category are invisible to learners and look exactly like a FAQ that does not exist (404). Learners read only; every write is an admin action.
+
+### 98. List FAQ categories (public)
+
+| | |
+|---|---|
+| **Method and URL** | `GET /api/v1/legal-faqs/categories` |
+| **Authentication** | **None** (public, read-only) |
+| **Query parameters** | None (any parameter gives 400 `VALIDATION_ERROR`) |
+| **Pagination** | None: all active categories are returned |
+
+Returns every **active** category (also one with no published FAQ yet, `faqCount: 0`), ordered by `sortOrder`, then name. `faqCount` counts **published** FAQs only. Inactive categories are not listed.
+
+```json
+{
+  "success": true,
+  "data": [
+    { "id": "2876f613-c84c-42fa-8cc8-0aaef2c6544e", "name": "RTI Act", "slug": "rti-act", "description": "Right to Information", "sortOrder": 10, "faqCount": 2 },
+    { "id": "96f6bd68-921f-4e5f-83b6-025560baa7f3", "name": "Family Law", "slug": "family-law", "description": "", "sortOrder": 20, "faqCount": 1 }
+  ]
+}
+```
+
+### 99. List FAQs (public)
+
+| | |
+|---|---|
+| **Method and URL** | `GET /api/v1/legal-faqs` |
+| **Authentication** | **None** (public, read-only) |
+
+**Query parameters** (all optional; unknown ones give 400)
+
+| Name | Type | Rule |
+|---|---|---|
+| `category_id` | UUID | Only this category (note the underscore) |
+| `search` | string, up to 100 characters | Matches the **question text only** (case-insensitive, partial). The answer is never searched. `%`, `_` and `\` are ordinary characters, not wildcards. A blank value means no search |
+| `page` | integer, default 1 | Page number, from 1 |
+| `limit` | integer 1 to 50, default 20 | Items per page |
+| `seed` | 1 to 64 characters of `A-Z a-z 0-9 _ -` | Keeps the order stable across pages (below) |
+
+**Order.** The list comes in a **stable shuffled order** decided by the seed: the same seed and filters give the same order on every page and every call, with no repeats and no gaps. Without `seed` the server makes a new one and returns it in `meta.seed`; send it back with the next pages of the same session. A new seed gives a new order. Each item carries the answer, so the list can be shown without a second call.
+
+**Success response** `200` (`GET /legal-faqs?limit=2&seed=abc`)
+
+```json
+{
+  "success": true,
+  "data": [
+    { "id": "cb594575-e90f-4910-9777-100e8ac7785b", "categoryId": "2876f613-c84c-42fa-8cc8-0aaef2c6544e", "categoryName": "RTI Act", "categorySlug": "rti-act",
+      "question": "How long does a PIO take to reply?", "answer": "Within **30 days**." },
+    { "id": "58a30b6e-f0c7-426d-b2ab-4a619974cba3", "categoryId": "2876f613-c84c-42fa-8cc8-0aaef2c6544e", "categoryName": "RTI Act", "categorySlug": "rti-act",
+      "question": "What is the RTI Act 2005?", "answer": "The **Right to Information Act, 2005** lets citizens ask public authorities for information." }
+  ],
+  "meta": { "page": 1, "limit": 2, "total": 3, "totalPages": 2, "seed": "abc" }
+}
+```
+
+`totalPages` is at least 1. A page beyond the last returns an empty `data` array.
+
+**Error responses**
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | A bad parameter, for example `category_id` not a UUID or `limit` above 50 (`details` lists `{field, message}`) |
+
+### 100. Get one FAQ (public)
+
+| | |
+|---|---|
+| **Method and URL** | `GET /api/v1/legal-faqs/{id}` |
+| **Authentication** | **None** |
+| **Path parameter** | `id` (UUID) |
+
+Same fields as a list item plus `updatedAt`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "58a30b6e-f0c7-426d-b2ab-4a619974cba3", "categoryId": "2876f613-c84c-42fa-8cc8-0aaef2c6544e", "categoryName": "RTI Act", "categorySlug": "rti-act",
+    "question": "What is the RTI Act 2005?", "answer": "The **Right to Information Act, 2005** lets citizens ask public authorities for information.",
+    "updatedAt": "2026-12-25T09:37:57.480Z"
+  }
+}
+```
+
+**Error responses:** 400 `VALIDATION_ERROR` (`id` is not a UUID); 404 `NOT_FOUND` ("FAQ not found") for an unknown id, a draft, an unpublished FAQ, or a FAQ whose category is inactive.
+
+### CMS administration of Legal FAQs (rows 101 to 115)
+
+Used by the CMS web app (the Legal FAQs and categories screens and the bulk upload dialog). **Every route needs an admin**: 401 `UNAUTHENTICATED` without a token, 403 `FORBIDDEN` for any other account (the role is read from the database, never from the token). Responses carry `Cache-Control: no-store`; single items carry `ETag: "<rowVersion>"`, and a create answers 201 with a `Location` header.
+
+**Publishing and visibility**
+
+- A FAQ is **always created as a draft**. `status` cannot be set through create, PUT or PATCH. It changes only with `POST .../publish` and `POST .../unpublish`; repeating the action on a FAQ already in that state changes nothing. The database sets `publishedAt` when it is published (and clears it when unpublished); editing a published FAQ keeps it published and keeps its first `publishedAt`.
+- A category's **`isActive: false` hides all its FAQs from learners** without changing their status; switching it back on shows them again.
+- A category that still has FAQs cannot be deleted (409 `HAS_FAQS`, `details.faqCount`); make it inactive instead.
+
+**Safe editing (optimistic locking).** Changing or deleting an **existing** row needs the `rowVersion` last read, sent as the `If-Match` header (`"3"`, `3` or `W/"3"`) or as `rowVersion` in the body (for publish and unpublish, in the body). Without it: 428 `PRECONDITION_REQUIRED`. If someone else changed the row meanwhile: 409 `VERSION_CONFLICT` with `details.currentRowVersion` and `details.current` (the row as it is now). Every change raises `rowVersion` by 1 and is written to the CMS audit log (who, what, before and after).
+
+**Categories**
+
+| Row | Request | Notes |
+|---|---|---|
+| 101 `GET` list | `limit` 1 to 200 (default 50), `offset`, `q` (name), `isActive` (`true` / `false`) | `data` is an array, `meta: {total, limit, offset}`. Each item adds `faqCount` and `publishedCount` |
+| 102 `POST` create | `{name (1-100), slug (lower-case letters, digits, single hyphens, up to 80), description? (up to 500), sortOrder? (default 0), isActive? (default true)}` | 201. Duplicate slug or name: 409 `DUPLICATE_SLUG` / `DUPLICATE_NAME` |
+| 103 `GET` one | | 404 `NOT_FOUND` |
+| 104 `PUT` replace | the fields of create (+ `rowVersion?`) | Omitted optional fields return to their defaults |
+| 105 `PATCH` | any of the fields (+ `rowVersion?`), at least one | Only the sent fields change |
+| 106 `DELETE` | | 200 `{deleted: true, id}`; 409 `HAS_FAQS` |
+
+**FAQs**
+
+| Row | Request | Notes |
+|---|---|---|
+| 107 `GET` list | `limit` 1 to 200 (default 50), `offset`, `q` (question), `category_id`, `status` (`draft` / `published`) | Drafts included. `meta: {total, limit, offset}` |
+| 108 `POST` create | `{categoryId, question, answer, sortOrder?}` | 201, status `draft`. 409 `DUPLICATE_QUESTION` (same question in the same category, ignoring case and outer spaces; the same question in another category is allowed). 400 `VALIDATION_ERROR` for an unknown `categoryId` |
+| 109 `POST` bulk | query `partial` (`true` / `false`, default `false`); body `{items: [1 to 500 of {categoryId or category (name), question, answer, sortOrder?}], createMissingCategories?}` | See below |
+| 110 `GET` one | | |
+| 111 `PUT` / 112 `PATCH` | fields of create (+ `rowVersion?`) | `status` is not editable here |
+| 113 `POST` publish / 114 `POST` unpublish | `{rowVersion}` (or `If-Match`) | Returns the FAQ with its new `status` |
+| 115 `DELETE` | | 200 `{deleted: true, id}` |
+
+**Example: create a FAQ, then publish it**
+
+```bash
+curl -X POST "http://localhost:5000/api/v1/admin/cms/legal-faqs" -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"categoryId":"2876f613-c84c-42fa-8cc8-0aaef2c6544e","question":"What is the RTI Act 2005?","answer":"The **Right to Information Act, 2005** ...","sortOrder":10}'
+```
+
+```json
+{ "success": true, "data": { "id": "58a30b6e-f0c7-426d-b2ab-4a619974cba3", "categoryId": "2876f613-c84c-42fa-8cc8-0aaef2c6544e", "categoryName": "RTI Act",
+  "question": "What is the RTI Act 2005?", "answer": "The **Right to Information Act, 2005** ...", "sortOrder": 10, "status": "draft", "publishedAt": null, "rowVersion": 1,
+  "createdAt": "2026-12-25T09:37:57.436Z", "updatedAt": "2026-12-25T09:37:57.436Z", "createdBy": "<admin user id>", "updatedBy": "<admin user id>" } }
+```
+
+`POST /admin/cms/legal-faqs/58a30b6e-.../publish` with `{"rowVersion":1}` returns the same object with `"status": "published"`, a `publishedAt` time and `"rowVersion": 2`. Without `rowVersion`: 428 `PRECONDITION_REQUIRED`. With the old `rowVersion: 1` again: 409 `VERSION_CONFLICT`.
+
+**Bulk upload (row 109).** Creates FAQs as **drafts only** (never published), in one database transaction.
+
+- A row whose category and question already exist (ignoring case and outer spaces) is **skipped**, never overwritten, so running the same file twice changes nothing.
+- A category name that does not exist is created only when `createMissingCategories` is `true`.
+- **Atomic** (default): if any row is invalid, nothing is saved and the answer is 400 `VALIDATION_ERROR` ("Some rows are not valid; nothing was saved") with `details.errors`, one entry per bad row: `{index, errors: [{field, message}]}`, and `details.errorCount`. **Partial** (`?partial=true`): valid rows are saved and every other row is reported in `errors`.
+
+```json
+{ "success": true, "data": { "success": true, "mode": "atomic", "total": 2, "created": 1, "updated": 0, "skipped": 1, "failed": 0, "categoriesCreated": 1, "errors": [],
+  "results": [ { "index": 0, "id": "316d67b9-1011-47ba-81f3-83854a2f6c8e", "status": "created" },
+               { "index": 1, "status": "skipped", "reason": "This question already exists in the category" } ] } }
+```
+
+**Admin error responses (all routes):** 400 `VALIDATION_ERROR`, 401, 403 `FORBIDDEN`, 404 `NOT_FOUND`, 409 (`VERSION_CONFLICT`, `DUPLICATE_SLUG`, `DUPLICATE_NAME`, `DUPLICATE_QUESTION`, `HAS_FAQS`), 428 `PRECONDITION_REQUIRED`.

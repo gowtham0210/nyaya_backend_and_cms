@@ -6,6 +6,7 @@ const validate = require('../middleware/validate');
 const { requireUser } = require('../middleware/auth');
 const v = require('../validators/me.validator');
 const qv = require('../validators/quiz.validator');
+const avatarUpload = require('../middleware/avatar-upload');
 
 // Deactivated accounts may only look at their account and reactivate it.
 router.get('/account', requireUser({ allowDeactivated: true }), c.getAccount);
@@ -32,7 +33,13 @@ router.delete('/read/:type/:id', validate({ params: v.itemParams }), c.markUnrea
 
 router.get('/quiz-sessions', validate({ query: qv.historyQuery }), quiz.history);
 router.get('/quiz-stats', quiz.stats);
+router.get('/learning-progress', quiz.learningProgress);
 router.get('/rewards', validate({ query: qv.rewardsQuery }), quiz.rewards);
+router.post('/chapter-chests/:chapterId/claim', validate({ params: v.chestParams }), c.claimChapterChest);
+router.get('/daily-chest', c.dailyChest);
+router.post('/daily-chest/claim', c.claimDailyChest);
+router.put('/avatar', avatarUpload, c.uploadAvatar);
+router.delete('/avatar', c.removeAvatar);
 router.get('/streak', c.getStreak);
 router.get('/achievements', c.myAchievements);
 
