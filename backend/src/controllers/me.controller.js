@@ -28,6 +28,14 @@ exports.markRead = asyncHandler(async (req, res) => success(res, await library.m
 exports.markUnread = asyncHandler(async (req, res) => success(res, await library.markUnread(uid(req), req.valid.params.type, req.valid.params.id)));
 exports.markReadBulk = asyncHandler(async (req, res) => success(res, await library.markRead(uid(req), req.valid.body.items)));
 
+const chests = require('../services/chest.service');
+const avatars = require('../services/avatar.service');
+exports.claimChapterChest = asyncHandler(async (req, res) => success(res, await chests.claim(uid(req), req.valid.params.chapterId)));
+exports.uploadAvatar = asyncHandler(async (req, res) => success(res, await avatars.upload(uid(req), req.file)));
+exports.removeAvatar = asyncHandler(async (req, res) => success(res, await avatars.remove(uid(req))));
+exports.dailyChest = asyncHandler(async (req, res) => success(res, await chests.dailyStatus(uid(req))));
+exports.claimDailyChest = asyncHandler(async (req, res) => success(res, await chests.claimDaily(uid(req))));
+
 exports.getStreak = asyncHandler(async (req, res) => success(res, await streaks.getStreak(uid(req))));
 exports.myAchievements = asyncHandler(async (req, res) => success(res, await achievements.listForUser(uid(req))));
 exports.achievementCatalogue = asyncHandler(async (req, res) => success(res, await achievements.catalogue()));

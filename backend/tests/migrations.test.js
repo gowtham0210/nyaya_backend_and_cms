@@ -6,7 +6,7 @@ let pg;
 before(async () => { pg = await setupDatabase(); });
 after(async () => { await pg.close(); });
 
-const TABLES = ['user_profiles', 'user_settings', 'saved_items', 'read_items', 'quiz_sessions', 'quiz_session_answers', 'user_stats', 'streak_days', 'reward_transactions', 'user_achievements', 'exam_attempts', 'exam_attempt_answers', 'league_memberships', 'league_seasons', 'league_season_results', 'battles', 'battle_players', 'battle_answers'];
+const TABLES = ['user_profiles', 'user_settings', 'saved_items', 'read_items', 'quiz_sessions', 'quiz_session_answers', 'user_stats', 'streak_days', 'reward_transactions', 'user_achievements', 'exam_attempts', 'exam_attempt_answers', 'league_memberships', 'league_seasons', 'league_season_results', 'battles', 'battle_players', 'battle_answers', 'user_avatars'];
 
 test('all migrations apply on a clean database', async () => {
   const r = await pg.query(`select table_name from information_schema.tables where table_schema = 'public'`);

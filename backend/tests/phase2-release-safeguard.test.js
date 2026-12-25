@@ -41,7 +41,7 @@ test('inspectSchema: fully migrated schema is ok; no required item is missing', 
   const s = await inspectSchema(wrap(full));
   assert.strictEqual(s.status, 'ok');
   assert.deepStrictEqual([s.missingMigrations, s.missingTables, s.missingConstraints, s.missingTriggers], [[], [], [], []]);
-  assert.strictEqual(s.latestApplied, '012_quiz_lifelines.sql');
+  assert.strictEqual(s.latestApplied, '015_user_avatars.sql');
   assert.ok(REQUIRED_MIGRATIONS.includes('011_legal_faqs.sql'), '011 (Legal FAQs) is a required migration');
   assert.ok(REQUIRED_MIGRATIONS.includes('012_quiz_lifelines.sql') && REQUIRED_TABLES.includes('quiz_session_lifelines'), '012 (lifelines) is required');
   assert.ok(REQUIRED_TABLES.length >= 27);
@@ -139,7 +139,7 @@ test('GET /health: migrated schema -> status ok, release 0.2.0, schema ok, no co
   assert.strictEqual(d.status, 'ok'); assert.strictEqual(d.version, '0.2.0');
   assert.strictEqual(d.schema.status, 'ok');
   assert.deepStrictEqual(d.schema.required, REQUIRED_MIGRATIONS);
-  assert.strictEqual(d.schema.latestApplied, '012_quiz_lifelines.sql');
+  assert.strictEqual(d.schema.latestApplied, '015_user_avatars.sql');
   const body = JSON.stringify(res.body);
   for (const bad of ['password', 'postgres://', '5434', 'nyaya_v3_dev', 'host']) assert.ok(!body.toLowerCase().includes(bad.toLowerCase()), bad);
 });

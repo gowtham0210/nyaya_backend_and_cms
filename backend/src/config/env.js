@@ -85,6 +85,9 @@ module.exports = {
     maxSubjectQuestions: 20,
     // Lifelines (50-50 and Poll). Approved: 2 uses of each per session; a Poll needs 20 distinct other users' real votes.
     lifelineLimit: 2,
+    // A lesson ("level") quiz passes with at least this share of its marks (each question is one mark). A learner who fails can retry the lesson;
+    // only a passed session counts as the lesson being finished (the next level, the chapter chest). Default 50.
+    lessonPassPercent: Math.min(100, Math.max(1, parseInt(process.env.LESSON_PASS_PERCENT, 10) || 50)),
     pollMinVotes: 20,
   },
   // Seconds after expiry during which a submit still counts as on time (network delay). 0 = strict.
@@ -133,6 +136,10 @@ module.exports = {
       winXp: intOrNull(process.env.REWARD_BATTLE_WIN_XP), drawXp: intOrNull(process.env.REWARD_BATTLE_DRAW_XP), lossXp: intOrNull(process.env.REWARD_BATTLE_LOSS_XP),
       winCoins: intOrNull(process.env.REWARD_BATTLE_WIN_COINS), drawCoins: intOrNull(process.env.REWARD_BATTLE_DRAW_COINS), lossCoins: intOrNull(process.env.REWARD_BATTLE_LOSS_COINS),
     },
+    // Chapter chest: coins paid once per learner per chapter, after every lesson of the chapter is completed. The Flutter app showed 50.
+    chapterChestCoins: process.env.REWARD_CHAPTER_CHEST_COINS ? intOrNull(process.env.REWARD_CHAPTER_CHEST_COINS) : 50,
+    // Daily chest: coins paid once per learner per calendar day (application timezone), after that day's daily quiz is completed. The Flutter app showed 25.
+    dailyChestCoins: process.env.REWARD_DAILY_CHEST_COINS ? intOrNull(process.env.REWARD_DAILY_CHEST_COINS) : 25,
     achievementRewards: {}, // e.g. { a1: { coins: 50 } } once approved. Empty = none.
   },
   // 'any' = any completed quiz counts as the day's activity (Flutter behaviour); 'daily' = only the daily quiz.

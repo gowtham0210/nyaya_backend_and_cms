@@ -4,3 +4,7 @@ node_modules/
 !.env.example
 *.log
 coverage/
+
+# Google OAuth client secret files (never needed by the backend; keep them out of Git)
+client_secret*.json
+*client_secret*.json

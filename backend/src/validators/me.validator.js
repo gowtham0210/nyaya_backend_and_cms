@@ -5,6 +5,7 @@ const TYPES = ['question', 'law', 'feed', 'judgment', 'tip'];
 const itemId = z.string().trim().min(1).max(100);
 
 module.exports = {
+  chestParams: z.object({ chapterId: itemId }),
   // strict(): unknown fields (e.g. isPro, coins, xp, streak) are rejected, never silently stored.
   profileBody: z.object({
     name: str(60).min(2),

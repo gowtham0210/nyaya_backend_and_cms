@@ -16,3 +16,4 @@ exports.result = asyncHandler(async (req, res) => success(res, await quiz.getRes
 exports.history = asyncHandler(async (req, res) => paged(res, await quiz.history(req.user.id, req.valid.query)));
 exports.stats = asyncHandler(async (req, res) => success(res, await quiz.quizStats(req.user)));
 exports.rewards = asyncHandler(async (req, res) => paged(res, await quiz.rewardHistory(req.user.id, req.valid.query)));
+exports.learningProgress = asyncHandler(async (req, res) => success(res, await quiz.learningProgress(req.user.id)));
